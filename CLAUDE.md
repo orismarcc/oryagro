@@ -47,8 +47,9 @@ Regras não óbvias:
 - `producaoModelo` por cultura (`planta` = kg/planta × plantas; `ha` = kg/ha × área). Culturas com `cronogramaGuiaCompleto` (ex.: maracujá) mantêm os dias do guia sem reescalonar.
 - Receitas = `vendas` (+ `venda_parcelas`); anotações livres = registro categoria `anotacao`.
 - **Acesso por lote** (`lote_membros`): Propriedade → "Usuários e acessos" dá acesso à propriedade inteira (`farm_members`, precisa de conta) ou só a alguns lotes/talhões. `participa_rateio` separa **sócio** (divide despesas) de **só acesso**; `papel = admin` lança/edita despesas do lote. Entram por e-mail; o `user_id` é ligado sozinho quando a conta com esse e-mail existe ou é criada (`handle_new_user`). O app **não cria contas**.
-- **Rateio** (`despesa_rateios`): cada despesa do lote pode ser dividida entre os sócios (partes iguais por padrão, editáveis); cada parte é `pago` ou `pendente`. Pendentes aparecem em destaque no Início até a quitação. Contas em `src/lib/rateio.js`.
+- **Rateio** (`despesa_rateios`): cada despesa do lote pode ser dividida entre os sócios (partes iguais por padrão, editáveis); cada parte é `pago` ou `pendente`. Pendentes aparecem em destaque no Início até a quitação. Numa parte pendente, `coberto_por` diz quem pagou no lugar (um ou vários, dividido igual); sem marcar, vale o pagador da despesa — o sócio fica devendo a ele até quitar. Contas em `src/lib/rateio.js`.
 - **Compra da propriedade:** despesa "mãe" sem `plantio_id` + uma despesa por lote com `despesa_origem_id`. Só as filhas contam no financeiro (o DRE ignora despesas sem lote e `loadTodasDespesas` descarta a mãe) — nunca some as duas.
+- **DRE (Mais → Financeiro):** custo = despesas do lote + mão de obra. O uso de um insumo do estoque só entra como custo se o insumo **não** veio de uma compra registrada (entrada com `despesa_id`); senão a compra seria contada duas vezes.
 
 ## 6. Convenções de código
 - JavaScript (sem TypeScript), React 19 + Vite 6 + Tailwind 4 (`@config` em `src/index.css` → `tailwind.config.js`), framer-motion, lucide-react, Leaflet, jsPDF, recharts. Comentários e textos de UI em português.
@@ -88,7 +89,7 @@ Regras não óbvias:
 - Linguagem simples de produtor, em português do Brasil; números no formato pt-BR.
 
 ## Decisões já tomadas (03/11/2026)
-- Histórico de migrations alinhado (41 arquivos = 41 linhas em `supabase_migrations.schema_migrations`).
+- Histórico de migrations alinhado (42 arquivos = 42 linhas em `supabase_migrations.schema_migrations`).
 - Tabelas legadas (`plantio_eventos`, `diario_campo`, `aplicacoes_campo`, `receitas`) removidas.
 - Sem APK/Capacitor: o produto é só o PWA web.
 - Supabase no plano gratuito **pausa após ~7 dias sem uso** (status `INACTIVE`). Se o app não carregar dados, verifique e reative (painel do Supabase → Restore, ou `POST /v1/projects/yjwwbynuqnfqkjdoexhm/restore`).

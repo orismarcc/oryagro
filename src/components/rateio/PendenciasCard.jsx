@@ -65,7 +65,9 @@ export default function PendenciasCard({ lotePorId = {}, versao }) {
             return (
               <div key={r.id} className="flex items-center gap-2 bg-white rounded-xl px-3 py-2">
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12.5px] font-bold truncate">{r.membro?.nome} deve {fmtBRL(r.valor)}</p>
+                  <p className="text-[12.5px] font-bold truncate">
+                    {r.membro?.nome} deve {fmtBRL(r.valor)}{r.credores?.length ? ` a ${r.credores.map(c => c.nome).join(' e ')}` : ''}
+                  </p>
                   <p className="text-[11px] text-muted-foreground truncate">
                     {fmtDiaMes(d.data)} · {d.produto || d.descricao || d.subcategoria || d.categoria}
                     {lote ? ` · ${lote.nome || 'lote'}` : ''}

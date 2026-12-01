@@ -7,6 +7,8 @@ import { Scale } from 'lucide-react';
 import { resumoPorSocio } from '../../lib/rateio';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// Parte pendente que ninguém cobriu ainda (a coberta aparece como "Deve … a …")
+const semCredor = (s) => s.pendente - s.deve.reduce((t, d) => t + d.valor, 0);
 const fmtPct = (v) => `${Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
@@ -39,12 +41,22 @@ export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
                 <div className="h-full rounded-full" style={{ width: `${Math.min(100, s.percentual)}%`, background: cor }} />
               </div>
               <p className="text-[11px] mt-1 flex flex-wrap gap-x-3">
-                <span style={{ color: 'hsl(152 60% 30%)' }}>Pago {fmtBRL(s.pago)}</span>
-                {s.pendente > 0 && <span className="font-bold" style={{ color: 'hsl(28 85% 38%)' }}>Falta {fmtBRL(s.pendente)}</span>}
+                <span style={{ color: 'hsl(152 60% 30%)' }}>Pagou {fmtBRL(s.desembolso)}</span>
+                {semCredor(s) > 0.005 && <span className="font-bold" style={{ color: 'hsl(28 85% 38%)' }}>Falta {fmtBRL(semCredor(s))}</span>}
                 <span style={{ color: corDif }}>
                   {Math.abs(dif) < 0.01 ? 'Igual à média' : `${dif > 0 ? '+' : '−'}${fmtBRL(Math.abs(dif))} ${dif > 0 ? 'acima' : 'abaixo'} da média`}
                 </span>
               </p>
+              {s.cobriuDe.length > 0 && (
+                <p className="text-[11px] font-semibold mt-0.5" style={{ color: 'hsl(210 55% 35%)' }}>
+                  ↪ Inclui {fmtBRL(s.cobriu)} que pagou por {s.cobriuDe.length === 1 ? s.cobriuDe[0].nome : s.cobriuDe.map(c => `${c.nome} (${fmtBRL(c.valor)})`).join(', ')}
+                </p>
+              )}
+              {s.deve.length > 0 && (
+                <p className="text-[11px] font-bold mt-0.5" style={{ color: 'hsl(28 85% 38%)' }}>
+                  Deve {s.deve.map(c => `${fmtBRL(c.valor)} a ${c.nome}`).join(' e ')}
+                </p>
+              )}
             </div>
           );
         })}

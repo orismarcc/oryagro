@@ -7,6 +7,7 @@ import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
 import { clientUuid } from '../lib/outbox';
 import { hojeLocalISO } from './useAtividades';
+import { credoresDaParte } from '../lib/rateio';
 
 const BUCKET = 'oryagro-attachments';
 
@@ -83,6 +84,7 @@ export async function salvarRateio(despesaId, linhas = [], pagadorMembroId = nul
       valor: Math.round(Number(l.valor) * 100) / 100,
       status: l.status === 'pendente' ? 'pendente' : 'pago',
       quitado_em: l.status === 'pendente' ? null : hoje,
+      coberto_por: l.status === 'pendente' && l.cobertoPor?.length ? l.cobertoPor : null,
     }));
   if (rows.length) {
     const { error } = await supabase.from('despesa_rateios').insert(rows);
@@ -106,6 +108,14 @@ export async function quitarRateio(rateioId, quitar = true) {
   return true;
 }
 
+/** Quem pagou uma parte pendente no lugar do sócio (vazio = ninguém / o pagador da despesa). */
+export async function definirCobertura(rateioId, membroIds = []) {
+  const { error } = await supabase.from('despesa_rateios')
+    .update({ coberto_por: membroIds.length ? membroIds : null }).eq('id', rateioId);
+  if (error) { logDbError('definirCobertura', error); return false; }
+  return true;
+}
+
 /**
  * Todas as partes PENDENTES que o usuário enxerga (as dele e, se gere o lote,
  * as dos outros), com a despesa e o lote — para o aviso destacado do Início.
@@ -113,11 +123,20 @@ export async function quitarRateio(rateioId, quitar = true) {
 export async function loadPendencias() {
   const { data, error } = await supabase
     .from('despesa_rateios')
-    .select('*, membro:lote_membros(id, nome, user_id), despesa:despesas(id, data, valor, produto, descricao, categoria, subcategoria, plantio_id)')
+    .select('*, membro:lote_membros(id, nome, user_id), despesa:despesas(id, data, valor, produto, descricao, categoria, subcategoria, plantio_id, pagador_membro_id)')
     .eq('status', 'pendente')
     .order('created_at', { ascending: true });
   if (error) { logDbError('loadPendencias', error); return []; }
-  return data || [];
+  const rows = data || [];
+  // A quem cada um deve (quem pagou a parte dele), com o nome
+  const porLinha = rows.map(r => credoresDaParte(r, r.despesa?.pagador_membro_id));
+  const ids = [...new Set(porLinha.flat())];
+  let nomes = {};
+  if (ids.length) {
+    const { data: ms } = await supabase.from('lote_membros').select('id, nome').in('id', ids);
+    nomes = Object.fromEntries((ms || []).map(m => [m.id, m.nome]));
+  }
+  return rows.map((r, i) => ({ ...r, credores: porLinha[i].map(id => ({ id, nome: nomes[id] || '—' })) }));
 }
 
 // ── Comprovantes ─────────────────────────────────────────────────────────────

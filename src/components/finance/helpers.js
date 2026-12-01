@@ -77,7 +77,10 @@ export function periodFromDate(dateStr, mode = 'ano') {
  * mão de obra). Função pura — sem efeitos colaterais.
  */
 export function buildDreMap(rawData, periodMode = 'ano') {
-  const { vendas, movimentos, despesas, plantios, maoObraMap = {} } = rawData;
+  const { vendas = [], movimentos = [], despesas = [], plantios = [], maoObraMap = {}, insumosComCompra = [] } = rawData;
+  // Insumo comprado pelo app (compra = despesa + entrada): o dinheiro já está nas
+  // despesas; somar também o uso do estoque contaria a mesma compra duas vezes.
+  const jaNaDespesa = new Set(insumosComCompra.map(String));
 
   const map = {};
 
@@ -112,6 +115,7 @@ export function buildDreMap(rawData, periodMode = 'ano') {
   // Processar movimentos de saída de estoque
   movimentos.forEach((m) => {
     if (!m.plantio_id || !m.data) return;
+    if (m.insumo_id && jaNaDespesa.has(String(m.insumo_id))) return;
     const ano = periodFromDate(m.data, periodMode);
     if (!ano) return;
     const insumo = m.estoque_insumos;

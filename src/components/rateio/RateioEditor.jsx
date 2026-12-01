@@ -10,6 +10,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { Users, Check, Clock, Divide } from 'lucide-react';
+import CobertoPorSelect from './CobertoPorSelect';
 import { rateioInicial, redistribuir, alternarMembro, diferenca, numero } from '../../lib/rateio';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -52,6 +53,13 @@ export default function RateioEditor({ membros, total, value, onChange, cor }) {
     editadas.current = r.editadas;
     onChange({ linhas: r.linhas, pagadorId });
   };
+
+  const setCoberto = (membroId, ids) => onChange({
+    linhas: linhas.map(l => (l.membroId === membroId ? { ...l, cobertoPor: ids } : l)),
+    pagadorId,
+  });
+  const socios = linhas.filter(l => l.incluido !== false).map(l => ({ id: l.membroId, nome: l.nome }));
+  const pagadorNome = membros.find(m => m.id === pagadorId)?.nome || null;
 
   const toggleStatus = (membroId) => onChange({
     linhas: linhas.map(l => (l.membroId === membroId ? { ...l, status: l.status === 'pago' ? 'pendente' : 'pago' } : l)),
@@ -97,7 +105,8 @@ export default function RateioEditor({ membros, total, value, onChange, cor }) {
           const pago = l.status === 'pago';
           const dentro = l.incluido !== false;
           return (
-            <div key={l.membroId} className="flex items-center gap-2 min-h-[34px]">
+            <div key={l.membroId}>
+            <div className="flex items-center gap-2 min-h-[34px]">
               <label className="flex-1 min-w-0 flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={dentro} onChange={() => toggleIncluido(l.membroId)}
                   aria-label={`Incluir ${l.nome} na divisão`} className="flex-shrink-0" />
@@ -120,6 +129,12 @@ export default function RateioEditor({ membros, total, value, onChange, cor }) {
               </button>
               </>)}
             </div>
+            {dentro && !pago && (
+              <CobertoPorSelect membroId={l.membroId} cobertoPor={l.cobertoPor} socios={socios}
+                pagadorNome={l.membroId !== pagadorId ? pagadorNome : null}
+                onChange={ids => setCoberto(l.membroId, ids)} className="ml-6 mb-1 w-[calc(100%-1.5rem)]" />
+            )}
+            </div>
           );
         })}
       </div>
@@ -132,7 +147,7 @@ export default function RateioEditor({ membros, total, value, onChange, cor }) {
           : dif > 0 ? `Falta dividir ${fmtBRL(dif)}` : `As partes passam do total em ${fmtBRL(-dif)}`}
       </p>
       <p className="text-[10.5px] text-muted-foreground mt-1">
-        Desmarque quem não entra neste pagamento. Toque em Pago/Pendente para mudar. Quem ficar pendente aparece em destaque no Início até quitar.
+        Desmarque quem não entra neste pagamento. Toque em Pago/Pendente para mudar; numa parte pendente, diga quem pagou no lugar. Quem ficar pendente aparece em destaque no Início até quitar.
       </p>
     </div>
   );

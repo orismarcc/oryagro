@@ -172,7 +172,7 @@ function TabDespesas({ lote, cor, canDelete }) {
           pagadorId: r.pagador_membro_id || '',
           linhas: membros.map(m => {
             const x = atual.find(a => a.membro_id === m.id);
-            return { membroId: m.id, nome: m.nome, valor: x ? Number(x.valor) : 0, status: x?.status || 'pago', incluido: !!x };
+            return { membroId: m.id, nome: m.nome, valor: x ? Number(x.valor) : 0, status: x?.status || 'pago', incluido: !!x, cobertoPor: x?.coberto_por || [] };
           }),
         }
       : RATEIO_VAZIO);
@@ -675,7 +675,7 @@ function TabDespesas({ lote, cor, canDelete }) {
                 )}
               </div>
               {/* Divisão entre os sócios e comprovantes — largura toda do cartão */}
-              <DespesaExtras despesa={r} rateio={rateios[r.id]} anexos={anexos[r.id]} cor={cor} onMudou={fetchRegistros} />
+              <DespesaExtras despesa={r} rateio={rateios[r.id]} anexos={anexos[r.id]} membros={membros} cor={cor} onMudou={fetchRegistros} />
             </motion.div>
           ))}
         </div>

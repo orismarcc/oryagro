@@ -4,12 +4,13 @@
  */
 import React, { useRef, useState } from 'react';
 import { Check, Clock, Paperclip, FileText, Loader2, X } from 'lucide-react';
-import { quitarRateio, uploadComprovante, removeComprovante } from '../../hooks/useRateio';
+import { quitarRateio, uploadComprovante, removeComprovante, definirCobertura } from '../../hooks/useRateio';
+import CobertoPorSelect from './CobertoPorSelect';
 import { useToast } from '../../context/ToastContext';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-export default function DespesaExtras({ despesa, rateio = [], anexos = [], cor, onMudou, podeEditar = true }) {
+export default function DespesaExtras({ despesa, rateio = [], anexos = [], membros = [], cor, onMudou, podeEditar = true }) {
   const toast = useToast();
   const inputRef = useRef(null);
   const [enviando, setEnviando] = useState(false);
@@ -23,6 +24,14 @@ export default function DespesaExtras({ despesa, rateio = [], anexos = [], cor, 
     toast.success(r.status === 'pago' ? 'Reaberto como pendente.' : `Quitado: ${r.membro?.nome || ''} ✓`);
     onMudou?.();
   };
+
+  // "Pago por": alguém adiantou a parte de quem ficou pendente.
+  const cobrir = async (r, ids) => {
+    if (!(await definirCobertura(r.id, ids))) { toast.error('Não foi possível salvar.'); return; }
+    onMudou?.();
+  };
+  const nomeDe = (id) => membros.find(m => m.id === id)?.nome;
+  const pagadorNome = nomeDe(despesa.pagador_membro_id);
 
   const anexar = async (e) => {
     const files = [...(e.target.files || [])];
@@ -55,7 +64,8 @@ export default function DespesaExtras({ despesa, rateio = [], anexos = [], cor, 
           {rateio.map(r => {
             const pago = r.status === 'pago';
             return (
-              <div key={r.id} className="flex items-center gap-2 text-[12px]">
+              <div key={r.id}>
+              <div className="flex items-center gap-2 text-[12px]">
                 <span className="flex-1 min-w-0 truncate">{r.membro?.nome || '—'}</span>
                 <span className="font-bold">{fmtBRL(r.valor)}</span>
                 <button onClick={() => quitar(r)} disabled={quitando === r.id}
@@ -68,6 +78,12 @@ export default function DespesaExtras({ despesa, rateio = [], anexos = [], cor, 
                     : pago ? <Check size={11} /> : <Clock size={11} />}
                   {pago ? 'Pago' : 'Quitar'}
                 </button>
+              </div>
+              {!pago && podeEditar && (
+                <CobertoPorSelect membroId={r.membro_id} cobertoPor={r.coberto_por} socios={membros}
+                  pagadorNome={r.membro_id !== despesa.pagador_membro_id ? pagadorNome : null}
+                  onChange={ids => cobrir(r, ids)} className="mt-1 mb-0.5 w-full" />
+              )}
               </div>
             );
           })}

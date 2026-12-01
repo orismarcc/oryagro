@@ -121,33 +121,64 @@ export function pendenciasPorPessoa(rateios) {
 export const soSocios = (membros = []) => membros.filter(m => m.participa_rateio !== false);
 
 /**
- * Quem pagou o quê no lote: por sócio, a parte dele nas despesas divididas,
- * quanto já pagou, quanto falta, a % do total dividido e a diferença para a
- * média (positivo = colocou mais que a média dos sócios).
- * `rateiosPorDespesa` = { [despesaId]: [{ membro_id, valor, status }] }
+ * Quem pagou a parte (ainda pendente) de um sócio: os sócios marcados em
+ * `coberto_por` (vários = dividiram igual) ou, se ninguém foi marcado, quem
+ * pagou a despesa toda. Lista vazia = ninguém pagou ainda.
+ */
+export function credoresDaParte(r, pagadorId = null) {
+  if (r.status !== 'pendente') return [];
+  const marcados = (r.coberto_por || []).filter(id => id && id !== r.membro_id);
+  if (marcados.length) return marcados;
+  return pagadorId && pagadorId !== r.membro_id ? [pagadorId] : [];
+}
+
+/**
+ * Quem pagou o quê no lote, por sócio:
+ *  - parte: o que cabe a ele nas despesas divididas (R$ e % do total);
+ *  - pago: parte própria já paga; cobriu: o que pagou no lugar de outros;
+ *    desembolso = pago + cobriu (o que de fato saiu do bolso dele);
+ *  - pendente: parte própria ainda em aberto; deve: a quem (quando alguém cobriu);
+ *  - diferença para a média (positivo = parte maior que a média dos sócios).
+ * `rateiosPorDespesa` = { [despesaId]: [{ membro_id, valor, status, coberto_por }] }
  * Despesas sem divisão entram em `semDivisao`.
  */
 export function resumoPorSocio(despesas = [], rateiosPorDespesa = {}, membros = []) {
   const socios = soSocios(membros);
-  const linhas = new Map(socios.map(m => [m.id, { membroId: m.id, nome: m.nome, parte: 0, pago: 0, pendente: 0 }]));
+  const nomes = new Map(membros.map(m => [m.id, m.nome]));
+  const nova = (id, nome) => ({ membroId: id, nome, parte: 0, pago: 0, pendente: 0, cobriu: 0, deve: new Map(), cobriuDe: new Map() });
+  const linhas = new Map(socios.map(m => [m.id, nova(m.id, m.nome)]));
+  // sócio removido ou que virou "só acesso": mantém o que ele pagou
+  const pegar = (id, nome) => {
+    if (!linhas.has(id)) linhas.set(id, nova(id, nome || nomes.get(id) || '—'));
+    return linhas.get(id);
+  };
+  const somaEm = (map, k, v) => map.set(k, (map.get(k) || 0) + v);
   let semDivisao = 0;
   for (const d of despesas) {
     const rs = rateiosPorDespesa[d.id] || [];
     if (!rs.length) { semDivisao += cents(d.valor); continue; }
     for (const r of rs) {
-      let l = linhas.get(r.membro_id);
-      if (!l) {  // sócio removido ou que virou "só acesso": mantém o que ele pagou
-        l = { membroId: r.membro_id, nome: r.membro?.nome || '—', parte: 0, pago: 0, pendente: 0 };
-        linhas.set(r.membro_id, l);
-      }
+      const l = pegar(r.membro_id, r.membro?.nome);
       const v = cents(r.valor);
       l.parte += v;
-      if (r.status === 'pendente') l.pendente += v; else l.pago += v;
+      if (r.status !== 'pendente') { l.pago += v; continue; }
+      l.pendente += v;
+      const credores = credoresDaParte(r, d.pagador_membro_id);
+      const fatias = dividirIgual(v / 100, credores.length);
+      credores.forEach((c, i) => {
+        const fc = cents(fatias[i]);
+        const cred = pegar(c);
+        cred.cobriu += fc;
+        somaEm(cred.cobriuDe, r.membro_id, fc);
+        somaEm(l.deve, c, fc);
+      });
     }
   }
   const lista = [...linhas.values()];
   const totalDividido = lista.reduce((s, l) => s + l.parte, 0);
   const media = lista.length ? totalDividido / lista.length : 0;
+  const nomeDe = (id) => linhas.get(id)?.nome || nomes.get(id) || '—';
+  const paraLista = (map) => [...map.entries()].map(([id, v]) => ({ membroId: id, nome: nomeDe(id), valor: v / 100 }));
   return {
     totalDividido: totalDividido / 100,
     semDivisao: semDivisao / 100,
@@ -157,6 +188,10 @@ export function resumoPorSocio(despesas = [], rateiosPorDespesa = {}, membros = 
       parte: l.parte / 100,
       pago: l.pago / 100,
       pendente: l.pendente / 100,
+      cobriu: l.cobriu / 100,
+      desembolso: (l.pago + l.cobriu) / 100,
+      deve: paraLista(l.deve),
+      cobriuDe: paraLista(l.cobriuDe),
       percentual: totalDividido > 0 ? Math.round((l.parte / totalDividido) * 1000) / 10 : 0,
       diferenca: Math.round(l.parte - media) / 100,
     })),
