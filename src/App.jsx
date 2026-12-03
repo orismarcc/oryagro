@@ -124,6 +124,9 @@ function AppInner({ session, displayName, signOut }) {
     const trazerCampoAVista = () => {
       const el = document.activeElement;
       if (!el || !['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
+      // Só campos de digitação: checkbox/radio do react-aria têm um <input>
+      // escondido fora do lugar — rolar até ele "pula" o painel no meio do toque.
+      if (el.tagName === 'INPUT' && /^(checkbox|radio|range|button|submit|reset|file|color|hidden|image)$/i.test(el.type)) return;
       const box = roladorDe(el);
       if (!box) return;
       const vvh = window.visualViewport?.height ?? window.innerHeight;

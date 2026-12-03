@@ -287,7 +287,7 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
 
   // ── 5) Alternativas ────────────────────────────────────────────────────────
   itens.forEach(i => {
-    if (['recuperar', 'remanejar', 'proxima', 'agendada'].includes(i.estado)) {
+    if (['recuperar', 'remanejar', 'proxima', 'agendada', 'futura'].includes(i.estado)) {
       i.alternativas = alternativasDaEtapa(i, { plantas, areaHa, analise, intervalo: intervaloSerie(i._e) });
     }
     delete i._e;
@@ -334,10 +334,18 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
     fasePassada: por('fase_passada'),
     feitas: por('feita'),
     futuras: por('futura'),
+    // ciclo inteiro depois dos próximos dias: futuras + agendadas mais adiante
+    ciclo: [...por('futura'), ...por('agendada').filter(i => diffDias(i.registroData, hoje) > horizonte)]
+      .sort((a, b) => dataDoItem(a).localeCompare(dataDoItem(b))),
     solo,
     avisos,
     planoSolo: Boolean(plano),
   };
+}
+
+/** Data em que o item cai: a do agendado (se já agendado) ou a prevista. */
+export function dataDoItem(i) {
+  return (i.estado === 'agendada' && i.registroData) || i.novaData || i.prevista;
 }
 
 export function fmtBR(iso) {

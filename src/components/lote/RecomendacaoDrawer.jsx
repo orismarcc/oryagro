@@ -9,17 +9,22 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Sparkles, CalendarClock, AlertTriangle, ChevronDown, Share2, Sprout, Ban, FlaskConical, CheckCircle2,
+  Sparkles, CalendarClock, AlertTriangle, ChevronDown, Share2, Sprout, Ban, FlaskConical, CheckCircle2, Route,
 } from 'lucide-react';
 import { Drawer, DrawerHeader, DrawerBody, DrawerFooter } from '@/components/base/drawer/drawer';
 import { Button } from '@/components/base/buttons/button';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
-import { gerarRecomendacao, fmtBR } from '../../lib/recomendacao';
+import { gerarRecomendacao, fmtBR, dataDoItem } from '../../lib/recomendacao';
 import { loadAtividades, salvarLancamentos, hojeLocalISO } from '../../hooks/useAtividades';
 import { updateOfflineSafe } from '../../lib/outbox';
 import { useToast } from '../../context/ToastContext';
 
 const curto = (iso) => fmtBR(iso).slice(0, 5);
+/** dd/mm, com o ano (dd/mm/aa) quando não é o ano corrente. */
+const dataCurta = (iso, hoje) => (iso && hoje && iso.slice(0, 4) !== hoje.slice(0, 4)
+  ? `${curto(iso)}/${iso.slice(2, 4)}` : curto(iso));
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const nomeMes = (ym) => `${MESES[Number(ym.slice(5, 7)) - 1]} de ${ym.slice(0, 4)}`;
 const temDose = (d) => d && d !== '—';
 
 function chaveItem(i) { return `${i.etapa}|${i.prevista}`; }
@@ -59,7 +64,9 @@ function Conteudo({ lote, cultura, onAgendado, cor }) {
   const padrao = (i) => i.estado === 'recuperar' || i.estado === 'remanejar';
   const marcado = (i) => sel[chaveItem(i)] ?? padrao(i);
 
-  const agendaveis = rec ? [...rec.recuperar, ...rec.proximas.filter(i => i.estado === 'proxima')] : [];
+  const agendaveis = rec
+    ? [...rec.recuperar, ...[...rec.proximas, ...rec.ciclo].filter(i => i.estado === 'proxima' || i.estado === 'futura')]
+    : [];
   const escolhidos = agendaveis.filter(marcado);
 
   const aplicar = async () => {
@@ -110,6 +117,10 @@ function Conteudo({ lote, cultura, onAgendado, cor }) {
       linhas.push('', 'PRÓXIMOS 30 DIAS:');
       rec.proximas.forEach(i => linhas.push(`• ${curto(i.estado === 'agendada' ? i.registroData : i.prevista)} — ${i.etapa}${temDose(i.dose) ? ` — ${i.dose}` : ''}`));
     }
+    if (rec.ciclo.length) {
+      linhas.push('', 'RESTO DO CICLO:');
+      rec.ciclo.forEach(i => linhas.push(`• ${dataCurta(dataDoItem(i), hoje)} — ${i.etapa}${temDose(i.dose) ? ` — ${i.dose}` : ''}${i.total ? ` (total ${i.total})` : ''}`));
+    }
     if (rec.puladas.length) {
       linhas.push('', 'NÃO REPETIR:');
       rec.puladas.forEach(i => linhas.push(`• ${i.etapa} — ${i.motivo}`));
@@ -153,6 +164,16 @@ function Conteudo({ lote, cultura, onAgendado, cor }) {
                   marcado={marcado(i)} onMarcar={(v) => setSel(s => ({ ...s, [chaveItem(i)]: v }))} />
               ))}
             </Secao>
+
+            {rec.ciclo.length > 0 && (
+              <Secao icon={Route} titulo="Resto do ciclo" qtd={rec.ciclo.length}>
+                <p className="-mt-1 text-[12px] leading-snug text-text-secondary">
+                  Todo o plano até o fim do guia, já com as datas recontadas pela idade real da planta. Toque no mês para ver as etapas e as outras opções; marque o que quiser deixar agendado.
+                </p>
+                <Ciclo itens={rec.ciclo} hoje={hoje} cor={cor} marcado={marcado}
+                  onMarcar={(i, v) => setSel(s => ({ ...s, [chaveItem(i)]: v }))} />
+              </Secao>
+            )}
 
             {rec.puladas.length > 0 && (
               <Secao icon={Ban} titulo="Não repetir" qtd={rec.puladas.length}>
@@ -225,7 +246,7 @@ function Secao({ icon: Icon, titulo, qtd, vazio, children }) {
   );
 }
 
-function Item({ i, data, cor, marcado, onMarcar, jaAgendado = false }) {
+function Item({ i, data, cor, marcado, onMarcar, jaAgendado = false, hoje = null }) {
   const [aberto, setAberto] = useState(false);
   const alts = i.alternativas || [];
   return (
@@ -239,7 +260,7 @@ function Item({ i, data, cor, marcado, onMarcar, jaAgendado = false }) {
             <p className="text-[13px] font-semibold leading-snug text-text-primary">{i.etapa}</p>
             <span className="flex-shrink-0 rounded-lg px-2 py-0.5 text-[11.5px] font-semibold"
               style={{ background: `color-mix(in srgb, ${cor} 10%, transparent)`, color: cor }}>
-              {curto(data)}
+              {dataCurta(data, hoje)}
             </span>
           </div>
           {temDose(i.produto) && <p className="text-[12px] text-text-secondary">{i.produto}</p>}
@@ -279,6 +300,54 @@ function Item({ i, data, cor, marcado, onMarcar, jaAgendado = false }) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Resto do ciclo agrupado por mês (acordeão; o 1º mês já vem aberto). */
+function Ciclo({ itens, hoje, cor, marcado, onMarcar }) {
+  const meses = useMemo(() => {
+    const m = new Map();
+    itens.forEach(i => {
+      const ym = dataDoItem(i).slice(0, 7);
+      if (!m.has(ym)) m.set(ym, []);
+      m.get(ym).push(i);
+    });
+    return [...m.entries()];
+  }, [itens]);
+  const [abertos, setAbertos] = useState(() => new Set(meses.slice(0, 1).map(([ym]) => ym)));
+  const alternar = (ym) => setAbertos(s => {
+    const n = new Set(s);
+    if (n.has(ym)) n.delete(ym); else n.add(ym);
+    return n;
+  });
+  return (
+    <div className="flex flex-col gap-2">
+      {meses.map(([ym, lista]) => {
+        const aberto = abertos.has(ym);
+        const nMarcados = lista.filter(i => i.estado === 'futura' && marcado(i)).length;
+        return (
+          <div key={ym}>
+            <button type="button" onClick={() => alternar(ym)} aria-expanded={aberto}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl bg-background-secondary-default px-3 text-left">
+              <span className="text-[13px] font-semibold text-text-primary">{nomeMes(ym)}</span>
+              <span className="flex items-center gap-1.5 text-[12px] text-text-secondary">
+                {lista.length} etapa(s){nMarcados ? ` · ${nMarcados} marcada(s)` : ''}
+                <ChevronDown size={15} className={`transition-transform ${aberto ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
+            {aberto && (
+              <div className="mt-2 flex flex-col gap-2">
+                {lista.map(i => (
+                  <Item key={chaveItem(i)} i={i} cor={cor} hoje={hoje}
+                    data={dataDoItem(i)} jaAgendado={i.estado === 'agendada'}
+                    marcado={marcado(i)} onMarcar={(v) => onMarcar(i, v)} />
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

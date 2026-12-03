@@ -103,3 +103,37 @@ describe('transplante ainda não registrado', () => {
     expect(r.avisos.some(a => /ainda não foi registrado/.test(a))).toBe(true);
   });
 });
+
+describe('ciclo completo', () => {
+  const abx = {
+    id: 'a', nome: 'Abacaxi', cultura_id: 'abacaxi', data_plantio: '2026-12-03', area_ha: 1.005,
+    total_plantas: 41021, espacamento_linhas: 0.9, espacamento_plantas: 0.35, espacamento_fileira_dupla: 0.5,
+  };
+  it('abacaxi: lista o plano até a colheita, além dos 30 dias, com alternativas', () => {
+    const r = gerarRecomendacao({ lote: abx, cultura: CULTURAS.abacaxi, atividades: [], hoje: '2026-12-03' });
+    expect(r.ciclo.length).toBeGreaterThan(0);
+    expect(r.ciclo.every(i => diffDias(i.prevista, '2026-12-03') > 30)).toBe(true);
+    expect(r.ciclo.at(-1).tipo).toBe('colheita');
+    const ordenado = r.ciclo.map(i => i.prevista);
+    expect([...ordenado].sort()).toEqual(ordenado);
+    const adubos = r.ciclo.filter(i => i.tipo === 'adubo');
+    expect(adubos.length).toBeGreaterThan(0);
+    expect(adubos.some(i => i.alternativas?.length > 0)).toBe(true);
+  });
+
+  it('agendado mais adiante que 30 dias entra no ciclo como já agendado', () => {
+    const r0 = gerarRecomendacao({ lote: abx, cultura: CULTURAS.abacaxi, atividades: [], hoje: '2026-12-03' });
+    const alvo = r0.ciclo.find(i => i.tipo === 'adubo');
+    const atv = [R(alvo.etapa, alvo.produto, alvo.categoria, 'agendado', alvo.prevista)];
+    const r = gerarRecomendacao({ lote: abx, cultura: CULTURAS.abacaxi, atividades: atv, hoje: '2026-12-03' });
+    const it2 = r.ciclo.find(i => i.etapa === alvo.etapa);
+    expect(it2.estado).toBe('agendada');
+    expect(r.proximas.some(i => i.etapa === alvo.etapa)).toBe(false);
+  });
+
+  it('maracujá: o ciclo cobre as séries de produção do guia', () => {
+    const r = gerarRecomendacao({ lote: marac, cultura: CULTURAS.maracuja, atividades: ativ(), hoje: '2026-12-01' });
+    expect(r.ciclo.length).toBeGreaterThan(50);
+    expect(r.ciclo.some(i => /produção/i.test(i.etapa))).toBe(true);
+  });
+});
