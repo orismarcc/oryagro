@@ -1,0 +1,105 @@
+import { describe, it, expect } from 'vitest';
+import { CULTURAS } from '../data/culturas';
+import { gerarRecomendacao, tokens, semelhanca, serieDaEtapa, diffDias } from './recomendacao';
+
+let seq = 0;
+const R = (etapa, produto, categoria, status, data) => ({
+  id: `r${seq++}`, etapa, produto, categoria, status,
+  data_execucao: status === 'feito' ? data : null, data_prevista: status === 'agendado' ? data : null,
+});
+
+// Maracujá real do Sítio Portuga: semeado 10/08, transplante previsto 19/10, real 17/11.
+const marac = {
+  id: 'm', nome: 'Maracujá', cultura_id: 'maracuja', data_plantio: '2026-08-10', metodo_propagacao: 'semente',
+  total_plantas: 440, area_ha: 0.44, tipo_cultura: 'perene',
+  analise_solo: { k: 76.5, p: 6, al: 0.5, ca: 1.1, mg: 0.4, mo: 16, ph: 4.4, zn: 1.5, hAl: 2.7, prnt: 80, argila: 20 },
+};
+const ativ = () => [
+  R('Análise de solo', 'Análise de solo', 'monitoramento', 'feito', '2026-05-12'),
+  R('Semeadura no viveiro', 'Sementes', 'plantio', 'feito', '2026-08-10'),
+  R('Sulfato de amônia — rega no substrato', 'Sulfato de amônia 21-00-00', 'adubacao_solo', 'feito', '2026-09-09'),
+  R('Sulfato de amônia — rega no substrato', 'Sulfato de amônia 21-00-00', 'adubacao_solo', 'feito', '2026-09-16'),
+  R('Adubação das covas (fundação)', 'Calcário + Esterco + Yoorin + NPK 10-10-10', 'adubacao_solo', 'feito', '2026-11-03'),
+  R('Transplante ao campo', 'Mudas + fitilho', 'plantio', 'feito', '2026-11-17'),
+  R('Foliar — Crop Set (bioestimulante) nº 1', 'Crop Set (ou bioestimulante equivalente)', 'adubacao_foliar', 'agendado', '2026-10-27'),
+  R('Foliar — Fruit Liqui Plex nº 1', 'Fruit Liqui Plex (ou foliar complexado equivalente)', 'adubacao_foliar', 'agendado', '2026-11-03'),
+  R('Foliar — Crop Set (bioestimulante) nº 2', 'Crop Set (ou bioestimulante equivalente)', 'adubacao_foliar', 'agendado', '2026-11-11'),
+  R('1ª cobertura — Sulfato de amônia + Nitrato de cálcio', 'Sulfato de amônia 21-00-00', 'adubacao_solo', 'agendado', '2026-11-13'),
+];
+
+describe('texto', () => {
+  it('ignora acento, nº e palavras genéricas', () => {
+    const a = tokens('Foliar — Crop Set (bioestimulante) (nº 3)');
+    expect([...a].sort()).toEqual(['bioestimulante', 'crop', 'set']);
+    expect(semelhanca(a, tokens('Foliar — Crop Set nº 1'))).toBe(1);
+  });
+  it('reconhece série', () => {
+    expect(serieDaEtapa({ etapa: 'Foliar — Fruit Liqui Plex (nº 2)' })).toEqual({ chave: 'Foliar — Fruit Liqui Plex', n: 2 });
+    expect(serieDaEtapa({ etapa: 'Transplante ao campo' })).toBeNull();
+  });
+  it('diferença de dias sem fuso', () => {
+    expect(diffDias('2026-11-17', '2026-10-19')).toBe(29);
+  });
+});
+
+describe('maracujá — transplante 29 dias atrasado', () => {
+  const r = gerarRecomendacao({ lote: marac, cultura: CULTURAS.maracuja, atividades: ativ(), hoje: '2026-12-01' });
+  const por = (lista, txt) => lista.find(i => i.etapa.includes(txt));
+
+  it('detecta o atraso pelo transplante real', () => {
+    expect(r.marco).toMatchObject({ previsto: '2026-10-19', real: '2026-11-17', atraso: 29, feito: true });
+    expect(r.diaDoCampo).toBe(14);
+  });
+
+  it('recupera o Crop Set nº 1 sem colar no Fruit Liqui Plex (mín. 2 dias entre pulverizações)', () => {
+    const cs1 = por(r.recuperar, 'Crop Set (bioestimulante) (nº 1)');
+    const flp1 = por(r.recuperar, 'Fruit Liqui Plex (nº 1)');
+    expect(cs1.estado).toBe('recuperar');
+    expect(flp1.novaData).toBe('2026-12-02');
+    expect(Math.abs(diffDias(cs1.novaData, flp1.novaData))).toBeGreaterThanOrEqual(2);
+    expect(cs1.novaData >= '2026-12-01').toBe(true);
+  });
+
+  it('agendado com data velha vai para a data da idade real (não antes)', () => {
+    const cs2 = por(r.recuperar, 'Crop Set (bioestimulante) (nº 2)');
+    const cob = por(r.recuperar, '1ª Cobertura');
+    expect(cs2).toMatchObject({ estado: 'remanejar', novaData: '2026-12-10' });
+    expect(cob).toMatchObject({ estado: 'remanejar', novaData: '2026-12-12' });
+    expect(cob.registroId).toBeTruthy();
+  });
+
+  it('as próximas fases não são puxadas nem empurradas', () => {
+    const map1 = por(r.proximas, 'MAP 11-52');
+    expect(map1.prevista).toBe('2026-12-17');
+  });
+
+  it('registros do viveiro não contam como coberturas do campo', () => {
+    expect(r.feitas.some(i => i.etapa.startsWith('Cobertura nitrogenada'))).toBe(false);
+  });
+
+  it('traz análise de solo e alternativas', () => {
+    expect(r.solo.calagemTHa).toBeGreaterThan(0);
+    expect(por(r.recuperar, '1ª Cobertura').alternativas.length).toBeGreaterThan(1);
+  });
+});
+
+describe('série com várias perdidas', () => {
+  it('não acumula: recupera só a última e pula as anteriores', () => {
+    const lote = { ...marac, analise_solo: null };
+    const atv = ativ().filter(a => a.status === 'feito');
+    const r = gerarRecomendacao({ lote, cultura: CULTURAS.maracuja, atividades: atv, hoje: '2027-01-20' });
+    const cs = [...r.recuperar, ...r.puladas].filter(i => i.etapa.includes('Crop Set'));
+    expect(cs.filter(i => i.estado === 'recuperar').length).toBeLessThanOrEqual(1);
+    expect(cs.filter(i => i.estado === 'pulada').length).toBeGreaterThan(0);
+    expect(r.avisos.some(a => /análise de solo/.test(a))).toBe(true);
+  });
+});
+
+describe('transplante ainda não registrado', () => {
+  it('projeta o campo a partir de hoje e avisa', () => {
+    const atv = ativ().filter(a => !/Transplante/.test(a.etapa));
+    const r = gerarRecomendacao({ lote: marac, cultura: CULTURAS.maracuja, atividades: atv, hoje: '2026-12-01' });
+    expect(r.marco.feito).toBe(false);
+    expect(r.avisos.some(a => /ainda não foi registrado/.test(a))).toBe(true);
+  });
+});

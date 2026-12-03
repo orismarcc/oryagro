@@ -65,6 +65,9 @@ Regras não óbvias:
   - Guia e totais por lote: `src/lib/guia.js`.
   - Ciclo e fases do lote: `src/lib/lifecycle.js`.
   - Análise de solo e calagem: `src/lib/analiseSolo.js`.
+  - Etapas do guia aplicadas a um lote (viveiro + plano da análise + cronograma): `etapasDoLote` em `src/lib/etapasLote.js` (Guia e Recomendação usam o mesmo).
+  - Recomendação técnica do lote: `src/lib/recomendacao.js` (motor puro) + `src/lib/alternativas.js` (outras opções com nutriente equivalente); tela `components/lote/RecomendacaoDrawer.jsx`.
+  - Editar lote: `atualizarLote` em `src/hooks/useSupabaseSync.js` (tela `components/lote/EditarLoteDrawer.jsx`).
   - Correspondência produto ↔ insumo: `matchEstoque` em `src/lib/listaCompras.js`.
   - Culturas: `src/data/culturas.js`.
 - Abrir o "Anotar" de qualquer tela: `useAnotar().anotar({ loteId, editar, agendado, data, preenchido })` (`src/context/AnotarContext.jsx`). Novas funcionalidades entram no Anotar, no Início ou em Mais — não crie abas novas sem combinar.
@@ -73,6 +76,7 @@ Regras não óbvias:
   - Datas "de hoje" no fuso local: `hojeLocalISO()`; nunca `toISOString()` para data.
   - Modal novo: `createPortal` + z-index acima da barra (z-50).
   - Effects que recarregam por id precisam de flag `cancel` no cleanup.
+  - **Rolagem só no `<main>`:** `html`, `body` e `#root` têm `height:100%` e `overflow:hidden`; o contêiner do app usa `height:100%` (nunca `100dvh`, que soma a área segura do PWA instalado e transborda). Não use `scrollIntoView` em campo — o efeito global do `App.jsx` rola só o contêiner certo e zera qualquer rolagem do html/body (rolagem na raiz esconde o topo e desloca o toque no Android).
 - Antes de commitar: `npm test` · `npm run lint` (zero `no-unused-vars`; há erros antigos de regras do React Compiler em arquivos legados) · `npm run build`. Com migration: o `pre-commit` roda `scripts/validate-migrations.js`; `npm run schema:check` compara código × banco.
 
 ## 7. Publicação
@@ -108,4 +112,5 @@ Regras não óbvias:
   - **Projeções:** período de 1 a 5 anos (padrão 1), começando no 1º ano com produção; emojis da cultura filtrada.
   - **Fileira dupla** (abacaxi; `cultura.fileiraDupla.entreLinhas`): plantas/ha = 2 × 10.000 ÷ ((rua + entre linhas da dupla) × entre plantas) — helpers `plantasPorHectare`/`densidadePadrao`/`textoEspacamento` em `hooks/useSimulador.js`; gravado em `plantios.espacamento_fileira_dupla` (nulo = simples). Padrão do abacaxi 0,90 × 0,40 × 0,35 m = 43.956 plantas/ha.
   - **Início:** "Para fazer" e "Últimos registros" começam recolhidos (resumo em vermelho se houver atrasados).
+- **Recomendação técnica** (03/12/2026; Registros → "Recomendação técnica"): casa as etapas do guia com os registros (melhor par, nº da série, janela de datas), ancora no transplante real (atraso empurra as fases do campo), recupera só a última perdida de cada série e nunca antes da data do guia, respeita intervalo (foliar ≥ 2 dias, solo ≥ 3), remaneja agendados antigos cuja fase ainda não chegou e nunca mexe nas futuras. Cada etapa traz alternativas com a mesma quantidade de N/P₂O₅/K₂O; foliares só em concentração de referência ou "dose do rótulo"; defensivos sem dose (Agrofit). Análise do lote (pH, K, Mg, Zn, V%) ordena e gera avisos. "Agendar" atualiza a data do agendado existente ou cria um novo.
 - Supabase no plano gratuito **pausa após ~7 dias sem uso** (status `INACTIVE`). Se o app não carregar dados, verifique e reative (painel do Supabase → Restore, ou `POST /v1/projects/yjwwbynuqnfqkjdoexhm/restore`).

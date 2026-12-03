@@ -29,11 +29,15 @@ const CAMPOS = [
 const TIPOS_SOLO = ['Arenoso', 'Franco-Arenoso', 'Franco', 'Franco-Argiloso', 'Argiloso'];
 const fmt = (n, d = 1) => (n == null || !isFinite(n) ? '—' : n.toFixed(d).replace('.', ','));
 
-export default function AnaliseSoloForm({ cultura, cor = 'var(--color-accent-600)', onChange }) {
-  const [ativo, setAtivo]     = useState(false);
+export default function AnaliseSoloForm({ cultura, cor = 'var(--color-accent-600)', onChange, inicial = null }) {
+  // `inicial` (edição do lote): { tipoSolo, analise } já gravados — o painel abre ativo e preenchido.
+  const temInicial = Boolean(inicial?.analise && Object.keys(inicial.analise).length);
+  const [ativo, setAtivo]     = useState(temInicial);
   const [aberto, setAberto]   = useState(false);
-  const [tipoSolo, setTipoSolo] = useState('');
-  const [analise, setAnalise] = useState({ prnt: '80' });
+  const [tipoSolo, setTipoSolo] = useState(inicial?.tipoSolo || '');
+  const [analise, setAnalise] = useState(() => (temInicial
+    ? Object.fromEntries(Object.entries({ prnt: 80, ...inicial.analise }).map(([k, v]) => [k, String(v)]))
+    : { prnt: '80' }));
 
   // Emite o estado para o cadastro sempre que algo muda
   useEffect(() => {

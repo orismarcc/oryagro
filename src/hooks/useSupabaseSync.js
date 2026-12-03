@@ -413,6 +413,25 @@ export async function updateLoteGeo(id, geo) {
   return { ...(row || { id, ...payload }), _queued: queued };
 }
 
+/** Campos que a tela "Editar lote" pode alterar. */
+export const CAMPOS_EDITAVEIS_LOTE = [
+  'nome', 'data_plantio', 'safra_inicio', 'area_ha', 'comprimento_m', 'largura_m',
+  'espacamento_linhas', 'espacamento_plantas', 'espacamento_fileira_dupla', 'total_plantas',
+  'metodo_propagacao', 'tipo_solo', 'analise_solo', 'observacoes', 'estacas',
+];
+
+/**
+ * Edita os dados cadastrais de um lote já criado (nome, datas, área,
+ * espaçamento, plantas, propagação, solo, observações). Offline-safe.
+ */
+export async function atualizarLote(id, dados) {
+  const payload = { updated_at: new Date().toISOString() };
+  CAMPOS_EDITAVEIS_LOTE.forEach(k => { if (dados[k] !== undefined) payload[k] = dados[k]; });
+  const { row, queued, error } = await updateOfflineSafe('plantios', id, payload);
+  if (error) { logDbError('atualizarLote', error); throw error; }
+  return { ...(row || { id, ...payload }), _queued: queued };
+}
+
 /**
  * Atualiza o sistema de irrigação instalado num lote/safra (plantios).
  * Usado por todos os lotes (perenes e anuais).

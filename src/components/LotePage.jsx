@@ -4,8 +4,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, CalendarDays, Sprout, TrendingUp,
   Cloud, CheckCircle2, AlertTriangle,
-  ClipboardList, Wallet, Info, BookOpen, ChevronRight, ChevronDown,
+  ClipboardList, Wallet, Info, BookOpen, ChevronRight, ChevronDown, Sparkles, Pencil,
 } from 'lucide-react';
+import RecomendacaoDrawer from './lote/RecomendacaoDrawer';
+import EditarLoteDrawer from './lote/EditarLoteDrawer';
 import TabRegistros from './lote/TabRegistros';
 import CurvaProducaoChart from './CurvaProducaoChart';
 import { useCurvasProducao } from '../hooks/useCurvasProducao';
@@ -147,7 +149,7 @@ const TABS = [
   { value: 'lote',      label: 'Lote',      Icon: Info },
 ];
 
-export default function LotePage({ lote, cultura, onBack, userRole = null, propriedade = null, onRepetido = null, onAbrirGuia = null }) {
+export default function LotePage({ lote, cultura, onBack, userRole = null, propriedade = null, onRepetido = null, onAbrirGuia = null, onLoteAtualizado = null }) {
   const canDelete = can(userRole, FARM_ACTIONS.DELETE_ANY);
   const toast = useToast();
   const [tab, setTab] = useState('registros');
@@ -155,6 +157,10 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
   const [showKitForm, setShowKitForm] = useState(false);
   const [showCroqui, setShowCroqui] = useState(false);
   const [maisDetalhes, setMaisDetalhes] = useState(false); // mapa, irrigação e curva
+  const [showRec, setShowRec] = useState(false);       // recomendação técnica
+  const [showEditar, setShowEditar] = useState(false); // editar dados do lote
+  const [registrosKey, setRegistrosKey] = useState(0); // recarrega a lista após agendar
+  const podeEditar = can(userRole, FARM_ACTIONS.EDIT_LOT);
   // sistema de irrigação instalado neste lote (cópia local p/ refletir após salvar)
   const [kitIrrigacao, setKitIrrigacao] = useState({
     irrigacao_tipo: lote.irrigacao_tipo,
@@ -334,9 +340,9 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
           <div className="flex items-center justify-between mb-4">
             <button
               onClick={onBack}
-              className="flex items-center gap-1.5 text-white/60 text-[12px] font-medium hover:text-white transition-colors"
+              className="-ml-2 flex min-h-[44px] items-center gap-1.5 rounded-xl px-2 text-white/60 text-[13px] font-medium hover:text-white transition-colors"
             >
-              <ArrowLeft size={14} />
+              <ArrowLeft size={16} />
               Voltar
             </button>
             {!concluido && canDelete && (
@@ -508,10 +514,27 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          style={{ willChange: 'opacity, transform' }}
         >
           {tab === 'registros' && (
-            <TabRegistros lote={lote} cultura={cultura} propriedade={propriedade} cor={cor} canDelete={canDelete} />
+            <>
+              {!concluido && (
+                <div className="px-4 pt-4">
+                  <button onClick={() => setShowRec(true)}
+                    className="card w-full p-3.5 flex items-center gap-3 text-left active:scale-[0.99] transition-transform">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                      style={{ background: `color-mix(in srgb, ${cor} 10%, transparent)` }}>
+                      <Sparkles size={18} style={{ color: cor }} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13.5px] font-bold text-foreground">Recomendação técnica</p>
+                      <p className="text-[11.5px] text-muted-foreground">O que fazer agora, pelo que já foi feito e pelo que está atrasado</p>
+                    </div>
+                    <ChevronRight size={16} className="text-muted-foreground" />
+                  </button>
+                </div>
+              )}
+              <TabRegistros key={registrosKey} lote={lote} cultura={cultura} propriedade={propriedade} cor={cor} canDelete={canDelete} />
+            </>
           )}
           {tab === 'colheita' && (
             <TabProducao
@@ -530,7 +553,16 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
             <div className="px-4 pt-4 flex flex-col gap-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 110px)' }}>
               {/* Dados do lote */}
               <div className="card p-4">
-                <p className="section-label mb-3">Dados do lote</p>
+                <div className="flex items-center justify-between mb-3">
+                  <p className="section-label">Dados do lote</p>
+                  {podeEditar && (
+                    <button onClick={() => setShowEditar(true)}
+                      className="-my-2 -mr-2 flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-[12.5px] font-semibold"
+                      style={{ color: cor }}>
+                      <Pencil size={14} /> Editar
+                    </button>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[12.5px]">
                   <Dado lbl="Cultura" v={`${cultura.emoji} ${cultura.nome}`} />
                   <Dado lbl="Plantio" v={formatDatePtBR(lote.data_plantio)} />
@@ -613,6 +645,13 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
           })}
         />
       )}
+
+      <RecomendacaoDrawer lote={lote} cultura={cultura} cor={cor}
+        isOpen={showRec} onOpenChange={setShowRec}
+        onAgendado={() => { setRegistrosKey(k => k + 1); setShowRec(false); }} />
+      <EditarLoteDrawer lote={lote} cultura={cultura}
+        isOpen={showEditar} onOpenChange={setShowEditar}
+        onSalvo={(l) => onLoteAtualizado?.(l)} />
 
       {showCroqui && (
         <CroquiGenerator

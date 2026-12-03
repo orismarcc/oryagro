@@ -97,24 +97,66 @@ function AppInner({ session, displayName, signOut }) {
     return () => window.removeEventListener('storage', onStorage);
   }, [toast]);
 
-  // BUG-18: Teclado virtual Android cobre inputs — rola o elemento focado para dentro da área visível
+  // BUG-18 + toque deslocado no app instalado:
+  // html/body têm overflow:hidden e quem rola é o <main>. Se a raiz (html/body)
+  // for rolada — scrollIntoView, teclado do Android, foco em campo — ela não
+  // volta sozinha: o topo (botão Voltar) some e o Android passa a registrar o
+  // toque deslocado em relação ao desenho. Por isso:
+  //  1) o campo focado é trazido à vista rolando SÓ o contêiner rolável dele;
+  //  2) qualquer rolagem da raiz é desfeita na hora.
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return; // não disponível em navegadores antigos
-
-    const onResize = () => {
-      const focused = document.activeElement;
-      if (!focused) return;
-      const tag = focused.tagName;
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return;
-      // Aguarda o layout estabilizar antes de rolar
-      setTimeout(() => {
-        focused.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
+    const zerarRaiz = () => {
+      const html = document.documentElement;
+      const body = document.body;
+      if (html.scrollTop || body.scrollTop || window.scrollY) {
+        html.scrollTop = 0;
+        body.scrollTop = 0;
+        window.scrollTo(0, 0);
+      }
     };
-
-    vv.addEventListener('resize', onResize);
-    return () => vv.removeEventListener('resize', onResize);
+    const roladorDe = (el) => {
+      for (let n = el?.parentElement; n && n !== document.body; n = n.parentElement) {
+        const oy = getComputedStyle(n).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+      }
+      return null;
+    };
+    const trazerCampoAVista = () => {
+      const el = document.activeElement;
+      if (!el || !['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
+      const box = roladorDe(el);
+      if (!box) return;
+      const vvh = window.visualViewport?.height ?? window.innerHeight;
+      const r = el.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      const visivelAte = Math.min(b.bottom, vvh) - 12;
+      if (r.bottom > visivelAte) box.scrollTop += r.bottom - visivelAte + 24;
+      else if (r.top < b.top + 12) box.scrollTop -= (b.top + 12) - r.top;
+    };
+    let t = null;
+    const aoMudarViewport = () => {
+      zerarRaiz();
+      clearTimeout(t);
+      t = setTimeout(() => { trazerCampoAVista(); zerarRaiz(); }, 120);
+    };
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', aoMudarViewport);
+    vv?.addEventListener('scroll', zerarRaiz);
+    window.addEventListener('scroll', zerarRaiz, { passive: true });
+    // body com overflow:hidden é rolador próprio: o scroll dele não chega ao window
+    document.body.addEventListener('scroll', zerarRaiz, { passive: true });
+    document.addEventListener('focusin', aoMudarViewport);
+    const aoSairDoCampo = () => setTimeout(zerarRaiz, 50);
+    document.addEventListener('focusout', aoSairDoCampo);
+    return () => {
+      clearTimeout(t);
+      vv?.removeEventListener('resize', aoMudarViewport);
+      vv?.removeEventListener('scroll', zerarRaiz);
+      window.removeEventListener('scroll', zerarRaiz);
+      document.body.removeEventListener('scroll', zerarRaiz);
+      document.removeEventListener('focusin', aoMudarViewport);
+      document.removeEventListener('focusout', aoSairDoCampo);
+    };
   }, []);
 
   // Ref para o contêiner de scroll principal — reseta scrollTop diretamente,
@@ -279,7 +321,8 @@ function AppInner({ session, displayName, signOut }) {
 
   return (
     <AnotarProvider lotes={allLotes} onAbrir={refreshDados} onSalvo={aposAnotar}>
-      <div className="bg-background" style={{ height: '100dvh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      {/* 100% do body (que já desconta as áreas seguras); 100dvh somava as áreas e transbordava no app instalado */}
+      <div className="bg-background" style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <NetworkStatusBanner />
         <InstallPWA />
 
@@ -361,6 +404,10 @@ function AppInner({ session, displayName, signOut }) {
                   propriedade={selectedPropriedade}
                   onRepetido={(l) => abrirLote(l, loteOpenedFrom)}
                   onAbrirGuia={abrirGuia}
+                  onLoteAtualizado={(l) => {
+                    setSelectedLote(s => (s?.id === l.id ? { ...s, ...l } : s));
+                    refreshDados();
+                  }}
                 />
               )}
               {mainView === 'planejar'   && <PlanejarPage onBack={voltarMais} />}

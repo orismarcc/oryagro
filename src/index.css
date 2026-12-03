@@ -100,6 +100,13 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
+  /* O contêiner do app usa height:100% — sem isso o #root cresce com o
+     conteúdo, o <main> não rola e o navegador rola o body (overflow:hidden),
+     escondendo o topo e deslocando o toque no app instalado. */
+  #root {
+    height: 100%;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-sans);
     font-weight: 600;

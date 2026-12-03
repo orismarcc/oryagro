@@ -9,10 +9,10 @@
  * Substitui o antigo CronogramaTimeline, que marcava etapas e mexia no
  * estoque — isso agora é só do Anotar (registro do produtor).
  */
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, CalendarClock, CheckCircle2, BookOpen } from 'lucide-react';
-import { montarPlanoAdubacao } from '../lib/analiseSolo';
+import { etapasDoLote } from '../lib/etapasLote';
 import { hojeLocalISO } from '../hooks/useAtividades';
 import { useAnotar } from '../context/AnotarContext';
 import { somaDias, totalNoLote, categoriaDaEtapa } from '../lib/guia';
@@ -37,8 +37,6 @@ export default function GuiaCultura({ cultura, lotes = [] }) {
   const [aberta, setAberta] = useState(null);
 
   const lote = lotesAtivos.find(l => l.id === loteId) || null;
-  const metodo = (cultura.metodosPropagacao || [])
-    .find(m => m.key === (lote ? lote.metodo_propagacao : metodoKey)) || null;
   const cor = cultura.cor;
   const hoje = hojeLocalISO();
   const isCampo = cultura.tipo === 'campo';
@@ -47,32 +45,7 @@ export default function GuiaCultura({ cultura, lotes = [] }) {
   const areaHa = isCampo ? (parseFloat(lote?.area_ha) || 0) : 0;
   const total = (dose) => totalNoLote(dose, { plantas, areaHa });
 
-  const etapas = useMemo(() => {
-    const diasViveiro = metodo?.diasViveiro || 0;
-    const primeiraProducao = metodo?.lifecycle?.diasPrimeiraProducao ?? null;
-    const maxDia = Math.max(0, ...cultura.cronograma.map(e => e.dia));
-    // Culturas com guia completo (ex.: maracujá) mantêm os intervalos exatos;
-    // nas demais o ciclo do guia é ajustado ao ciclo do método de propagação.
-    const diaNoLote = (d) => (!primeiraProducao || !maxDia || cultura.cronogramaGuiaCompleto
-      ? d + diasViveiro
-      : Math.round(diasViveiro + (d / maxDia) * (primeiraProducao - diasViveiro)));
-
-    const plano = lote?.analise_solo && !cultura.cronogramaGuiaCompleto
-      ? montarPlanoAdubacao({ analise: lote.analise_solo, cultura, lote })
-      : null;
-    const viveiro = metodo?.etapasViveiro || [];
-    const temTransplante = viveiro.some(e => e.tipo === 'especial');
-
-    const lista = [
-      ...viveiro.filter(e => !plano || e.tipo !== 'adubo').map(e => ({ ...e, fase: 'viveiro' })),
-      ...(plano?.etapas || []).map(e => ({ ...e, dia: diasViveiro + e.offset, fase: 'campo', soloLote: true })),
-      ...cultura.cronograma
-        .filter(e => !(temTransplante && e.dia === 0 && e.tipo === 'plantio'))
-        .filter(e => !plano || e.tipo !== 'adubo')
-        .map(e => ({ ...e, dia: diaNoLote(e.dia), fase: 'campo' })),
-    ].sort((a, b) => a.dia - b.dia);
-    return { lista, plano };
-  }, [cultura, metodo, lote]);
+  const etapas = etapasDoLote(cultura, lote, metodoKey);
 
   const levarAoAnotar = (e, data) => {
     const dose = e.dose;
