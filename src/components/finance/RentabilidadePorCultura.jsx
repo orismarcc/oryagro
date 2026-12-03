@@ -7,7 +7,8 @@ import { CULTURAS } from '../../data/culturas';
 import { Card } from './ui';
 import { fmtBRL, periodFromDate } from './helpers';
 
-function RentabilidadePorCultura({ rawData, anoFiltro, periodMode = 'ano' }) {
+
+function RentabilidadePorCultura({ rawData, anoFiltro, periodMode = 'ano' }) {
   const [aberto, setAberto] = useState(false);
 
   const dados = useMemo(() => {
@@ -50,9 +51,12 @@ import { fmtBRL, periodFromDate } from './helpers';
 
       // Mão de obra
       const registros = maoObraMap[pid] || [];
+      // Estimativa antiga (mao_obra_total) só vale para lote SEM despesas
+      // lançadas — mesma regra do buildDreMap.
+      const temDespesas = despesas.some((d) => d.plantio_id === pid);
       const custoMO = registros.length > 0
         ? registros.reduce((s, r) => s + (r.horas * r.valor_hora), 0)
-        : parseFloat(p.mao_obra_total) || 0;
+        : (temDespesas ? 0 : parseFloat(p.mao_obra_total) || 0);
 
       const margem = receitaPlantio - custoInsumos - custoDespesas - custoMO;
 
@@ -214,4 +218,5 @@ import { fmtBRL, periodFromDate } from './helpers';
     </div>
   );
 }
-export default RentabilidadePorCultura;
+
+export default RentabilidadePorCultura;

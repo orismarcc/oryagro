@@ -41,6 +41,22 @@ export function calcLucroLote({ lote, custoInsumos, custoDespesas, maoObraData, 
 }
 
 /**
+ * Lucro de uma entry do dreMap (um lote num período). A mão de obra é a que o
+ * buildDreMap já decidiu (registros; ou a estimativa antiga só se o lote não
+ * tem despesas) — nunca soma a estimativa de novo.
+ */
+export function lucroDaEntry(lote, entry) {
+  return calcLucroLote({
+    lote,
+    custoInsumos: entry?.custo_insumos ?? 0,
+    custoDespesas: entry?.custo_despesas ?? 0,
+    maoObraData: { registros: [{}], total: entry?.custo_mao_obra || 0 },
+    receitaVendas: entry?.receita ?? 0,
+    receitaExtras: 0,
+  });
+}
+
+/**
  * Soma os componentes de custo de uma entry do dreMap (FinanceiroPage),
  * incluindo mão de obra (que estava sendo omitida em TabComparativo/TabRanking).
  * Uso: const { custo, lucro, margemPct } = aggregateDreEntry(entry).

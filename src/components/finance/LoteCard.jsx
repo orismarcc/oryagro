@@ -4,10 +4,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Card } from './ui';
 import { fmtBRL, getCultura } from './helpers';
-import { calcLucroLote } from '../../lib/financeiro';
+import { lucroDaEntry } from '../../lib/financeiro';
 import DreLine from './DreLine';
 
-function LoteCard({ lote, dreMap, anoFiltro }) {
+
+function LoteCard({ lote, dreMap, anoFiltro }) {
   const [collapsed, setCollapsed] = useState(true);
   const [expandedAnos, setExpandedAnos] = useState({});
 
@@ -18,20 +19,7 @@ import DreLine from './DreLine';
   const anosComDados = Object.entries(anoEntries)
     .filter(([ano]) => !anoFiltro || String(ano) === String(anoFiltro))
     .map(([ano, entry]) => {
-      // buildDreMap already resolved the legacy/registros branching into custo_mao_obra.
-      // We pass a non-empty registros sentinel so calcLucroLote uses entry.custo_mao_obra
-      // as the authoritative value instead of falling back to lote.mao_obra_total.
-      const maoObraData = entry.custo_mao_obra > 0
-        ? { registros: [{}], total: entry.custo_mao_obra }
-        : { registros: [], total: 0 };
-      const result = calcLucroLote({
-        lote,
-        custoInsumos: entry.custo_insumos,
-        custoDespesas: entry.custo_despesas,
-        maoObraData,
-        receitaVendas: entry.receita,
-        receitaExtras: 0,
-      });
+      const result = lucroDaEntry(lote, entry);
       const lucro = result.lucro;
       const margem = result.margemPct !== null ? result.margemPct : null;
       // mantém o rótulo bruto do período (ano civil "2025" ou safra "2025/26")
@@ -123,4 +111,5 @@ import DreLine from './DreLine';
     </Card>
   );
 }
-export default LoteCard;
+
+export default LoteCard;
