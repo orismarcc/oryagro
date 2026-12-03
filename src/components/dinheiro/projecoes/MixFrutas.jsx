@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Info } from 'lucide-react';
 import { podePolpa, comparativoKg, RENDIMENTO_REF } from '../../../lib/projecaoMix';
-import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPreco, fmtPeso } from './formato';
+import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPreco, fmtPeso, fmtQtd } from './formato';
 
 /**
  * Destino da colheita por cultura: quanto vai fresco (in natura) e quanto vira
@@ -33,9 +33,13 @@ export default function MixFrutas({ itens, onChange }) {
 function CartaoCultura({ cultura, mix, periodo, onChange }) {
   const fruta = podePolpa(cultura.id);
   const unidade = cultura.venda?.unidade;
-  const precoNaoEhKg = unidade && unidade !== 'kg';
+  const porFruto = mix.porFruto;
+  const precoNaoEhKg = unidade && unidade !== 'kg' && !porFruto;
   const pctPolpa = mix.pctPolpa;
   const usaPolpa = fruta && pctPolpa > 0;
+  const qtdPolpa = periodo.kg * pctPolpa / 100; // kg de fruta (ou frutos) que vão para polpa
+  const fator = porFruto ? mix.kgPolpaPorFruto : mix.rendimento / 100;
+  const faltaRendimento = porFruto && !mix.kgPolpaPorFrutoInformado;
 
   return (
     <div className="card px-3.5 py-3">
@@ -43,7 +47,7 @@ function CartaoCultura({ cultura, mix, periodo, onChange }) {
         <span className="text-[20px] leading-none">{cultura.emoji}</span>
         <div className="flex-1 min-w-0">
           <p className="text-[13px] font-bold text-foreground truncate">{cultura.nome}</p>
-          <p className="text-[10.5px] text-muted-foreground">{fmtPeso(periodo.kg)} no período</p>
+          <p className="text-[10.5px] text-muted-foreground">{fmtQtd(periodo.kg, porFruto)} no período</p>
         </div>
         <p className="text-[14px] font-extrabold text-accent-700 tabular-nums">{fmtReais(periodo.receita)}</p>
       </div>
@@ -79,7 +83,7 @@ function CartaoCultura({ cultura, mix, periodo, onChange }) {
 
       <div className={`mt-3 grid gap-2 ${usaPolpa ? 'grid-cols-3' : 'grid-cols-1'}`}>
         <Campo
-          rotulo={fruta ? 'R$/kg fresco' : 'R$/kg'}
+          rotulo={porFruto ? 'R$/fruto' : fruta ? 'R$/kg fresco' : 'R$/kg'}
           valor={mix.precoInNatura}
           passo="0.10"
           onChange={(v) => onChange({ precoInNatura: v })}
@@ -88,8 +92,13 @@ function CartaoCultura({ cultura, mix, periodo, onChange }) {
           <>
             <Campo rotulo="R$/kg polpa" valor={mix.precoPolpa} passo="0.10"
               onChange={(v) => onChange({ precoPolpa: v })} />
-            <Campo rotulo="Rendimento %" valor={mix.rendimento} passo="1"
-              onChange={(v) => onChange({ rendimento: v })} />
+            {porFruto ? (
+              <Campo rotulo="kg polpa/fruto" valor={mix.kgPolpaPorFruto} passo="0.05"
+                onChange={(v) => onChange({ kgPolpaPorFruto: v })} />
+            ) : (
+              <Campo rotulo="Rendimento %" valor={mix.rendimento} passo="1"
+                onChange={(v) => onChange({ rendimento: v })} />
+            )}
           </>
         )}
       </div>
@@ -109,21 +118,28 @@ function CartaoCultura({ cultura, mix, periodo, onChange }) {
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             style={{ overflow: 'hidden' }}
           >
-            {!mix.precoPolpaInformado ? (
-              <Aviso Icon={AlertTriangle}>Informe quanto você recebe pelo <strong>kg da polpa</strong> — sem isso a parte da polpa fica em R$ 0.</Aviso>
+            {!mix.precoPolpaInformado || faltaRendimento ? (
+              <Aviso Icon={AlertTriangle}>
+                Informe {!mix.precoPolpaInformado && <>quanto você recebe pelo <strong>kg da polpa</strong></>}
+                {!mix.precoPolpaInformado && faltaRendimento && ' e '}
+                {faltaRendimento && <>quantos <strong>kg de polpa saem de 1 fruto</strong> (pese a polpa de alguns frutos)</>}
+                {' '}— sem isso a parte da polpa fica em R$ 0.
+              </Aviso>
             ) : (
               <Comparativo cultura={cultura} mix={mix} />
             )}
             <p className="mt-1.5 text-[10px] text-muted-foreground flex items-start gap-1">
               <Info size={11} className="mt-px flex-shrink-0" />
-              {mix.rendimentoInformado
+              {porFruto
+                ? 'Polpa por fruto: pese a polpa de alguns frutos e divida pelo número de frutos.'
+                : mix.rendimentoInformado
                 ? 'Rendimento informado por você.'
                 : RENDIMENTO_REF[cultura.id]
                   ? `Rendimento: ${RENDIMENTO_REF[cultura.id].fonte}. Troque pelo seu.`
                   : 'Rendimento sem referência para esta fruta: informe o seu (kg de polpa ÷ kg de fruta).'}
             </p>
             <p className="text-[10px] text-muted-foreground">
-              {fmtPeso(periodo.kg * pctPolpa / 100)} de fruta → {fmtPeso(periodo.kg * pctPolpa / 100 * mix.rendimento / 100)} de polpa ·
+              {porFruto ? fmtQtd(qtdPolpa, true) : `${fmtPeso(qtdPolpa)} de fruta`} → {fmtPeso(qtdPolpa * fator)} de polpa ·
               {' '}fresco {fmtReais(periodo.receitaInNatura)} + polpa {fmtReais(periodo.receitaPolpa)}
             </p>
           </motion.div>
@@ -137,15 +153,18 @@ function CartaoCultura({ cultura, mix, periodo, onChange }) {
 function Comparativo({ cultura, mix }) {
   const c = comparativoKg(mix);
   const max = Math.max(c.porKgInNatura, c.porKgPolpa, 0.01);
+  const base = mix.porFruto ? 'por fruto' : 'por kg de fruta';
   const frase = c.melhor === 'polpa'
-    ? `Hoje a polpa paga mais por kg de fruta.`
+    ? `Hoje a polpa paga mais ${base}.`
     : c.melhor === 'inNatura'
-      ? `Hoje vender fresco paga mais por kg de fruta.`
+      ? `Hoje vender ${mix.porFruto ? 'o fruto inteiro' : 'fresco'} paga mais ${base}.`
       : `Os dois destinos pagam o mesmo.`;
   return (
     <div className="mt-2.5 rounded-xl px-3 py-2.5" style={{ background: 'var(--color-neutral-50)', border: '1px solid var(--color-neutral-200)' }}>
-      <p className="text-[11px] font-semibold text-foreground mb-1.5">1 kg de {cultura.nome.toLowerCase()} rende:</p>
-      <BarraKg rotulo="Fresco" valor={c.porKgInNatura} max={max} cor={COR_IN_NATURA} />
+      <p className="text-[11px] font-semibold text-foreground mb-1.5">
+        {mix.porFruto ? `1 ${cultura.nome.toLowerCase()} rende:` : `1 kg de ${cultura.nome.toLowerCase()} rende:`}
+      </p>
+      <BarraKg rotulo={mix.porFruto ? 'Inteiro' : 'Fresco'} valor={c.porKgInNatura} max={max} cor={COR_IN_NATURA} />
       <BarraKg rotulo="Em polpa" valor={c.porKgPolpa} max={max} cor={COR_POLPA} />
       <p className="mt-1.5 text-[10.5px] text-muted-foreground leading-snug">
         {frase} A polpa empata com o fresco quando o kg dela vale <strong className="text-foreground">{fmtPreco(c.precoEmpate)}</strong>

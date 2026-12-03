@@ -34,11 +34,27 @@ export function podePolpa(culturaId) {
   return FRUTAS_POLPA.has(culturaId);
 }
 
+/** Cultura vendida por FRUTO (ex.: abacaxi): conta em frutos e R$/fruto. */
+export function vendePorFruto(cultura) {
+  return cultura?.venda?.unidade === 'fruto';
+}
+
+/** Fator "polpa por unidade colhida": kg polpa/kg fruta, ou kg polpa/fruto. */
+function fatorPolpa(mix) {
+  if (mix?.porFruto) return Math.max(0, num(mix?.kgPolpaPorFruto));
+  return clamp(num(mix?.rendimento, RENDIMENTO_PADRAO), 0, 100) / 100;
+}
+
 /** Mix completo da fruta, preenchendo o que o produtor não informou. */
 export function mixPadrao(cultura, salvo = {}) {
   const precoInNatura = num(salvo.precoInNatura, num(cultura?.venda?.precoUnitario, 0));
   const ref = RENDIMENTO_REF[cultura?.id];
+  const porFruto = vendePorFruto(cultura);
   return {
+    porFruto,
+    // Por fruto: kg de polpa que sai de 1 fruto — sem referência, o produtor informa.
+    kgPolpaPorFruto: Math.max(0, num(salvo.kgPolpaPorFruto, 0)),
+    kgPolpaPorFrutoInformado: num(salvo.kgPolpaPorFruto, 0) > 0,
     pctPolpa: podePolpa(cultura?.id) ? clamp(num(salvo.pctPolpa, 0), 0, 100) : 0,
     rendimento: clamp(num(salvo.rendimento, ref?.pct ?? RENDIMENTO_PADRAO), 1, 100),
     precoInNatura: Math.max(0, precoInNatura),
@@ -49,13 +65,17 @@ export function mixPadrao(cultura, salvo = {}) {
   };
 }
 
-/** Divide os kg colhidos entre in natura e polpa e calcula a receita de cada parte. */
-export function dividirColheita(kg, mix) {
-  const total = Math.max(0, num(kg));
+/**
+ * Divide a colheita entre in natura e polpa e calcula a receita de cada parte.
+ * `qtd` é kg de fruta — ou nº de frutos quando mix.porFruto (aí os campos
+ * kgInNatura/kgFrutaPolpa contam FRUTOS e precoInNatura é R$/fruto).
+ */
+export function dividirColheita(qtd, mix) {
+  const total = Math.max(0, num(qtd));
   const fracPolpa = clamp(num(mix?.pctPolpa), 0, 100) / 100;
   const kgFrutaPolpa = total * fracPolpa;
   const kgInNatura = total - kgFrutaPolpa;
-  const kgPolpa = kgFrutaPolpa * (clamp(num(mix?.rendimento, RENDIMENTO_PADRAO), 0, 100) / 100);
+  const kgPolpa = kgFrutaPolpa * fatorPolpa(mix);
   const receitaInNatura = kgInNatura * num(mix?.precoInNatura);
   const receitaPolpa = kgPolpa * num(mix?.precoPolpa);
   return {
@@ -69,10 +89,11 @@ export function dividirColheita(kg, mix) {
  * qual processar compensa (sem contar custo de processamento/embalagem).
  */
 export function comparativoKg(mix) {
-  const rend = clamp(num(mix?.rendimento, RENDIMENTO_PADRAO), 1, 100) / 100;
+  // Por fruto: compara 1 fruto vendido inteiro × a polpa que sai dele.
+  const rend = fatorPolpa(mix);
   const porKgInNatura = num(mix?.precoInNatura);
   const porKgPolpa = rend * num(mix?.precoPolpa);
-  const precoEmpate = porKgInNatura / rend;
+  const precoEmpate = rend > 0 ? porKgInNatura / rend : 0;
   let melhor = 'empate';
   if (porKgPolpa > porKgInNatura + 1e-9) melhor = 'polpa';
   else if (porKgPolpa < porKgInNatura - 1e-9) melhor = 'inNatura';
@@ -86,14 +107,15 @@ export function comparativoKg(mix) {
  * @param {Array}    p.lotes        lotes ativos (com cultura_id e data_plantio)
  * @param {number[]} p.anos         anos a projetar
  * @param {Function} p.getCultura   (culturaId) → cultura
- * @param {Function} p.kgDoAno      (lote, cultura, ano) → kg de fruta colhida naquele ano
+ * @param {Function} p.kgDoAno      (lote, cultura, ano) → colheita do ano: kg (ou frutos, se a cultura vende por fruto)
  * @param {Function} p.mixDe        (cultura) → mix (ver mixPadrao)
- * @returns {Array<{ano, kg, kgInNatura, kgFrutaPolpa, kgPolpa, receitaInNatura, receitaPolpa, receita, porCultura}>}
+ * @returns {Array<{ano, kg, frutos, kgInNatura, kgFrutaPolpa, kgPolpa, receitaInNatura, receitaPolpa, receita, porCultura}>}
+ *   kg/kgInNatura/kgFrutaPolpa somam só culturas por kg; `frutos` soma as vendidas por fruto.
  */
 export function projetarAnosMix({ lotes = [], anos = [], getCultura, kgDoAno, mixDe }) {
   return anos.map((ano) => {
     const linha = {
-      ano, kg: 0, kgInNatura: 0, kgFrutaPolpa: 0, kgPolpa: 0,
+      ano, kg: 0, frutos: 0, kgInNatura: 0, kgFrutaPolpa: 0, kgPolpa: 0,
       receitaInNatura: 0, receitaPolpa: 0, receita: 0, porCultura: {},
     };
     for (const lote of lotes) {
@@ -101,12 +123,15 @@ export function projetarAnosMix({ lotes = [], anos = [], getCultura, kgDoAno, mi
       if (!cultura) continue;
       const kg = num(kgDoAno(lote, cultura, ano));
       if (kg <= 0) continue;
-      const d = dividirColheita(kg, mixDe(cultura));
-      for (const k of ['kg', 'kgInNatura', 'kgFrutaPolpa', 'kgPolpa', 'receitaInNatura', 'receitaPolpa', 'receita']) {
-        linha[k] += d[k];
-      }
+      const mix = mixDe(cultura);
+      const d = dividirColheita(kg, mix);
+      const chaves = mix.porFruto
+        ? ['kgPolpa', 'receitaInNatura', 'receitaPolpa', 'receita']
+        : ['kg', 'kgInNatura', 'kgFrutaPolpa', 'kgPolpa', 'receitaInNatura', 'receitaPolpa', 'receita'];
+      for (const k of chaves) linha[k] += d[k];
+      if (mix.porFruto) linha.frutos += d.kg;
       const pc = linha.porCultura[cultura.id] || (linha.porCultura[cultura.id] = {
-        cultura, kg: 0, kgInNatura: 0, kgPolpa: 0, receitaInNatura: 0, receitaPolpa: 0, receita: 0,
+        cultura, porFruto: mix.porFruto, kg: 0, kgInNatura: 0, kgPolpa: 0, receitaInNatura: 0, receitaPolpa: 0, receita: 0,
       });
       pc.kg += d.kg; pc.kgInNatura += d.kgInNatura; pc.kgPolpa += d.kgPolpa;
       pc.receitaInNatura += d.receitaInNatura; pc.receitaPolpa += d.receitaPolpa; pc.receita += d.receita;
@@ -117,7 +142,7 @@ export function projetarAnosMix({ lotes = [], anos = [], getCultura, kgDoAno, mi
 
 /** Soma de várias linhas de projeção (o total do período). */
 export function somarPeriodo(linhas = []) {
-  const t = { kg: 0, kgInNatura: 0, kgFrutaPolpa: 0, kgPolpa: 0, receitaInNatura: 0, receitaPolpa: 0, receita: 0 };
+  const t = { kg: 0, frutos: 0, kgInNatura: 0, kgFrutaPolpa: 0, kgPolpa: 0, receitaInNatura: 0, receitaPolpa: 0, receita: 0 };
   for (const l of linhas) for (const k of Object.keys(t)) t[k] += num(l[k]);
   return t;
 }

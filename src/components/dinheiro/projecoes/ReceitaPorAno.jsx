@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtReaisCurto, fmtPeso } from './formato';
+import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtReaisCurto, fmtQtd } from './formato';
 
 const ALTURA = 140;
 const mola = { duration: 0.7, ease: [0.16, 1, 0.3, 1] };
@@ -83,7 +83,7 @@ function PorCultura({ linha }) {
           <div key={x.cultura.id}>
             <div className="flex items-center justify-between text-[11.5px]">
               <span className="font-semibold text-foreground truncate">{x.cultura.emoji} {x.cultura.nome}
-                <span className="font-normal text-muted-foreground"> · {fmtPeso(x.kg)}</span>
+                <span className="font-normal text-muted-foreground"> · {fmtQtd(x.kg, x.porFruto)}</span>
               </span>
               <span className="font-bold text-foreground tabular-nums">{fmtReais(x.receita)}</span>
             </div>

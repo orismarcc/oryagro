@@ -2,15 +2,16 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Sprout, ArrowRight, Wallet } from 'lucide-react';
 import NumeroAnimado from './NumeroAnimado';
-import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso, pct } from './formato';
+import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso, fmtQtd, pct } from './formato';
 
 /**
  * Cartão principal: quanto entra no período e de onde vem — a conta inteira
  * em três passos (colheita → destino → dinheiro), animada.
  */
 export default function ResumoProjecao({ total, rotuloPeriodo, temPolpa }) {
-  const pctPolpa = pct(total.kgFrutaPolpa, total.kg);
   const pctReceitaPolpa = pct(total.receitaPolpa, total.receita);
+  // Colheita em kg e/ou frutos (abacaxi é vendido por fruto)
+  const colheita = [total.kg > 0 && fmtPeso(total.kg), total.frutos > 0 && fmtQtd(total.frutos, true)].filter(Boolean);
 
   return (
     <motion.div
@@ -50,14 +51,14 @@ export default function ResumoProjecao({ total, rotuloPeriodo, temPolpa }) {
 
       {/* Como a conta é feita */}
       <div className="mt-3.5 grid grid-cols-[1fr_auto_1fr_auto_1fr] items-stretch gap-1.5">
-        <Passo i={0} Icon={Sprout} titulo="Colheita" valor={fmtPeso(total.kg)} sub="de fruta/produto" />
+        <Passo i={0} Icon={Sprout} titulo="Colheita" valor={colheita[0] || '—'} sub={colheita[1] ? `+ ${colheita[1]}` : 'prevista'} />
         <Seta i={0} />
         <Passo
           i={1}
           emoji="🔀"
           titulo="Destino"
-          valor={pctPolpa > 0 ? `${100 - pctPolpa}% · ${pctPolpa}%` : '100% fresco'}
-          sub={pctPolpa > 0 ? `fresco · polpa (${fmtPeso(total.kgPolpa)})` : 'tudo in natura'}
+          valor={pctReceitaPolpa > 0 ? `${100 - pctReceitaPolpa}% · ${pctReceitaPolpa}%` : '100% fresco'}
+          sub={pctReceitaPolpa > 0 ? `fresco · polpa (${fmtPeso(total.kgPolpa)})` : 'tudo in natura'}
         />
         <Seta i={1} />
         <Passo i={2} Icon={Wallet} titulo="Dinheiro" valor={fmtReais(total.receita)} sub="antes dos custos" />

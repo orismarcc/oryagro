@@ -16,9 +16,9 @@ import ProjecaoKgCard from '../analyse/ProjecaoKgCard';
 import ResumoProjecao from './projecoes/ResumoProjecao';
 import ReceitaPorAno from './projecoes/ReceitaPorAno';
 import MixFrutas from './projecoes/MixFrutas';
-import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso } from './projecoes/formato';
+import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso, fmtQtd } from './projecoes/formato';
 import {
-  mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, lerMixSalvo, salvarMix,
+  mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, vendePorFruto, lerMixSalvo, salvarMix,
 } from '../../lib/projecaoMix';
 import {
   Sprout,
@@ -316,14 +316,14 @@ function ReceitaPorLoteCard({ itens }) {
   return (
     <Card>
       <div className="divide-y divide-neutral-50">
-        {itens.map(({ lote, cultura, kg, receita, receitaPolpa }, i) => (
+        {itens.map(({ lote, cultura, kg, frutos, receita, receitaPolpa }, i) => (
           <div key={lote.id} className="px-4 py-3">
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-[15px] leading-none">{cultura.emoji}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-bold text-neutral-800 truncate">{lote.nome}</p>
                 <p className="text-[10px] text-neutral-400">
-                  {cultura.nome} · {fmtPeso(kg)}{receitaPolpa > 0 ? ` · polpa ${fmtReais(receitaPolpa)}` : ''}
+                  {cultura.nome} · {vendePorFruto(cultura) ? fmtQtd(frutos, true) : fmtPeso(kg)}{receitaPolpa > 0 ? ` · polpa ${fmtReais(receitaPolpa)}` : ''}
                 </p>
               </div>
               <p className="text-[12px] font-bold text-accent-700 tabular-nums">{fmtReais(receita)}</p>
@@ -360,11 +360,19 @@ function Secao({ titulo, sub, children, delay = 0 }) {
   );
 }
 
-/** kg colhidos do lote no ano (curva de produção da cultura). */
+/**
+ * Colheita do lote no ano (curva de produção da cultura): kg — ou nº de frutos
+ * quando a cultura vende por fruto (abacaxi: 1 fruto por planta × pegamento).
+ */
 function kgDoAno(lote, cultura, ano) {
   if (!lote.data_plantio) return 0;
   const anoPlantio = new Date(lote.data_plantio + 'T12:00:00').getFullYear();
-  return estimateKgAnual(lote, cultura.id, getRampFactor(cultura.id, ano - anoPlantio)).kg;
+  const fator = getRampFactor(cultura.id, ano - anoPlantio);
+  if (vendePorFruto(cultura)) {
+    const sobrev = (cultura.venda?.sobrevivencia ?? 90) / 100;
+    return Math.round((parseFloat(lote.total_plantas) || 0) * sobrev * fator);
+  }
+  return estimateKgAnual(lote, cultura.id, fator).kg;
 }
 
 /**
@@ -438,7 +446,8 @@ export default function ProjecoesPainel() {
   // no 1º ano da curva), a projeção parte do próximo — é o que interessa planejar.
   const anoHoje = new Date().getFullYear();
   let anoInicio = anoHoje;
-  if (projetar(lotesFiltrados, [anoHoje])[0].kg <= 0 && projetar(lotesFiltrados, [anoHoje + 1])[0].kg > 0) {
+  const colhe = (ano) => { const [l] = projetar(lotesFiltrados, [ano]); return l.kg + l.frutos; };
+  if (colhe(anoHoje) <= 0 && colhe(anoHoje + 1) > 0) {
     anoInicio = anoHoje + 1;
   }
   const anosProj = Array.from({ length: horizonte }, (_, i) => anoInicio + i);
@@ -586,7 +595,7 @@ export default function ProjecoesPainel() {
 
       <CalcNote>
         <li>Produção do ano = plantas (ou área) × rendimento da cultura × curva de produção da idade do lote.</li>
-        <li>In natura: kg frescos × R$/kg. Polpa: kg de fruta × rendimento (%) × R$/kg da polpa.</li>
+        <li>In natura: kg frescos × R$/kg (abacaxi: frutos × R$/fruto, 1 fruto por planta). Polpa: kg de fruta × rendimento (%) — ou frutos × kg de polpa por fruto — × R$/kg da polpa.</li>
         <li>Receita bruta: não desconta custos (adubo, mão de obra, processamento da polpa, frete).</li>
       </CalcNote>
     </div>

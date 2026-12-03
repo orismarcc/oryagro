@@ -98,3 +98,33 @@ describe('lerMixSalvo/salvarMix', () => {
     expect(lerMixSalvo(null)).toEqual({});
   });
 });
+
+describe('cultura vendida por fruto (abacaxi)', () => {
+  const abacaxi = { id: 'abacaxi', venda: { precoUnitario: 6.5, unidade: 'fruto' } };
+  it('receita = frutos × R$/fruto; polpa usa kg de polpa POR FRUTO (sem padrão inventado)', () => {
+    const m = mixPadrao(abacaxi, { pctPolpa: 25 });
+    expect(m.porFruto).toBe(true);
+    expect(m.kgPolpaPorFruto).toBe(0);
+    let d = dividirColheita(1000, m);
+    expect(d.receitaInNatura).toBe(750 * 6.5);
+    expect(d.receitaPolpa).toBe(0);
+    d = dividirColheita(1000, mixPadrao(abacaxi, { pctPolpa: 25, kgPolpaPorFruto: 0.8, precoPolpa: 12 }));
+    expect(d.kgPolpa).toBeCloseTo(200);
+    expect(d.receitaPolpa).toBeCloseTo(2400);
+  });
+  it('comparativo por fruto e frutos somados à parte dos kg', () => {
+    const c = comparativoKg(mixPadrao(abacaxi, { kgPolpaPorFruto: 0.8, precoPolpa: 10 }));
+    expect(c.porKgInNatura).toBe(6.5);
+    expect(c.porKgPolpa).toBeCloseTo(8);
+    expect(c.precoEmpate).toBeCloseTo(8.125);
+    const [y] = projetarAnosMix({
+      lotes: [{ cultura_id: 'abacaxi' }, { cultura_id: 'maracuja' }], anos: [2028],
+      getCultura: (id) => ({ abacaxi, maracuja })[id], kgDoAno: (l, cu) => (cu.id === 'abacaxi' ? 36000 : 1000),
+      mixDe: (cu) => mixPadrao(cu),
+    });
+    expect(y.frutos).toBe(36000);
+    expect(y.kg).toBe(1000);
+    expect(y.receita).toBe(36000 * 6.5 + 7000);
+    expect(y.porCultura.abacaxi.porFruto).toBe(true);
+  });
+});

@@ -27,3 +27,11 @@ export function fmtPreco(v) {
 export function pct(parte, total) {
   return total > 0 ? Math.round((parte / total) * 100) : 0;
 }
+
+/** Quantidade colhida: kg/t, ou frutos quando a cultura vende por fruto. */
+export function fmtQtd(q, porFruto) {
+  if (!porFruto) return fmtPeso(q);
+  const n = Number.isFinite(q) ? q : 0;
+  if (n >= 1000) return `${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil frutos`;
+  return `${Math.round(n).toLocaleString('pt-BR')} frutos`;
+}
