@@ -15,14 +15,12 @@ const ABAS = [
   { v: 'doses',    lbl: 'Doses',    Icon: Calculator },
 ];
 
-// Mesma cor do início do .gradient-hero: a faixa emenda com o topo de cada aba.
-const TOPO = 'var(--color-accent-950)';
 
 export default function PlanejarPage({ onBack, abaInicial = 'simular' }) {
   const [aba, setAba] = useState(abaInicial);
   return (
     <div className="min-h-screen bg-background">
-      <div className="px-5 pb-2" style={{ background: TOPO, paddingTop: 'var(--hero-pad-top)' }}>
+      <div className="gradient-hero px-5 pb-2" style={{ borderBottom: 'none', paddingTop: 'var(--hero-pad-top)' }}>
         <div className="flex items-center justify-between">
           {onBack ? (
             <button onClick={onBack} className="flex items-center gap-1 text-white/70 hover:text-white -ml-1">

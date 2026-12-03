@@ -304,14 +304,14 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
           className="absolute pointer-events-none"
           style={{
             top: '-30%', right: '-15%', width: '55%', height: '65%',
-            background: `radial-gradient(circle, color-mix(in srgb, ${cor} 21%, transparent) 0%, transparent 70%)`,
+            background: `radial-gradient(circle, color-mix(in srgb, ${cor} 10%, transparent) 0%, transparent 70%)`,
           }}
         />
         <div
           className="absolute pointer-events-none"
           style={{
             bottom: '-20%', left: '-10%', width: '40%', height: '50%',
-            background: `radial-gradient(circle, color-mix(in srgb, ${cor} 9%, transparent) 0%, transparent 70%)`,
+            background: `radial-gradient(circle, color-mix(in srgb, ${cor} 5%, transparent) 0%, transparent 70%)`,
           }}
         />
         {/* Watermark text */}
@@ -320,7 +320,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
           style={{
             fontSize: 'clamp(80px, 16vw, 140px)',
             color: cor,
-            opacity: 0.07,
+            opacity: 0.035,
             letterSpacing: '-0.06em',
             right: '-2%',
             bottom: '-10%',

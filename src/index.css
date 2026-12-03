@@ -88,9 +88,10 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--color-background-secondary-default);
+    background-color: var(--color-neutral-50);
     color: var(--color-text-primary);
     line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
     height: 100%;
     overflow: hidden;
     padding-top: var(--safe-top);
@@ -132,11 +133,12 @@
     border: 1px solid var(--glass-border);
   }
 
-  /* Hero das páginas: verde profundo, sóbrio */
+  /* Cabeçalho das páginas (BoardUI): superfície clara com linha fina.
+     Os textos/ícones brancos de dentro são remapeados na "pele" abaixo. */
   .gradient-hero {
-    background:
-      radial-gradient(120% 90% at 100% -10%, color-mix(in srgb, var(--color-accent-500) 22%, transparent) 0%, transparent 55%),
-      linear-gradient(160deg, var(--color-accent-950) 0%, var(--color-accent-900) 60%, var(--color-accent-800) 100%);
+    background: var(--color-background-full);
+    color: var(--color-text-primary);
+    border-bottom: 1px solid var(--color-separator-border);
   }
 
   .gradient-primary {
@@ -273,3 +275,91 @@
   nav, button, .no-print { display: none !important; }
   body { background: white; }
 }
+
+/* ══ Pele BoardUI ═══════════════════════════════════════════════════════════
+   Fora das camadas do Tailwind de propósito: vence as classes utilitárias das
+   telas antigas, aplicando a linguagem BoardUI no app inteiro sem reescrever
+   cada componente. Novas telas: usar os componentes em components/base. */
+
+/* 1) Cabeçalhos claros: o que era branco sobre verde vira texto/ícone neutro */
+.gradient-hero.text-white,
+.gradient-hero .text-white { color: var(--color-text-primary) !important; }
+.gradient-hero [class*="text-white/"] { color: var(--color-text-secondary) !important; }
+.gradient-hero [class*="bg-white/"] { background-color: var(--color-background-secondary-default) !important; }
+.gradient-hero [class*="border-white/"] { border-color: var(--color-border-button-default) !important; }
+.gradient-hero [style*="color: rgba(255, 255, 255"],
+.gradient-hero [style*="color: white"],
+.gradient-hero [style*="color: rgb(255, 255, 255)"] { color: var(--color-text-secondary) !important; }
+.gradient-hero [style*="background: rgba(255, 255, 255"],
+.gradient-hero [style*="background: rgba(0, 0, 0"] {
+  background: var(--color-background-secondary-default) !important;
+  border-color: var(--color-border-button-default) !important;
+}
+/* pílula ativa (branca quase opaca) continua branca, com borda e sombra */
+.gradient-hero [style*="background: rgba(255, 255, 255, 0.9"] {
+  background: var(--color-background-primary-default) !important;
+  box-shadow: var(--shadow-xs);
+}
+.gradient-hero [style*="border: 1px solid rgba(255, 255, 255"],
+.gradient-hero [style*="border-color: rgba(255, 255, 255"] { border-color: var(--color-border-button-default) !important; }
+.gradient-hero svg[stroke="white"],
+.gradient-hero svg[stroke="#fff"],
+.gradient-hero svg[stroke="#ffffff"] { stroke: var(--color-foreground-icon-secondary); }
+.gradient-hero input::placeholder { color: var(--color-text-placeholder) !important; }
+
+/* 2) Pesos de fonte do BoardUI (medium/semibold, nada de black) */
+.font-black, .font-extrabold { font-weight: 600 !important; }
+.font-bold { font-weight: 600 !important; }
+h1.font-display, .font-display { letter-spacing: -0.02em; }
+
+/* 3) Ícones com traço mais fino (Remix/BoardUI) */
+svg.lucide { stroke-width: 1.75; }
+
+/* 4) Botões principais: gradiente do BoardUI no lugar da cor chapada */
+button[style*="background: var(--color-accent-700)"],
+a[style*="background: var(--color-accent-700)"],
+button[style*="background: var(--color-primary)"] {
+  background-color: var(--color-accent-700) !important;
+  background-image: var(--gradient-button-primary-default) !important;
+  box-shadow: var(--shadow-xs), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+button[style*="background: var(--color-accent-700)"]:disabled { background-image: none !important; opacity: 0.55; }
+/* botões na cor da cultura: mesmo brilho sutil por cima */
+button.text-white[style*="background: #"] {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.06) 100%);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* 5) Campos no estilo Input do BoardUI */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+select,
+textarea {
+  background-color: var(--color-background-primary-default) !important;
+  border: 1px solid var(--color-border-button-default) !important;
+  box-shadow: var(--shadow-xs);
+  color: var(--color-text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):hover,
+select:hover, textarea:hover { border-color: var(--color-border-button-hover) !important; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):focus,
+select:focus, textarea:focus {
+  outline: none !important;
+  border-color: var(--color-accent-500) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent-500) 18%, transparent) !important;
+}
+input::placeholder, textarea::placeholder { color: var(--color-text-placeholder); }
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%23737373' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 18px !important;
+  padding-right: 34px !important;
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-accent-600); }
+
+/* 6) Legendas em caixa normal (caption do BoardUI), sem MAIÚSCULAS espaçadas */
+.uppercase { text-transform: none !important; letter-spacing: 0 !important; }
+.section-label { text-transform: none !important; }

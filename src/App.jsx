@@ -440,13 +440,11 @@ function BarraInferior({ aba, cor, onNav }) {
       }}
     >
       <div
-        className="mx-3 mb-1 rounded-2xl border max-w-xl sm:mx-auto"
+        className="mx-3 mb-1 rounded-3xl border border-border-button-default max-w-xl sm:mx-auto shadow-dropdown"
         style={{
-          background: 'rgba(255,255,255,0.94)',
+          background: 'color-mix(in srgb, var(--color-background-primary-default) 92%, transparent)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          borderColor: 'var(--color-neutral-200)',
-          boxShadow: '0 10px 24px -4px rgb(0 0 0 / 0.11), 0 4px 8px -4px rgb(0 0 0 / 0.07)',
         }}
       >
         <div className="flex items-center h-[62px] px-1">
@@ -458,11 +456,10 @@ function BarraInferior({ aba, cor, onNav }) {
                     whileTap={{ scale: 0.92 }}
                     onClick={() => anotar()}
                     aria-label="Anotar"
-                    className="-mt-7 w-[58px] h-[58px] rounded-2xl flex flex-col items-center justify-center text-white"
-                    style={{ background: BRAND, boxShadow: `0 10px 22px -6px ${BRAND}`, border: '3px solid #fff' }}
+                    className="bg-button-primary -mt-6 w-[56px] h-[56px] rounded-2xl flex flex-col items-center justify-center text-text-white shadow-md ring-4 ring-background-primary-default"
                   >
-                    <Plus size={24} strokeWidth={2.6} />
-                    <span className="text-[9px] font-extrabold -mt-0.5">Anotar</span>
+                    <Plus size={22} strokeWidth={2.2} />
+                    <span className="text-[9.5px] font-medium -mt-0.5">Anotar</span>
                   </motion.button>
                 </div>
               );
@@ -474,19 +471,19 @@ function BarraInferior({ aba, cor, onNav }) {
                 key={value}
                 onClick={() => onNav(value)}
                 className="relative flex flex-col items-center justify-center flex-1 h-full gap-0.5 rounded-xl mx-0.5 transition-all duration-200 active:scale-95"
-                style={{ color: isActive ? c : 'var(--color-neutral-500)' }}
+                style={{ color: isActive ? c : 'var(--color-text-secondary)' }}
               >
                 {isActive && (
                   <motion.span
                     layoutId="nav-pill"
-                    className="absolute inset-x-1 inset-y-1.5 rounded-xl"
-                    style={{ background: `${c}18` }}
+                    className="absolute inset-x-1 inset-y-1.5 rounded-xl bg-background-secondary-default"
+
                     transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                   />
                 )}
                 <span className="relative z-10 flex flex-col items-center gap-0.5">
-                  <Icon size={19} strokeWidth={isActive ? 2.5 : 1.8} />
-                  <span className="text-[10px] leading-none" style={{ fontWeight: isActive ? 700 : 500 }}>{label}</span>
+                  <Icon size={19} strokeWidth={isActive ? 2.1 : 1.6} />
+                  <span className="text-[10px] leading-none" style={{ fontWeight: isActive ? 600 : 500 }}>{label}</span>
                 </span>
               </button>
             );

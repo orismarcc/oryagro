@@ -61,7 +61,7 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
         <div className="absolute pointer-events-none" style={{ top: '-30%', right: '-15%', width: '55%', height: '65%', background: `radial-gradient(circle, color-mix(in srgb, ${cultura.cor} 21%, transparent) 0%, transparent 70%)` }} />
         <div className="absolute pointer-events-none" style={{ bottom: '-20%', left: '-10%', width: '40%', height: '50%', background: `radial-gradient(circle, color-mix(in srgb, ${cultura.cor} 9%, transparent) 0%, transparent 70%)` }} />
         <div className="absolute right-0 bottom-0 select-none pointer-events-none font-display font-black leading-none overflow-hidden"
-          style={{ fontSize: 'clamp(80px, 16vw, 160px)', color: cultura.cor, opacity: 0.07, letterSpacing: '-0.06em', right: '-2%', bottom: '-10%' }}>
+          style={{ fontSize: 'clamp(80px, 16vw, 160px)', color: cultura.cor, opacity: 0.035, letterSpacing: '-0.06em', right: '-2%', bottom: '-10%' }}>
           {cultura.nome}
         </div>
 

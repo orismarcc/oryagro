@@ -109,7 +109,7 @@ export default function LoginPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] leading-none mb-1"
-                  style={{ color: 'var(--color-amber-400)' }}>Gestão Agrícola</p>
+                  style={{ color: 'var(--color-amber-600)' }}>Gestão Agrícola</p>
                 <h1 className="font-display text-white text-[26px] font-black leading-none tracking-tight">OryAgro</h1>
               </div>
             </div>

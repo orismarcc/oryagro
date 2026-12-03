@@ -75,9 +75,9 @@ export default function SimuladorPage({ onComparar }) {
                     borderRadius: 16,
                     overflow: 'hidden',
                     zIndex: 9999,
-                    background: 'var(--color-accent-950)',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    boxShadow: '0 24px 48px -8px rgb(0 0 0 / 0.5)',
+                    background: 'var(--color-background-primary-default)',
+                    border: '1px solid var(--color-border-button-default)',
+                    boxShadow: 'var(--shadow-dropdown)',
                   }}
                 >
                   <div style={{ maxHeight: 320, overflowY: 'auto' }}>
@@ -88,7 +88,7 @@ export default function SimuladorPage({ onComparar }) {
                         className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors duration-150"
                         style={{
                           background: culturaId === c.id ? `color-mix(in srgb, ${c.cor} 15%, transparent)` : 'transparent',
-                          borderBottom: '1px solid rgba(255,255,255,0.06)',
+                          borderBottom: '1px solid var(--color-separator-border)',
                         }}
                       >
                         <span className="text-lg">{c.emoji}</span>
