@@ -110,6 +110,7 @@ Regras não óbvias:
   - Aba Lote: mapa, irrigação e curva de produção ficam em **"Mais detalhes"**, recolhido.
   - Modais de tela cheia usam `z-[70]` (a barra inferior é `z-50`).
   - **Compra da propriedade "Entre as pessoas"** (padrão; `lib/rateio.js` → `pessoasDosLotes`/`ratearEntrePessoas`): o valor é dividido igual entre as pessoas escolhidas, mesmo de lotes diferentes (a mesma pessoa é reconhecida pelo e-mail); quem está em 2 lotes tem a parte dividida entre eles; cada lote recebe a soma das partes com o rateio já gravado e a descrição "Rateio entre N pessoa(s)…". O modo "Valor por lote" continua. Quem pagou pode ser de outro lote (`pagador_membro_id` aponta para o membro dele lá; política `lote_membros_ler_credor`).
+  - **Dono entra como sócio** (trigger `trg_lote_membros_inclui_dono`): ao adicionar a 1ª pessoa a um lote, o dono (`plantios.user_id`) entra junto em `lote_membros` com `participa_rateio = true` — a divisão de despesas só enxerga quem está na lista.
   - **Projeções:** período de 1 a 5 anos (padrão 1), começando no 1º ano com produção; emojis da cultura filtrada.
   - **Fileira dupla** (abacaxi; `cultura.fileiraDupla.entreLinhas`): plantas/ha = 2 × 10.000 ÷ ((rua + entre linhas da dupla) × entre plantas) — helpers `plantasPorHectare`/`densidadePadrao`/`textoEspacamento` em `hooks/useSimulador.js`; gravado em `plantios.espacamento_fileira_dupla` (nulo = simples). Padrão do abacaxi 0,90 × 0,40 × 0,35 m = 43.956 plantas/ha.
   - **Início:** "Para fazer" e "Últimos registros" começam recolhidos (resumo em vermelho se houver atrasados).
