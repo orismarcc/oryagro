@@ -50,7 +50,7 @@ export async function exportPropriedadeBackup(propriedadeId, propriedadeNome) {
     // 2. Fetch plantios
     const { data: plantios, error: plantiosErr } = await supabase
       .from('plantios')
-      .select('id, nome, cultura_id, data_plantio, area_ha, area_plantada_ha, total_plantas, comprimento_m, largura_m, metodo_propagacao, status, mao_obra_total, mudas_feitas, espacamento_linhas, espacamento_plantas, propriedade_id, created_at')
+      .select('id, nome, cultura_id, data_plantio, area_ha, area_plantada_ha, total_plantas, comprimento_m, largura_m, metodo_propagacao, status, mao_obra_total, mudas_feitas, espacamento_linhas, espacamento_plantas, espacamento_fileira_dupla, propriedade_id, created_at')
       .eq('propriedade_id', propriedadeId);
     if (plantiosErr) { logDbError('exportPropriedadeBackup/plantios', plantiosErr); throw plantiosErr; }
 
@@ -95,6 +95,7 @@ export async function exportPropriedadeBackup(propriedadeId, propriedadeNome) {
         mudas_feitas:       plantio.mudas_feitas,
         espacamento_linhas: plantio.espacamento_linhas,
         espacamento_plantas: plantio.espacamento_plantas,
+        espacamento_fileira_dupla: plantio.espacamento_fileira_dupla ?? null,
         _originalId:        plantio.id,
         producao:           producao || [],
         cronograma:         (cronograma || []),
@@ -222,6 +223,7 @@ export async function importPropriedadeBackup(jsonData, userId) {
         mudas_feitas:       lote.mudas_feitas        ?? 0,
         espacamento_linhas: lote.espacamento_linhas ?? null,
         espacamento_plantas: lote.espacamento_plantas ?? null,
+        espacamento_fileira_dupla: lote.espacamento_fileira_dupla ?? null,
         propriedade_id:     newProp.id,
         user_id:            userId,
       };

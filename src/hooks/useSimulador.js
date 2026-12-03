@@ -12,6 +12,48 @@ function fatorProducao(culturaId, ano) {
   return getProductionFactorSync(culturaId, ano);
 }
 
+// ── Fileira dupla (ex.: abacaxi) ────────────────────────────────────────────
+// Em fileira dupla, cada "rua" (espaçamento entre fileiras duplas, L) é seguida
+// de duas linhas próximas (espaçamento entre as linhas da dupla, e). Um par de
+// linhas ocupa L + e de largura, então a largura média por linha é (L + e) / 2:
+//   plantas/ha = 2 × 10.000 / ((L + e) × P)
+// Ex.: 0,90 × 0,40 × 0,35 m → 2 × 10.000 / (1,30 × 0,35) = 43.956 plantas/ha.
+
+/** Distância entre as linhas da dupla: valor informado ('0' = fileira simples) ou o padrão da cultura. */
+export function entreLinhasDupla(cultura, valor) {
+  const v = parseFloat(valor);
+  if (Number.isFinite(v)) return v > 0 ? v : 0;
+  return cultura?.fileiraDupla?.entreLinhas || 0;
+}
+
+/** Largura média ocupada por linha de plantas (m): L em fileira simples, (L + e)/2 em dupla. */
+export function larguraPorLinha(espLinhas, entreDupla = 0) {
+  const L = Number(espLinhas) || 0;
+  const e = Number(entreDupla) || 0;
+  return e > 0 ? (L + e) / 2 : L;
+}
+
+/** Plantas por hectare para o espaçamento (simples ou dupla). */
+export function plantasPorHectare(espLinhas, espPlantas, entreDupla = 0) {
+  const passo = larguraPorLinha(espLinhas, entreDupla);
+  const P = Number(espPlantas) || 0;
+  return passo > 0 && P > 0 ? Math.floor(10000 / (passo * P)) : 0;
+}
+
+/** Densidade no espaçamento PADRÃO da cultura (referência dos insumos por ha). */
+export function densidadePadrao(cultura) {
+  return plantasPorHectare(cultura?.espacamento?.linhas || 1, cultura?.espacamento?.plantas || 1, cultura?.fileiraDupla?.entreLinhas || 0) || 1;
+}
+
+/** Texto do espaçamento: "0,9 × 0,35 m" ou "0,9 × 0,4 × 0,35 m (fileira dupla)". */
+export function textoEspacamento(espLinhas, espPlantas, entreDupla = 0) {
+  if (!espLinhas || !espPlantas) return '—';
+  const f = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  return Number(entreDupla) > 0
+    ? `${f(espLinhas)} × ${f(entreDupla)} × ${f(espPlantas)} m (fileira dupla)`
+    : `${f(espLinhas)} × ${f(espPlantas)} m`;
+}
+
 const formatBRL = (v) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
@@ -22,7 +64,11 @@ export function calcularPlantas(cultura, valores) {
     const areaMq = areaHa * 10000;
     const spacingL = parseFloat(valores.espacamentoLinhas) || cultura.espacamento.linhas;
     const spacingP = parseFloat(valores.espacamentoPlantas) || cultura.espacamento.plantas;
-    const plantasPorHa = spacingL > 0 && spacingP > 0 ? Math.floor(10000 / (spacingL * spacingP)) : 0;
+    // Fileira dupla: `passo` é a largura média por linha ((L + e)/2); simples: L.
+    const entreDupla = entreLinhasDupla(cultura, valores.entreLinhasDupla);
+    const fileiraDupla = entreDupla > 0;
+    const passo = larguraPorLinha(spacingL, entreDupla);
+    const plantasPorHa = plantasPorHectare(spacingL, spacingP, entreDupla);
     const totalPlantas = Math.round(plantasPorHa * areaHa);
 
     // ── Layout em linhas ──────────────────────────────────────────────────
@@ -30,14 +76,16 @@ export function calcularPlantas(cultura, valores) {
     // automaticamente (linhas = área / (comprimento × esp. linhas)). Senão,
     // nº de linhas informado; senão, estimado assumindo talhão ~quadrado.
     const compLinhaInput = parseFloat(valores.comprimentoLinha);
-    const numLinhasDefault = spacingL > 0 ? Math.max(1, Math.round(Math.sqrt(areaMq) / spacingL)) : 1;
+    // Em fileira dupla as linhas vêm em pares: arredonda para número par.
+    const par = (n) => (fileiraDupla ? Math.max(2, Math.round(n / 2) * 2) : Math.max(1, Math.round(n)));
+    const numLinhasDefault = passo > 0 ? par(Math.sqrt(areaMq) / passo) : 1;
     let numLinhas, comprimentoLinha;
-    if (Number.isFinite(compLinhaInput) && compLinhaInput > 0 && spacingL > 0) {
+    if (Number.isFinite(compLinhaInput) && compLinhaInput > 0 && passo > 0) {
       comprimentoLinha = compLinhaInput;
-      numLinhas = Math.max(1, Math.round(areaMq / (comprimentoLinha * spacingL)));
+      numLinhas = par(areaMq / (comprimentoLinha * passo));
     } else {
       numLinhas = Math.max(1, parseInt(valores.numLinhas, 10) || numLinhasDefault);
-      comprimentoLinha = (numLinhas > 0 && spacingL > 0) ? (areaMq / (numLinhas * spacingL)) : 0;
+      comprimentoLinha = (numLinhas > 0 && passo > 0) ? (areaMq / (numLinhas * passo)) : 0;
     }
     const plantasPorLinha = spacingP > 0 ? Math.floor(comprimentoLinha / spacingP) : 0;
 
@@ -54,6 +102,7 @@ export function calcularPlantas(cultura, valores) {
       isCampo, areaHa, areaMq, plantasPorHa, totalPlantas,
       numLinhas, numLinhasDefault, comprimentoLinha, plantasPorLinha,
       estacas, espEstaca,
+      fileiraDupla, entreDupla, numFileirasDuplas: fileiraDupla ? Math.floor(numLinhas / 2) : 0,
     };
   } else {
     const comp = parseFloat(valores.comprimento) || cultura.canteiro.comprimento;
@@ -81,9 +130,7 @@ export function useSimulador(cultura, valores) {
     // plantas real. Assim adubação, mão de obra, insumos, PRODUÇÃO e custos
     // acompanham a densidade — não apenas a área. `escala` é o nº de hectares
     // "equivalentes em plantas": no espaçamento padrão, escala == área.
-    const densRefCampo = Math.max(1, Math.floor(
-      10000 / ((cultura.espacamento?.linhas || 1) * (cultura.espacamento?.plantas || 1)),
-    ));
+    const densRefCampo = densidadePadrao(cultura);
     const escala = isCampo ? ((dim.totalPlantas || 0) / densRefCampo) : ((dim.area || 32) / 32);
 
     // ── Preços por unidade (editáveis) ──

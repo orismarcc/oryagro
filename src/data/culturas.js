@@ -257,7 +257,7 @@ export const CULTURAS = {
     corClara: '#fff8e1',
     emoji: '🍍',
     ciclo: '12–20 meses',
-    espacamentoPadrao: '0,9 × 0,3 m (dupla fileira)',
+    espacamentoPadrao: '0,90 × 0,40 × 0,35 m (fileira dupla)',
     areaPadrao: '1 ha',
     descricao: 'Cultura de campo com alta rentabilidade por fruto. Sistema de dupla fileira permite até 44.000 plantas/ha. Indução floral com Ethrel é etapa crítica aos 10–12 meses. Exige drenagem perfeita — não tolera encharcamento.',
     soloTipo: 'Franco-arenoso / Muito bem drenado',
@@ -265,7 +265,10 @@ export const CULTURAS = {
     necessidadeHidrica: 'Baixa-Moderada',
     clima: 'Tropical quente / Sol pleno',
     area: { padrao: 1, unidade: 'ha' },
-    espacamento: { linhas: 0.9, plantas: 0.3 },
+    // Fileira dupla: 0,90 m entre as fileiras duplas (rua) × 0,40 m entre as 2 linhas
+    // da dupla × 0,35 m entre plantas = 43.956 plantas/ha (as ~44.000 da descrição).
+    espacamento: { linhas: 0.9, plantas: 0.35 },
+    fileiraDupla: { entreLinhas: 0.4 },
     insumos: {
       calcareo: { padrao: 2000, min: 800, max: 4000, unidade: 'kg/ha', porHa: 2000 },
       esterco: { padrao: 8000, min: 4000, max: 12000, unidade: 'kg/ha', porHa: 8000 },
@@ -286,7 +289,7 @@ export const CULTURAS = {
       unidade: 'fruto',
     },
     cronograma: [
-      { dia: 0, etapa: 'Plantio das mudas', descricao: 'Plante os filhotes no sistema de dupla fileira para aproveitar melhor a área e facilitar o trânsito para tratos culturais. A muda deve ser enterrada firme, sem deixar a roseta central coberta de terra. O bom pegamento depende de solo úmido e livre de mato nas primeiras semanas.', produto: 'Filhotes/mudas', dose: '44.000 mudas/ha', forma: 'Sistema dupla fileira: 0,9 × 0,3 × 0,3 m', tipo: 'plantio' },
+      { dia: 0, etapa: 'Plantio das mudas', descricao: 'Plante os filhotes no sistema de dupla fileira para aproveitar melhor a área e facilitar o trânsito para tratos culturais. A muda deve ser enterrada firme, sem deixar a roseta central coberta de terra. O bom pegamento depende de solo úmido e livre de mato nas primeiras semanas.', produto: 'Filhotes/mudas', dose: '44.000 mudas/ha', forma: 'Fileira dupla: 0,90 × 0,40 × 0,35 m (rua × entre linhas da dupla × entre plantas)', tipo: 'plantio' },
       { dia: 30, etapa: 'Adubação foliar inicial', descricao: 'O abacaxi absorve nutrientes principalmente pela roseta central — não pela raiz. Por isso a ureia é aplicada diretamente na roseta, concentrada. Essa aplicação acelera o crescimento vegetativo nas primeiras semanas e é fundamental para um bom desenvolvimento inicial da planta.', produto: 'Ureia (foliar)', dose: '20 g/L', forma: 'Pulverização concentrada na roseta central', tipo: 'foliar' },
       { dia: 60, etapa: '1ª Cobertura — Ureia', descricao: 'Segunda aplicação de nitrogênio para manter o ritmo de crescimento. Aplique na roseta central ou em cobertura ao redor das plantas. Fase de crescimento vegetativo intenso — a planta precisa de N constante para expandir suas folhas e acumular reservas para o fruto.', produto: 'Ureia 46%', dose: '40 kg/ha', forma: 'Foliar ou aplicação na roseta central', tipo: 'adubo' },
       { dia: 90, etapa: 'FTE + Aminoácidos', descricao: 'Micronutrientes e aminoácidos fortalecem o metabolismo da planta e melhoram a resistência a doenças foliares. Pulverize sobre toda a folhagem pela manhã, com temperatura amena. Essa combinação melhora a absorção de nutrientes e prepara a planta para a fase produtiva.', produto: 'FTE BR-12 + Aminoácidos', dose: '2 g/L + 2 mL/L', forma: 'Pulverização foliar sobre toda a área', tipo: 'foliar' },

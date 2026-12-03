@@ -5,7 +5,7 @@ import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 import InsumoField from './InsumoField';
 import ResultadoPanel from './ResultadoPanel';
-import { useSimulador, calcularPlantas } from '../hooks/useSimulador';
+import { useSimulador, calcularPlantas, textoEspacamento } from '../hooks/useSimulador';
 import { useCurvasProducao } from '../hooks/useCurvasProducao';
 import { useSimuladorSync, loadSimuladorConfig, registrarPlantio, loadPropriedades } from '../hooks/useSupabaseSync';
 import { getPrecosPadrao, getOpCosts } from '../data/precos';
@@ -47,7 +47,8 @@ export default function SimuladorFinanceiro({ cultura }) {
 
   const getDefaults = useCallback(() => {
     const base = isCampo
-      ? { areaHa: cultura.area.padrao, espacamentoLinhas: cultura.espacamento.linhas, espacamentoPlantas: cultura.espacamento.plantas }
+      ? { areaHa: cultura.area.padrao, espacamentoLinhas: cultura.espacamento.linhas, espacamentoPlantas: cultura.espacamento.plantas,
+          ...(cultura.fileiraDupla ? { entreLinhasDupla: cultura.fileiraDupla.entreLinhas } : {}) }
       : { comprimento: cultura.canteiro.comprimento, largura: cultura.canteiro.largura, espacamentoLinhas: cultura.canteiro.espacamentoLinhas, espacamentoPlantas: cultura.canteiro.espacamentoPlantas };
     return {
       ...base,
@@ -219,7 +220,10 @@ export default function SimuladorFinanceiro({ cultura }) {
               {isCampo ? (
                 <>
                   <NumField label="Área (ha)"       field="areaHa"            valores={valores} onChange={handleChange} suffix="ha" placeholder={String(cultura.area.padrao)} />
-                  <NumField label="Espaç. linhas"   field="espacamentoLinhas" valores={valores} onChange={handleChange} suffix="m"  placeholder={String(cultura.espacamento.linhas)} />
+                  <NumField label={dim.fileiraDupla ? 'Entre fileiras duplas' : 'Espaç. linhas'} field="espacamentoLinhas" valores={valores} onChange={handleChange} suffix="m"  placeholder={String(cultura.espacamento.linhas)} />
+                  {cultura.fileiraDupla && (
+                    <NumField label="Entre linhas da dupla (0 = simples)" field="entreLinhasDupla" valores={valores} onChange={handleChange} suffix="m" placeholder={String(cultura.fileiraDupla.entreLinhas)} />
+                  )}
                   <NumField label="Espaç. plantas"  field="espacamentoPlantas"valores={valores} onChange={handleChange} suffix="m"  placeholder={String(cultura.espacamento.plantas)} />
                   <NumField label="Nº de linhas"    field="numLinhas"         valores={valores} onChange={handleChange} suffix="un" placeholder={String(dim.numLinhas || 0)} />
                 </>
@@ -256,7 +260,7 @@ export default function SimuladorFinanceiro({ cultura }) {
               {isCampo ? (
                 <>
                   <p className="text-[11px] mb-0.5" style={{ color: `${cor}80` }}>
-                    {dim.areaHa || 0} ha · {(parseFloat(valores.espacamentoLinhas) || cultura.espacamento.linhas).toFixed(2)} × {(parseFloat(valores.espacamentoPlantas) || cultura.espacamento.plantas).toFixed(2)} m
+                    {dim.areaHa || 0} ha · {textoEspacamento(parseFloat(valores.espacamentoLinhas) || cultura.espacamento.linhas, parseFloat(valores.espacamentoPlantas) || cultura.espacamento.plantas, dim.entreDupla)} · {fmtNum(dim.plantasPorHa)} plantas/ha
                   </p>
                   <p className="text-[13px] font-semibold" style={{ color: cor }}>
                     {fmtNum(dim.numLinhas)} linhas × ~{fmtNum(dim.comprimentoLinha)} m · {fmtNum(dim.plantasPorLinha)} pl/linha
@@ -602,6 +606,7 @@ export default function SimuladorFinanceiro({ cultura }) {
                 espacamento_linhas: parseFloat(valores.espacamentoLinhas) || (isCampo ? cultura.espacamento.linhas : cultura.canteiro.espacamentoLinhas),
                 espacamento_plantas: parseFloat(valores.espacamentoPlantas) || (isCampo ? cultura.espacamento.plantas : cultura.canteiro.espacamentoPlantas),
                 total_plantas: dim2.totalPlantas,
+                espacamento_fileira_dupla: isCampo && dim2.fileiraDupla ? dim2.entreDupla : null,
                 // Geometria demarcada no mapa (opcional) — já ativa clima/irrigação no lote
                 latitude: geoDemarcado?.latitude ?? null,
                 longitude: geoDemarcado?.longitude ?? null,

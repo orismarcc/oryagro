@@ -87,10 +87,12 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
     areaHa: calc.area,
     espacamentoLinhas: calc.linhas,
     espacamentoPlantas: calc.plantas,
+    entreLinhasDupla: calc.dupla,
     numLinhas,
     espEstaca: espEstaca || (cultura.espaldeira?.espacamentoMourao ?? ''),
   };
   const dim = calcularPlantas(cultura, calcValores);
+  const fmtDec = (n) => (Number.isFinite(parseFloat(n)) ? parseFloat(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—');
   const fmtNum = (n) => (n == null || !isFinite(n) ? '—' : Math.round(n).toLocaleString('pt-BR'));
 
   const metodoObj = temMetodos
@@ -146,6 +148,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
       espacamento_linhas: parseFloat(calc.linhas) || (isCampo ? cultura.espacamento.linhas : cultura.canteiro.espacamentoLinhas),
       espacamento_plantas: parseFloat(calc.plantas) || (isCampo ? cultura.espacamento.plantas : cultura.canteiro.espacamentoPlantas),
       total_plantas: dim.totalPlantas,
+      espacamento_fileira_dupla: dim.fileiraDupla ? dim.entreDupla : null,
       metodo_propagacao: temMetodos ? metodoPropagacao : (usaMudas ? 'mudas' : 'direto'),
       ...(propriedadeId ? { propriedade_id: propriedadeId } : {}),
       ...(areaPlanNum !== null && isCampo ? { area_plantada_ha: areaPlanNum } : {}),
@@ -201,10 +204,32 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
         <div className="grid grid-cols-2 gap-2">
           {isCampo ? (
             <>
+              {cultura.fileiraDupla && (
+                <div className="col-span-2">
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Sistema de plantio</p>
+                  <div className="flex gap-1 rounded-xl p-1" style={{ background: 'hsl(140 14% 93%)' }}>
+                    {[
+                      { v: true, lbl: 'Fileira dupla' },
+                      { v: false, lbl: 'Fileira simples' },
+                    ].map(({ v, lbl }) => (
+                      <button key={lbl} type="button"
+                        onClick={() => onCalcChange(c => ({ ...c, dupla: v ? String(cultura.fileiraDupla.entreLinhas) : '0' }))}
+                        className="flex-1 py-1.5 rounded-lg text-[12px] font-bold"
+                        style={dim.fileiraDupla === v ? { background: 'white', color: cor, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'hsl(150 8% 40%)' }}>
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <LabelInput label="Área" suffix="ha" value={calc.area} step="0.1" min="0.1"
                 onChange={v => onCalcChange(c => ({ ...c, area: v }))} />
-              <LabelInput label="Esp. Linhas" suffix="m" value={calc.linhas} step="0.05" min="0.05"
+              <LabelInput label={dim.fileiraDupla ? 'Entre fileiras duplas (rua)' : 'Esp. Linhas'} suffix="m" value={calc.linhas} step="0.05" min="0.05"
                 onChange={v => onCalcChange(c => ({ ...c, linhas: v }))} />
+              {dim.fileiraDupla && (
+                <LabelInput label="Entre linhas da dupla" suffix="m" value={calc.dupla} step="0.05" min="0.05"
+                  onChange={v => onCalcChange(c => ({ ...c, dupla: v }))} />
+              )}
               <LabelInput label="Esp. Plantas" suffix="m" value={calc.plantas} step="0.05" min="0.05"
                 onChange={v => onCalcChange(c => ({ ...c, plantas: v }))} />
               <LabelInput label="Nº de linhas" suffix="un" value={numLinhas} step="1" min="1"
@@ -250,7 +275,15 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
         )}
         {isCampo && dim.numLinhas !== undefined && (
           <p className="text-[11px] text-muted-foreground">
-            {fmtNum(dim.numLinhas)} linhas × ~{fmtNum(dim.comprimentoLinha)} m · {fmtNum(dim.plantasPorLinha)} pl/linha
+            {dim.fileiraDupla
+              ? <>{fmtNum(dim.numFileirasDuplas)} fileiras duplas ({fmtNum(dim.numLinhas)} linhas) × ~{fmtNum(dim.comprimentoLinha)} m · {fmtNum(dim.plantasPorLinha)} pl/linha</>
+              : <>{fmtNum(dim.numLinhas)} linhas × ~{fmtNum(dim.comprimentoLinha)} m · {fmtNum(dim.plantasPorLinha)} pl/linha</>}
+            {' · '}{fmtNum(dim.plantasPorHa)} plantas/ha
+          </p>
+        )}
+        {isCampo && dim.fileiraDupla && (
+          <p className="text-[11px] text-muted-foreground -mt-1">
+            Fileira dupla: 2 × 10.000 ÷ (({fmtDec(calc.linhas)} + {fmtDec(calc.dupla)}) × {fmtDec(calc.plantas)}) = {fmtNum(dim.plantasPorHa)} plantas/ha
           </p>
         )}
 

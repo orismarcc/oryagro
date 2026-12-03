@@ -19,6 +19,7 @@ import {
 } from '../hooks/useGestao';
 import { loadDespesasByLote } from '../hooks/useDespesas';
 import { registrarPlantio } from '../hooks/useSupabaseSync';
+import { textoEspacamento } from '../hooks/useSimulador';
 import { can, FARM_ACTIONS } from '../lib/permissions';
 import { formatDatePtBR, fmtNumber, today } from './lote/shared';
 import TabProducao from './lote/TabProducao';
@@ -255,6 +256,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
         total_plantas:       lote.total_plantas ?? null,
         espacamento_linhas:  lote.espacamento_linhas ?? null,
         espacamento_plantas: lote.espacamento_plantas ?? null,
+        espacamento_fileira_dupla: lote.espacamento_fileira_dupla ?? null,
         metodo_propagacao:   lote.metodo_propagacao ?? null,
       });
       if (!novo) { toast.error('Não foi possível criar o novo plantio.'); return; }
@@ -512,7 +514,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
                   <Dado lbl="Plantio" v={formatDatePtBR(lote.data_plantio)} />
                   <Dado lbl="Área" v={lote.area_ha ? `${fmtNumber(Number(lote.area_ha))} ha` : (lote.comprimento_m && lote.largura_m ? `${lote.comprimento_m}×${lote.largura_m} m` : '—')} />
                   <Dado lbl="Plantas" v={lote.total_plantas ? fmtNumber(lote.total_plantas) : '—'} />
-                  <Dado lbl="Espaçamento" v={lote.espacamento_linhas && lote.espacamento_plantas ? `${lote.espacamento_linhas} × ${lote.espacamento_plantas} m` : '—'} />
+                  <Dado lbl="Espaçamento" v={textoEspacamento(lote.espacamento_linhas, lote.espacamento_plantas, lote.espacamento_fileira_dupla)} />
                   <Dado lbl="Propagação" v={(cultura.metodosPropagacao || []).find(m => m.key === lote.metodo_propagacao)?.label || '—'} />
                   {propriedade?.nome && <Dado lbl="Propriedade" v={propriedade.nome} />}
                 </div>

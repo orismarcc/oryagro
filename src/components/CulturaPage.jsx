@@ -29,7 +29,9 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
   // ── Shared calculator state (used by LotesPage and ManejoAdubacao) ──
   const [calc, setCalc] = useState(
     isCampo
-      ? { area: 1, linhas: cultura.espacamento.linhas, plantas: cultura.espacamento.plantas }
+      ? { area: 1, linhas: cultura.espacamento.linhas, plantas: cultura.espacamento.plantas,
+          // fileira dupla (ex.: abacaxi): distância entre as 2 linhas da dupla; '0' = simples
+          dupla: cultura.fileiraDupla?.entreLinhas ?? '' }
       : {
           comprimento: cultura.canteiro.comprimento,
           largura: cultura.canteiro.largura,

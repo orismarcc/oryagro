@@ -7,7 +7,7 @@
  */
 import React, { useState } from 'react';
 import { CULTURAS, CULTURAS_LIST } from '../data/culturas';
-import { useSimulador } from '../hooks/useSimulador';
+import { useSimulador, densidadePadrao } from '../hooks/useSimulador';
 import { Swords, TrendingUp } from 'lucide-react';
 
 const fmtBRL = (v) => (v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -80,7 +80,7 @@ export default function ComparacaoDireta() {
       const info = (c) => {
         if (c.tipo !== 'campo' || !c.venda.producaoKgPorHa) return null;
         if (c.venda.producaoModelo === 'planta') {
-          const dens = Math.floor(10000 / ((c.espacamento?.linhas || 1) * (c.espacamento?.plantas || 1))) || 1;
+          const dens = densidadePadrao(c);
           return { k: 'producaoKgPorPlanta', ph: Math.round((c.venda.producaoKgPorHa / dens) * 10) / 10, un: 'kg/planta' };
         }
         return { k: 'producaoKgPorHa', ph: c.venda.producaoKgPorHa, un: 'kg/ha' };

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CULTURAS_LIST } from '../data/culturas';
 import { getPrecosPadrao, getOpCosts, OP_COSTS } from '../data/precos';
-import { useSimulador } from '../hooks/useSimulador';
+import { useSimulador, plantasPorHectare, densidadePadrao } from '../hooks/useSimulador';
 import { TrendingUp, TrendingDown, Minus, Pencil, Check, ChevronDown, ChevronUp, FileDown, HelpCircle, X } from 'lucide-react';
 import ComparacaoDireta from './ComparacaoDireta';
 
@@ -85,8 +85,7 @@ function fullCalc(cultura, areaHa = 1, overrides = {}) {
   // Plant count
   let totalPlantas, area;
   if (isCampo) {
-    const ppha = (v.espacamentoLinhas > 0 && v.espacamentoPlantas > 0)
-      ? Math.floor(10000 / (v.espacamentoLinhas * v.espacamentoPlantas)) : 0;
+    const ppha = plantasPorHectare(v.espacamentoLinhas, v.espacamentoPlantas, cultura.fileiraDupla?.entreLinhas || 0);
     totalPlantas = Math.round(ppha * (v.areaHa || 1));
   } else {
     const linhas   = v.espacamentoLinhas   > 0 ? Math.floor(v.largura     / v.espacamentoLinhas)   : 0;
@@ -991,7 +990,7 @@ function staticCalc(cultura) {
     r.receita = cultura.venda.producaoBase * (sobreviv / 100) * precoV;
   } else {
     const dim = isCampo
-      ? Math.floor(10000 / (cultura.espacamento.linhas * cultura.espacamento.plantas))
+      ? densidadePadrao(cultura)
       : Math.floor(cultura.canteiro.largura / cultura.canteiro.espacamentoLinhas) *
         Math.floor(cultura.canteiro.comprimento / cultura.canteiro.espacamentoPlantas);
     r.receita = dim * (sobreviv / 100) * precoV;
