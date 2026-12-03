@@ -15,14 +15,14 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
         onClick={onToggle}
         className="w-full text-left"
       >
-        <div className="grid grid-cols-6 gap-1 px-3 py-2.5 hover:bg-gray-50 transition-colors items-center">
+        <div className="grid grid-cols-6 gap-1 px-3 py-2.5 hover:bg-neutral-50 transition-colors items-center">
           <div className="flex items-center gap-1 col-span-1">
-            <span className="text-[12px] font-bold text-gray-800">{ano}</span>
+            <span className="text-[12px] font-bold text-neutral-800">{ano}</span>
             {expanded
-              ? <ChevronUp size={12} className="text-gray-400 flex-shrink-0" />
-              : <ChevronDown size={12} className="text-gray-400 flex-shrink-0" />}
+              ? <ChevronUp size={12} className="text-neutral-400 flex-shrink-0" />
+              : <ChevronDown size={12} className="text-neutral-400 flex-shrink-0" />}
           </div>
-          <span className="text-[11px] text-green-700 font-semibold text-right">
+          <span className="text-[11px] text-accent-700 font-semibold text-right">
             {fmtBRL(receita)}
           </span>
           <span className="text-[11px] text-red-600 text-right">
@@ -38,10 +38,10 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
               </span>
             )}
           </div>
-          <span className={`text-[11px] font-bold text-right ${isPositive ? 'text-emerald-700' : 'text-red-700'}`}>
+          <span className={`text-[11px] font-bold text-right ${isPositive ? 'text-accent-700' : 'text-red-700'}`}>
             {fmtBRL(lucro)}
           </span>
-          <span className={`text-[10px] font-semibold text-right ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}>
+          <span className={`text-[10px] font-semibold text-right ${isPositive ? 'text-accent-600' : 'text-red-500'}`}>
             {fmtPct(margem)}
           </span>
         </div>
@@ -57,28 +57,28 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             className="overflow-hidden"
           >
-            <div className="bg-gray-50 px-3 pb-3 pt-2 flex flex-col gap-3 border-t border-gray-100">
+            <div className="bg-neutral-50 px-3 pb-3 pt-2 flex flex-col gap-3 border-t border-neutral-100">
               {/* Vendas */}
               {vendas.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-green-700/60 mb-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-accent-700/60 mb-1.5">
                     Vendas ({vendas.length})
                   </p>
                   <div className="flex flex-col gap-1">
                     {vendas.map((v) => (
                       <div key={v.id} className="flex items-center gap-2 bg-white rounded-xl px-3 py-2">
                         <div className="flex-1 min-w-0">
-                          <p className="text-[11px] font-semibold text-gray-700">
+                          <p className="text-[11px] font-semibold text-neutral-700">
                             {formatDateBR(v.data)}
                             {v.destino && (
-                              <span className="ml-2 text-gray-400 font-normal">{v.destino}</span>
+                              <span className="ml-2 text-neutral-400 font-normal">{v.destino}</span>
                             )}
                           </p>
-                          <p className="text-[10px] text-gray-400">
+                          <p className="text-[10px] text-neutral-400">
                             {v.quantidade} {v.unidade} × {fmtBRL(v.preco_unitario)}
                           </p>
                         </div>
-                        <span className="text-[12px] font-bold text-green-700 flex-shrink-0">
+                        <span className="text-[12px] font-bold text-accent-700 flex-shrink-0">
                           {fmtBRL(v.valor)}
                         </span>
                       </div>
@@ -97,10 +97,10 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
                     {movimentos.map((m) => (
                       <div key={m.id} className="flex items-center gap-2 bg-white rounded-xl px-3 py-2">
                         <div className="flex-1 min-w-0">
-                          <p className="text-[11px] font-semibold text-gray-700">
+                          <p className="text-[11px] font-semibold text-neutral-700">
                             {m.estoque_insumos?.nome ?? 'Insumo'}
                           </p>
-                          <p className="text-[10px] text-gray-400">
+                          <p className="text-[10px] text-neutral-400">
                             {formatDateBR(m.data)} · {m.quantidade} {m.estoque_insumos?.unidade ?? ''} × {fmtBRL(m.estoque_insumos?.preco_unitario ?? 0)}
                           </p>
                         </div>
@@ -123,16 +123,16 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
                     {despesas.map((d) => (
                       <div key={d.id} className="flex items-center gap-2 bg-white rounded-xl px-3 py-2">
                         <div className="flex-1 min-w-0">
-                          <p className="text-[11px] font-semibold text-gray-700">
+                          <p className="text-[11px] font-semibold text-neutral-700">
                             {d.categoria}{d.subcategoria ? ` · ${d.subcategoria}` : ''}
                           </p>
                           {d.descricao && (
-                            <p className="text-[10px] text-gray-500">{d.descricao}</p>
+                            <p className="text-[10px] text-neutral-500">{d.descricao}</p>
                           )}
                           {d.prestador && (
-                            <p className="text-[10px] text-gray-500 font-medium">👤 {d.prestador}</p>
+                            <p className="text-[10px] text-neutral-500 font-medium">👤 {d.prestador}</p>
                           )}
-                          <p className="text-[10px] text-gray-400">{formatDateBR(d.data)}</p>
+                          <p className="text-[10px] text-neutral-400">{formatDateBR(d.data)}</p>
                         </div>
                         <span className="text-[12px] font-bold text-orange-600 flex-shrink-0">
                           {fmtBRL(d.valor)}
@@ -158,7 +158,7 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
               )}
 
               {vendas.length === 0 && movimentos.length === 0 && despesas.length === 0 && !isLegacyMO && (
-                <p className="text-[11px] text-gray-400 text-center py-2">Sem detalhes disponíveis.</p>
+                <p className="text-[11px] text-neutral-400 text-center py-2">Sem detalhes disponíveis.</p>
               )}
             </div>
           </motion.div>

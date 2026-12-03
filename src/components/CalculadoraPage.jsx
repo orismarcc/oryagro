@@ -223,7 +223,7 @@ function CalculadoraCore({ cultura, loteId, initialParams }) {
             <div
               key={item.key}
               className="flex items-center gap-3 px-4 py-3"
-              style={{ borderBottom: idx < insumoItems.length - 1 ? '1px solid hsl(140 13% 91%)' : undefined }}
+              style={{ borderBottom: idx < insumoItems.length - 1 ? '1px solid var(--color-neutral-200)' : undefined }}
             >
               <div className="flex-1 min-w-0">
                 <p className="text-[13px] font-semibold text-foreground truncate">{item.label}</p>
@@ -250,7 +250,7 @@ function CalculadoraCore({ cultura, loteId, initialParams }) {
         {/* Sementes */}
         <div
           className="flex items-center gap-3 px-4 py-3"
-          style={{ borderTop: '1px solid hsl(140 13% 91%)', background: 'hsl(140 14% 97%)' }}
+          style={{ borderTop: '1px solid var(--color-neutral-200)', background: 'var(--color-neutral-100)' }}
         >
           <div className="flex-1 min-w-0">
             <p className="text-[13px] font-semibold text-foreground">Sementes</p>
@@ -275,7 +275,7 @@ function CalculadoraCore({ cultura, loteId, initialParams }) {
         {/* Mão de obra */}
         <div
           className="px-4 py-3"
-          style={{ borderTop: '1px solid hsl(140 13% 91%)', background: 'hsl(140 14% 97%)' }}
+          style={{ borderTop: '1px solid var(--color-neutral-200)', background: 'var(--color-neutral-100)' }}
         >
           <div className="flex items-center gap-3">
             <div className="flex-1 min-w-0">
@@ -306,7 +306,7 @@ function CalculadoraCore({ cultura, loteId, initialParams }) {
         {/* Total */}
         <div
           className="flex items-center justify-between px-4 py-3"
-          style={{ borderTop: `2px solid ${cor}30`, background: `${cor}08` }}
+          style={{ borderTop: `2px solid color-mix(in srgb, ${cor} 19%, transparent)`, background: `color-mix(in srgb, ${cor} 3%, transparent)` }}
         >
           <p className="text-[13px] font-bold text-foreground">Total estimado</p>
           <p className="text-[15px] font-black" style={{ color: cor }}>{fmtBRL(totalInsumos)}</p>
@@ -331,7 +331,7 @@ export default function CalculadoraPage({ onBack }) {
   const [loadingLotes, setLoadingLotes] = useState(false);
 
   const cultura = culturaId ? CULTURAS[culturaId] : null;
-  const cor = 'hsl(156 64% 31%)';
+  const cor = 'var(--color-accent-700)';
 
   // Carrega propriedades ao montar
   useEffect(() => {
@@ -397,10 +397,7 @@ export default function CalculadoraPage({ onBack }) {
 
       {/* ── Header ── */}
       <div
-        className="relative overflow-hidden"
-        style={{
-          background: 'linear-gradient(135deg, hsl(160 84% 20%) 0%, hsl(160 84% 30%) 60%, hsl(152 60% 40%) 100%)',
-        }}
+        className="relative overflow-hidden gradient-hero"
       >
         {/* Blobs decorativos */}
         <div
@@ -465,7 +462,7 @@ export default function CalculadoraPage({ onBack }) {
         {/* Cultura (obrigatório) */}
         <div className="card p-4 mb-4">
           <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-            Cultura <span style={{ color: '#dc2626' }}>*</span>
+            Cultura <span style={{ color: 'var(--color-red-600)' }}>*</span>
           </p>
           <select
             value={culturaId}
@@ -551,7 +548,7 @@ export default function CalculadoraPage({ onBack }) {
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               className="mt-3 flex items-center gap-2 px-3 py-2 rounded-xl"
-              style={{ background: 'hsl(152 40% 94%)', border: '1px solid hsl(152 40% 82%)' }}
+              style={{ background: 'var(--color-accent-50)', border: '1px solid var(--color-accent-200)' }}
             >
               <span style={{ color: cor, fontSize: 14 }}>✓</span>
               <p className="text-[12px] font-semibold" style={{ color: cor }}>
@@ -566,14 +563,14 @@ export default function CalculadoraPage({ onBack }) {
       {cultura && (
         <div className="px-4 max-w-2xl mx-auto">
           <div className="flex items-center gap-3 my-4">
-            <div className="flex-1 h-px" style={{ background: 'hsl(140 13% 88%)' }} />
+            <div className="flex-1 h-px" style={{ background: 'var(--color-neutral-200)' }} />
             <div
               className="flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold"
-              style={{ background: `${cultura.cor}15`, color: cultura.cor }}
+              style={{ background: `color-mix(in srgb, ${cultura.cor} 8%, transparent)`, color: cultura.cor }}
             >
               {cultura.emoji} {cultura.nome}
             </div>
-            <div className="flex-1 h-px" style={{ background: 'hsl(140 13% 88%)' }} />
+            <div className="flex-1 h-px" style={{ background: 'var(--color-neutral-200)' }} />
           </div>
         </div>
       )}
@@ -596,7 +593,7 @@ export default function CalculadoraPage({ onBack }) {
         <div className="px-4 pb-16 max-w-2xl mx-auto">
           <div
             className="flex flex-col items-center gap-3 text-center py-16 rounded-2xl"
-            style={{ background: 'hsl(140 14% 97%)', border: '1px dashed hsl(140 13% 85%)' }}
+            style={{ background: 'var(--color-neutral-100)', border: '1px dashed var(--color-neutral-300)' }}
           >
             <Calculator size={36} className="opacity-20" style={{ color: cor }} />
             <p className="text-[14px] font-bold text-foreground">Selecione uma cultura</p>

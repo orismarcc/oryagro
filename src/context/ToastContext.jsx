@@ -16,23 +16,23 @@ export function useToast() {
 
 const STYLES = {
   success: {
-    bg: 'hsl(142 72% 29%)',
-    border: 'hsl(142 60% 40%)',
+    bg: 'var(--color-accent-700)',
+    border: 'var(--color-accent-600)',
     icon: CheckCircle2,
   },
   error: {
-    bg: 'hsl(4 86% 50%)',
-    border: 'hsl(4 86% 65%)',
+    bg: 'var(--color-red-600)',
+    border: 'var(--color-red-400)',
     icon: XCircle,
   },
   warning: {
-    bg: 'hsl(38 92% 40%)',
-    border: 'hsl(38 92% 55%)',
+    bg: 'var(--color-orange-500)',
+    border: 'var(--color-orange-300)',
     icon: AlertTriangle,
   },
   info: {
-    bg: 'hsl(221 83% 50%)',
-    border: 'hsl(221 83% 65%)',
+    bg: 'var(--color-blue-600)',
+    border: 'var(--color-blue-500)',
     icon: Info,
   },
 };

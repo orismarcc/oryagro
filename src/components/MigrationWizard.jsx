@@ -41,8 +41,8 @@ export default function MigrationWizard({ onComplete }) {
         style={{ background: '#fff' }}
       >
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'hsl(156 64% 31% / 0.1)' }}>
-            <Building2 size={28} style={{ color: 'hsl(156 64% 31%)' }} />
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'color-mix(in srgb, var(--color-accent-700) 10%, transparent)' }}>
+            <Building2 size={28} style={{ color: 'var(--color-accent-700)' }} />
           </div>
           <h2 className="font-display text-xl font-extrabold text-foreground">Organize seus lotes</h2>
           <p className="text-[13px] text-muted-foreground mt-2 leading-relaxed">
@@ -57,12 +57,12 @@ export default function MigrationWizard({ onComplete }) {
             placeholder="Nome da propriedade (ex: Sítio Portuga)"
             required autoFocus
             className="w-full px-4 py-3 rounded-2xl text-[14px] font-semibold outline-none"
-            style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+            style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
           />
           <button
             type="submit" disabled={saving || !nome.trim()}
             className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-[14px] font-bold text-white disabled:opacity-50 transition-all active:scale-[0.98]"
-            style={{ background: 'hsl(156 64% 31%)' }}
+            style={{ background: 'var(--color-accent-700)' }}
           >
             {saving ? 'Migrando…' : <><span>Continuar</span><ArrowRight size={16} /></>}
           </button>

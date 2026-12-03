@@ -79,16 +79,16 @@ export default function RateioEditor({ membros, total, value, onChange, cor }) {
   const dif = diferenca(Number.isFinite(totalNum) ? totalNum : 0, linhas.map(l => l.valor));
   const fecha = Math.abs(dif) < 0.005;
   const ninguem = linhas.length > 0 && linhas.every(l => l.incluido === false);
-  const inputStyle = { background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor };
+  const inputStyle = { background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor };
 
   return (
-    <div className="mb-3 p-3 rounded-xl" style={{ background: `${cor}08`, border: `1px solid ${cor}25` }}>
+    <div className="mb-3 p-3 rounded-xl" style={{ background: `color-mix(in srgb, ${cor} 3%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 15%, transparent)` }}>
       <div className="flex items-center justify-between mb-2">
         <p className="text-[11px] font-bold uppercase tracking-wide flex items-center gap-1.5" style={{ color: cor }}>
           <Users size={13} /> Divisão entre os sócios
         </p>
         <button type="button" onClick={dividirIgual}
-          className="text-[11px] font-bold px-2 py-1 rounded-lg flex items-center gap-1" style={{ color: cor, background: `${cor}14` }}>
+          className="text-[11px] font-bold px-2 py-1 rounded-lg flex items-center gap-1" style={{ color: cor, background: `color-mix(in srgb, ${cor} 8%, transparent)` }}>
           <Divide size={12} /> Dividir igual
         </button>
       </div>
@@ -123,8 +123,8 @@ export default function RateioEditor({ membros, total, value, onChange, cor }) {
               <button type="button" onClick={() => toggleStatus(l.membroId)}
                 className="w-[86px] flex-shrink-0 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold"
                 style={pago
-                  ? { background: 'hsl(152 60% 92%)', color: 'hsl(152 60% 28%)' }
-                  : { background: 'hsl(38 95% 90%)', color: 'hsl(28 85% 35%)' }}>
+                  ? { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }
+                  : { background: 'var(--color-orange-100)', color: 'var(--color-orange-700)' }}>
                 {pago ? <Check size={12} /> : <Clock size={12} />}{pago ? 'Pago' : 'Pendente'}
               </button>
               </>)}
@@ -139,7 +139,7 @@ export default function RateioEditor({ membros, total, value, onChange, cor }) {
         })}
       </div>
 
-      <p className="text-[11px] mt-2 font-semibold" style={{ color: fecha ? 'hsl(152 60% 30%)' : 'hsl(28 85% 38%)' }}>
+      <p className="text-[11px] mt-2 font-semibold" style={{ color: fecha ? 'var(--color-accent-700)' : 'var(--color-orange-700)' }}>
         {ninguem
           ? 'Ninguém na divisão: a despesa fica sem sócios.'
           : fecha

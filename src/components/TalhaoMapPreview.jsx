@@ -12,7 +12,7 @@ import { Grid3x3 } from 'lucide-react';
 import { polygonAreaHa, polygonPerimeter, geojsonToPoints } from '../lib/geo';
 import { getFonte } from '../data/mapTiles';
 
-export default function TalhaoMapPreview({ geojson, areaHa, height = 150, cor = '#16a34a', onCroqui }) {
+export default function TalhaoMapPreview({ geojson, areaHa, height = 150, cor = '#009966', onCroqui }) {
   const pontos = geojsonToPoints(geojson);
   const divRef = useRef(null);
   const mapRef = useRef(null);
@@ -60,7 +60,7 @@ export default function TalhaoMapPreview({ geojson, areaHa, height = 150, cor = 
     <div className="mt-3">
       <div
         ref={divRef}
-        style={{ height, width: '100%', borderRadius: 12, overflow: 'hidden', border: '1px solid hsl(152 14% 84%)', background: '#dddddd',
+        style={{ height, width: '100%', borderRadius: 12, overflow: 'hidden', border: '1px solid #d4d4d4', background: '#d4d4d4',
           // isola os z-index internos do Leaflet (panes 200–700, controles 1000)
           // para que o mapa não pinte por cima de modais abertos sobre a página
           position: 'relative', zIndex: 0, isolation: 'isolate' }}

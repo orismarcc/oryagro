@@ -75,7 +75,7 @@ export default function SimuladorPage({ onComparar }) {
                     borderRadius: 16,
                     overflow: 'hidden',
                     zIndex: 9999,
-                    background: 'hsl(160 84% 10%)',
+                    background: 'var(--color-accent-950)',
                     border: '1px solid rgba(255,255,255,0.12)',
                     boxShadow: '0 24px 48px -8px rgb(0 0 0 / 0.5)',
                   }}
@@ -87,7 +87,7 @@ export default function SimuladorPage({ onComparar }) {
                         onClick={() => { setCulturaId(c.id); setOpen(false); }}
                         className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors duration-150"
                         style={{
-                          background: culturaId === c.id ? `${c.cor}25` : 'transparent',
+                          background: culturaId === c.id ? `color-mix(in srgb, ${c.cor} 15%, transparent)` : 'transparent',
                           borderBottom: '1px solid rgba(255,255,255,0.06)',
                         }}
                       >

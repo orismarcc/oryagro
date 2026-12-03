@@ -28,7 +28,7 @@ export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
       <div className="flex flex-col gap-3">
         {r.socios.map(s => {
           const dif = s.diferenca;
-          const corDif = Math.abs(dif) < 0.01 ? 'hsl(150 8% 45%)' : dif > 0 ? 'hsl(152 60% 30%)' : 'hsl(28 85% 38%)';
+          const corDif = Math.abs(dif) < 0.01 ? 'var(--color-neutral-500)' : dif > 0 ? 'var(--color-accent-700)' : 'var(--color-orange-700)';
           return (
             <div key={s.membroId}>
               <div className="flex items-baseline justify-between gap-2">
@@ -37,23 +37,23 @@ export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
                   {fmtBRL(s.parte)} <span className="text-[11px] font-bold text-muted-foreground">({fmtPct(s.percentual)})</span>
                 </span>
               </div>
-              <div className="h-1.5 rounded-full mt-1 overflow-hidden" style={{ background: 'hsl(140 14% 92%)' }}>
+              <div className="h-1.5 rounded-full mt-1 overflow-hidden" style={{ background: 'var(--color-neutral-200)' }}>
                 <div className="h-full rounded-full" style={{ width: `${Math.min(100, s.percentual)}%`, background: cor }} />
               </div>
               <p className="text-[11px] mt-1 flex flex-wrap gap-x-3">
-                <span style={{ color: 'hsl(152 60% 30%)' }}>Pagou {fmtBRL(s.desembolso)}</span>
-                {semCredor(s) > 0.005 && <span className="font-bold" style={{ color: 'hsl(28 85% 38%)' }}>Falta {fmtBRL(semCredor(s))}</span>}
+                <span style={{ color: 'var(--color-accent-700)' }}>Pagou {fmtBRL(s.desembolso)}</span>
+                {semCredor(s) > 0.005 && <span className="font-bold" style={{ color: 'var(--color-orange-700)' }}>Falta {fmtBRL(semCredor(s))}</span>}
                 <span style={{ color: corDif }}>
                   {Math.abs(dif) < 0.01 ? 'Igual à média' : `${dif > 0 ? '+' : '−'}${fmtBRL(Math.abs(dif))} ${dif > 0 ? 'acima' : 'abaixo'} da média`}
                 </span>
               </p>
               {s.cobriuDe.length > 0 && (
-                <p className="text-[11px] font-semibold mt-0.5" style={{ color: 'hsl(210 55% 35%)' }}>
+                <p className="text-[11px] font-semibold mt-0.5" style={{ color: 'var(--color-blue-800)' }}>
                   ↪ Inclui {fmtBRL(s.cobriu)} que pagou por {s.cobriuDe.length === 1 ? s.cobriuDe[0].nome : s.cobriuDe.map(c => `${c.nome} (${fmtBRL(c.valor)})`).join(', ')}
                 </p>
               )}
               {s.deve.length > 0 && (
-                <p className="text-[11px] font-bold mt-0.5" style={{ color: 'hsl(28 85% 38%)' }}>
+                <p className="text-[11px] font-bold mt-0.5" style={{ color: 'var(--color-orange-700)' }}>
                   Deve {s.deve.map(c => `${fmtBRL(c.valor)} a ${c.nome}`).join(' e ')}
                 </p>
               )}

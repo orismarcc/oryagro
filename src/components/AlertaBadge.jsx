@@ -14,7 +14,7 @@ export default function AlertaBadge({ alerta, showOk = false }) {
     if (!showOk) return null;
     return (
       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ml-1.5"
-        style={{ background: '#dcfce7', color: '#16a34a' }}>
+        style={{ background: 'var(--color-accent-100)', color: 'var(--color-accent-600)' }}>
         <CheckCircle2 size={10} /> OK
       </span>
     );

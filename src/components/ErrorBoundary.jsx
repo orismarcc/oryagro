@@ -52,7 +52,7 @@ export default class ErrorBoundary extends React.Component {
           <button
             onClick={this.handleReload}
             className="px-4 py-2.5 rounded-xl text-[13px] font-bold text-white"
-            style={{ background: 'hsl(142 72% 29%)' }}
+            style={{ background: 'var(--color-accent-700)' }}
           >
             Recarregar app
           </button>

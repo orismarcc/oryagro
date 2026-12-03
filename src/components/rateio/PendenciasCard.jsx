@@ -44,18 +44,18 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
 
   return (
     <div className="mb-5 rounded-2xl overflow-hidden"
-      style={{ background: 'hsl(36 100% 96%)', border: '2px solid hsl(32 90% 60%)', boxShadow: '0 8px 20px -14px hsl(28 90% 45%)' }}>
+      style={{ background: 'var(--color-orange-50)', border: '2px solid var(--color-orange-400)', boxShadow: '0 8px 20px -14px var(--color-orange-600)' }}>
       <button onClick={() => setAberto(a => !a)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
-        <AlertTriangle size={20} className="flex-shrink-0" style={{ color: 'hsl(28 90% 45%)' }} />
+        <AlertTriangle size={20} className="flex-shrink-0" style={{ color: 'var(--color-orange-600)' }} />
         <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-extrabold" style={{ color: 'hsl(26 85% 33%)' }}>
+          <p className="text-[14px] font-extrabold" style={{ color: 'var(--color-orange-800)' }}>
             Pagamentos pendentes · {fmtBRL(total)}
           </p>
-          <p className="text-[11.5px] truncate" style={{ color: 'hsl(26 50% 35%)' }}>
+          <p className="text-[11.5px] truncate" style={{ color: 'var(--color-orange-800)' }}>
             {porPessoa.map(p => `${p.nome} ${fmtBRL(p.total)}`).join(' · ')}
           </p>
         </div>
-        {aberto ? <ChevronUp size={16} style={{ color: 'hsl(28 90% 45%)' }} /> : <ChevronDown size={16} style={{ color: 'hsl(28 90% 45%)' }} />}
+        {aberto ? <ChevronUp size={16} style={{ color: 'var(--color-orange-600)' }} /> : <ChevronDown size={16} style={{ color: 'var(--color-orange-600)' }} />}
       </button>
 
       {aberto && (
@@ -76,7 +76,7 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
                 </div>
                 <button onClick={() => quitar(r)} disabled={quitando === r.id}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11.5px] font-bold text-white"
-                  style={{ background: 'hsl(152 55% 35%)' }}>
+                  style={{ background: 'var(--color-accent-600)' }}>
                   {quitando === r.id ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Quitar
                 </button>
               </div>

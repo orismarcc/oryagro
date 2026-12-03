@@ -29,7 +29,7 @@ export default function PropagacaoSelector({ metodos, selected, onChange, cor })
             className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all"
             style={selected === m.key
               ? { background: cor, color: '#fff' }
-              : { background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}
+              : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}
           >
             {m.label}
             {m.diasViveiro > 0 && (
@@ -40,7 +40,7 @@ export default function PropagacaoSelector({ metodos, selected, onChange, cor })
       </div>
       {selectedMetodo && (
         <div className="flex items-start gap-1.5 px-3 py-2 rounded-xl text-[11px] text-muted-foreground"
-          style={{ background: `${cor}08`, border: `1px solid ${cor}20` }}>
+          style={{ background: `color-mix(in srgb, ${cor} 3%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
           <Info size={11} className="flex-shrink-0 mt-0.5" style={{ color: cor }} />
           <span>{selectedMetodo.descricao}</span>
         </div>

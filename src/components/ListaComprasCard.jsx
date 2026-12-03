@@ -57,8 +57,8 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card p-4">
       <div className="flex items-center gap-2 mb-1">
-        <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(156 64% 31% / 0.14)' }}>
-          <ShoppingCart size={15} style={{ color: 'hsl(156 64% 31%)' }} />
+        <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'color-mix(in srgb, var(--color-accent-700) 14%, transparent)' }}>
+          <ShoppingCart size={15} style={{ color: 'var(--color-accent-700)' }} />
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[13px] font-bold text-foreground leading-tight">Lista de compras inteligente</p>
@@ -72,18 +72,18 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
           <button key={h} onClick={() => setHorizonte(h)}
             className="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all"
             style={horizonte === h
-              ? { background: 'hsl(156 64% 31%)', color: 'white' }
-              : { background: 'hsl(156 30% 92%)', color: 'hsl(156 40% 30%)' }}>
+              ? { background: 'var(--color-accent-700)', color: 'white' }
+              : { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }}>
             {h}d
           </button>
         ))}
       </div>
 
       {carregando ? (
-        <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin" style={{ color: 'hsl(156 64% 31%)' }} /></div>
+        <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin" style={{ color: 'var(--color-accent-700)' }} /></div>
       ) : nada ? (
         <div className="flex items-center gap-2 py-3 px-1">
-          <PackageCheck size={16} style={{ color: 'hsl(156 64% 31%)' }} />
+          <PackageCheck size={16} style={{ color: 'var(--color-accent-700)' }} />
           <p className="text-[11.5px] text-muted-foreground">
             Nada a comprar: o estoque cobre o que está agendado neste período
             (ou ainda não há agendamentos).
@@ -98,7 +98,7 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
                 <div key={`${it.produto}-${it.unidade}`} className="rounded-xl border border-border p-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[13px] font-bold text-foreground truncate">{it.produto}</span>
-                    <span className="text-[13px] font-black flex-shrink-0" style={{ color: 'hsl(156 64% 31%)' }}>
+                    <span className="text-[13px] font-black flex-shrink-0" style={{ color: 'var(--color-accent-700)' }}>
                       {fmtQtd(it.comprar)} {it.unidade}
                     </span>
                   </div>
@@ -122,10 +122,10 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
 
           {/* A confirmar (não totalizável) */}
           {incertos.length > 0 && (
-            <div className="mt-3 rounded-xl p-2.5" style={{ background: 'hsl(38 90% 97%)', border: '1px solid hsl(38 90% 88%)' }}>
+            <div className="mt-3 rounded-xl p-2.5" style={{ background: 'var(--color-amber-50)', border: '1px solid var(--color-amber-100)' }}>
               <div className="flex items-center gap-1.5 mb-1">
-                <HelpCircle size={12} style={{ color: '#b45309' }} />
-                <span className="text-[10.5px] font-bold" style={{ color: '#b45309' }}>A confirmar manualmente</span>
+                <HelpCircle size={12} style={{ color: 'var(--color-orange-700)' }} />
+                <span className="text-[10.5px] font-bold" style={{ color: 'var(--color-orange-700)' }}>A confirmar manualmente</span>
               </div>
               {incertos.map(i => (
                 <p key={i.produto} className="text-[10px] text-muted-foreground leading-snug">

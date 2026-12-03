@@ -78,10 +78,10 @@ function currencyBR(val) {
 const TIPO_LABEL = { varejo: 'Varejo', atacado: 'Atacado', pnae: 'PNAE', outros: 'Outros' };
 
 const TIPO_COLORS = {
-  varejo:  { bg: '#dbeafe', color: '#1d4ed8' },
-  atacado: { bg: '#fef9c3', color: '#a16207' },
-  pnae:    { bg: '#dcfce7', color: '#15803d' },
-  outros:  { bg: '#f3e8ff', color: '#7e22ce' },
+  varejo:  { bg: 'var(--color-blue-100)', color: 'var(--color-blue-700)' },
+  atacado: { bg: 'var(--color-yellow-100)', color: 'var(--color-orange-700)' },
+  pnae:    { bg: 'var(--color-accent-100)', color: 'var(--color-accent-700)' },
+  outros:  { bg: 'var(--color-violet-100)', color: 'var(--color-violet-700)' },
 };
 
 // ── Cálculo de histórico de pagamento ────────────────────────────────────────
@@ -119,9 +119,9 @@ function calcRisco(mediaAtraso, temAberta30) {
 }
 
 const RISCO_STYLE = {
-  verde:    { bg: '#dcfce7', color: '#15803d', label: 'Bom pagador' },
-  amarelo:  { bg: '#fef9c3', color: '#a16207', label: 'Atraso moderado' },
-  vermelho: { bg: '#fee2e2', color: '#dc2626', label: 'Risco alto' },
+  verde:    { bg: 'var(--color-accent-100)', color: 'var(--color-accent-700)', label: 'Bom pagador' },
+  amarelo:  { bg: 'var(--color-yellow-100)', color: 'var(--color-orange-700)', label: 'Atraso moderado' },
+  vermelho: { bg: 'var(--color-red-100)', color: 'var(--color-red-600)', label: 'Risco alto' },
 };
 
 function RiscoBadge({ risco }) {
@@ -157,7 +157,7 @@ function BottomSheet({ onClose, children, maxHeight = '92vh' }) {
         onClick={e => e.stopPropagation()}
       >
         <div className="flex justify-center pt-3 pb-1">
-          <div className="w-10 h-1 rounded-full" style={{ background: 'hsl(140 13% 88%)' }} />
+          <div className="w-10 h-1 rounded-full" style={{ background: 'var(--color-neutral-200)' }} />
         </div>
         {children}
       </motion.div>
@@ -223,13 +223,13 @@ function CompradorFormModal({ onClose, onSaved, existing = null }) {
   };
 
   const inputCls = 'w-full mt-1 rounded-xl border px-3 py-2.5 text-[13px] outline-none';
-  const inputStyle = { background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' };
+  const inputStyle = { background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' };
   const labelCls = 'text-[10px] font-bold uppercase tracking-wider text-muted-foreground';
 
   return (
     <BottomSheet onClose={onClose}>
       <div className="px-5 pt-2 pb-3 border-b flex items-center justify-between"
-        style={{ borderColor: 'hsl(140 13% 91%)' }}>
+        style={{ borderColor: 'var(--color-neutral-200)' }}>
         <h3 className="font-bold text-[15px]">
           {isEdit ? `Editar — ${existing.nome}` : 'Novo comprador'}
         </h3>
@@ -251,8 +251,8 @@ function CompradorFormModal({ onClose, onSaved, existing = null }) {
                 onClick={() => handleTipoDocToggle(k)}
                 className="py-2 rounded-xl text-[12px] font-bold transition-all"
                 style={tipoDoc === k
-                  ? { background: 'hsl(156 64% 31%)', color: 'white' }
-                  : { background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 45%)' }}>
+                  ? { background: 'var(--color-accent-700)', color: 'white' }
+                  : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                 {l}
               </button>
             ))}
@@ -342,9 +342,9 @@ function CompradorFormModal({ onClose, onSaved, existing = null }) {
                 className="py-2 rounded-xl text-[12px] font-bold transition-all"
                 style={status === k
                   ? k === 'ativo'
-                    ? { background: '#dcfce7', color: '#15803d', border: '1.5px solid #86efac' }
-                    : { background: 'hsl(140 14% 92%)', color: 'hsl(150 8% 35%)', border: '1.5px solid hsl(140 13% 80%)' }
-                  : { background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 50%)' }}>
+                    ? { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)', border: '1.5px solid var(--color-accent-300)' }
+                    : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-600)', border: '1.5px solid var(--color-neutral-300)' }
+                  : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                 {l}
               </button>
             ))}
@@ -365,14 +365,14 @@ function CompradorFormModal({ onClose, onSaved, existing = null }) {
         </div>
 
         {error && (
-          <p className="text-[12px] font-semibold" style={{ color: '#dc2626' }}>{error}</p>
+          <p className="text-[12px] font-semibold" style={{ color: 'var(--color-red-600)' }}>{error}</p>
         )}
 
         <button
           type="submit"
           disabled={saving || !nome.trim()}
           className="w-full py-3 rounded-xl text-[13px] font-bold text-white disabled:opacity-50"
-          style={{ background: 'hsl(156 64% 31%)' }}
+          style={{ background: 'var(--color-accent-700)' }}
         >
           {saving ? 'Salvando…' : isEdit ? 'Salvar alterações' : 'Adicionar comprador'}
         </button>
@@ -436,19 +436,19 @@ function PagarParcelaModal({ parcela, onClose, onPago }) {
             value={dataPagamento}
             onChange={e => setDataPagamento(e.target.value)}
             className="w-full mt-1 rounded-xl border px-3 py-2.5 text-[13px] outline-none"
-            style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }}
+            style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }}
           />
         </div>
 
         <div className="flex gap-2">
           <button onClick={onClose}
             className="flex-1 py-2.5 rounded-xl text-[12px] font-bold"
-            style={{ background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}>
+            style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
             Cancelar
           </button>
           <button onClick={handleConfirm} disabled={saving}
             className="flex-1 py-2.5 rounded-xl text-[12px] font-bold text-white disabled:opacity-50"
-            style={{ background: '#15803d' }}>
+            style={{ background: 'var(--color-accent-700)' }}>
             {saving ? 'Salvando…' : 'Marcar como pago'}
           </button>
         </div>
@@ -541,7 +541,7 @@ function HistoricoPanel({ comprador, onClose }) {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[14px] font-extrabold" style={{ color: 'hsl(156 64% 31%)' }}>
+                    <p className="text-[14px] font-extrabold" style={{ color: 'var(--color-accent-700)' }}>
                       {currencyBR(total)}
                     </p>
                     <p className="text-[10px] text-muted-foreground">{modoPagamento}</p>
@@ -549,7 +549,7 @@ function HistoricoPanel({ comprador, onClose }) {
                 </div>
 
                 {totalP > 1 && (
-                  <div className="space-y-1 pt-1 border-t" style={{ borderColor: 'hsl(140 13% 91%)' }}>
+                  <div className="space-y-1 pt-1 border-t" style={{ borderColor: 'var(--color-neutral-200)' }}>
                     {v.parcelas.map(p => (
                       <div key={p.id}
                         className="flex items-center justify-between text-[11px]">
@@ -558,7 +558,7 @@ function HistoricoPanel({ comprador, onClose }) {
                         </span>
                         <span
                           className="font-bold"
-                          style={{ color: p.status === 'pago' ? '#15803d' : '#d97706' }}>
+                          style={{ color: p.status === 'pago' ? 'var(--color-accent-700)' : 'var(--color-orange-500)' }}>
                           {p.status === 'pago' ? 'Pago' : 'Pendente'} · {currencyBR(p.valor)}
                         </span>
                       </div>
@@ -620,7 +620,7 @@ function CobrancasPendentes({ riscoMap = {} }) {
   if (grupos.length === 0) {
     return (
       <div className="text-center py-10">
-        <CheckCircle2 size={28} className="mx-auto mb-2" style={{ color: '#15803d', opacity: 0.5 }} />
+        <CheckCircle2 size={28} className="mx-auto mb-2" style={{ color: 'var(--color-accent-700)', opacity: 0.5 }} />
         <p className="text-[13px] text-muted-foreground">Nenhuma cobrança pendente.</p>
       </div>
     );
@@ -635,7 +635,7 @@ function CobrancasPendentes({ riscoMap = {} }) {
             <div key={grupo.comprador_id || 'sem'} className="card p-4">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-[13px] font-bold">{grupo.nome}</p>
-                <span className="text-[13px] font-extrabold" style={{ color: '#dc2626' }}>
+                <span className="text-[13px] font-extrabold" style={{ color: 'var(--color-red-600)' }}>
                   {currencyBR(total)}
                 </span>
               </div>
@@ -656,10 +656,10 @@ function CobrancasPendentes({ riscoMap = {} }) {
                         className="flex items-center gap-2 px-3 py-2 rounded-xl"
                         style={{
                           background: isVencida
-                            ? '#fef2f2'
+                            ? 'var(--color-red-50)'
                             : isProxima
-                            ? '#fefce8'
-                            : 'hsl(140 14% 97%)',
+                            ? 'var(--color-yellow-50)'
+                            : 'var(--color-neutral-100)',
                         }}
                       >
                         <div className="flex-1 min-w-0">
@@ -672,19 +672,19 @@ function CobrancasPendentes({ riscoMap = {} }) {
                             </span>
                             {isVencida && (
                               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
-                                style={{ background: '#fee2e2', color: '#dc2626' }}>
+                                style={{ background: 'var(--color-red-100)', color: 'var(--color-red-600)' }}>
                                 Vencida
                               </span>
                             )}
                             {isProxima && !isVencida && (
                               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
-                                style={{ background: '#fef9c3', color: '#a16207' }}>
+                                style={{ background: 'var(--color-yellow-100)', color: 'var(--color-orange-700)' }}>
                                 Vence em {days === 0 ? 'hoje' : `${days}d`}
                               </span>
                             )}
                           </div>
                           <p className="text-[12px] font-bold mt-0.5"
-                            style={{ color: isVencida ? '#dc2626' : '#374151' }}>
+                            style={{ color: isVencida ? 'var(--color-red-600)' : 'var(--color-neutral-700)' }}>
                             {currencyBR(p.valor)}
                           </p>
                           {/* UX 5: info de prazo e média do comprador */}
@@ -701,7 +701,7 @@ function CobrancasPendentes({ riscoMap = {} }) {
                               : null;
                             if (!mediaStr) return null;
                             return (
-                              <p className="text-[9px] text-gray-400 mt-0.5">
+                              <p className="text-[9px] text-neutral-400 mt-0.5">
                                 {diasStr} · Comprador {mediaStr}
                               </p>
                             );
@@ -711,7 +711,7 @@ function CobrancasPendentes({ riscoMap = {} }) {
                         <button
                           onClick={() => setPagarModal(p)}
                           className="flex-shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold text-white"
-                          style={{ background: '#15803d' }}
+                          style={{ background: 'var(--color-accent-700)' }}
                         >
                           Pago
                         </button>
@@ -746,8 +746,8 @@ function FilterChip({ label, active, onClick }) {
       onClick={onClick}
       className="px-3 py-1.5 rounded-full text-[11px] font-bold transition-all whitespace-nowrap"
       style={active
-        ? { background: 'hsl(156 64% 31%)', color: 'white' }
-        : { background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 40%)' }}
+        ? { background: 'var(--color-accent-700)', color: 'white' }
+        : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}
     >
       {label}
     </button>
@@ -859,7 +859,7 @@ export default function CompradoresPage({ onBack }) {
           <button
             onClick={() => setFormModal(true)}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12px] font-bold text-white"
-            style={{ background: 'hsl(156 64% 31%)' }}
+            style={{ background: 'var(--color-accent-700)' }}
           >
             <Plus size={13} /> Novo comprador
           </button>
@@ -875,7 +875,7 @@ export default function CompradoresPage({ onBack }) {
             className="w-full rounded-xl border px-4 py-2.5 text-[13px] outline-none pl-4"
             style={{
               background: 'white',
-              borderColor: 'hsl(140 13% 88%)',
+              borderColor: 'var(--color-neutral-200)',
               boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.05)',
             }}
           />
@@ -941,7 +941,7 @@ export default function CompradoresPage({ onBack }) {
                           {riscoMap[c.id]?.qtdPagas > 0
                             ? <RiscoBadge risco={riscoMap[c.id]?.risco} />
                             : (
-                              <span className="text-[9px] text-gray-400 font-medium">
+                              <span className="text-[9px] text-neutral-400 font-medium">
                                 Novo comprador
                               </span>
                             )
@@ -955,8 +955,8 @@ export default function CompradoresPage({ onBack }) {
                           <span
                             className="text-[10px] font-bold px-2 py-0.5 rounded-full"
                             style={c.status === 'ativo'
-                              ? { background: '#dcfce7', color: '#15803d' }
-                              : { background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 40%)' }}
+                              ? { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }
+                              : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}
                           >
                             {c.status === 'ativo' ? 'Ativo' : 'Inativo'}
                           </span>
@@ -987,9 +987,9 @@ export default function CompradoresPage({ onBack }) {
                         {/* UX 5: linha de histórico de pagamento */}
                         {riscoMap[c.id]?.qtdPagas > 0 && (
                           <p className="text-[10px] mt-1" style={{
-                            color: riscoMap[c.id]?.risco === 'verde' ? '#15803d'
-                              : riscoMap[c.id]?.risco === 'amarelo' ? '#a16207'
-                              : '#dc2626'
+                            color: riscoMap[c.id]?.risco === 'verde' ? 'var(--color-accent-700)'
+                              : riscoMap[c.id]?.risco === 'amarelo' ? 'var(--color-orange-700)'
+                              : 'var(--color-red-600)'
                           }}>
                             Paga em média {
                               riscoMap[c.id]?.mediaAtraso != null
@@ -1005,18 +1005,18 @@ export default function CompradoresPage({ onBack }) {
 
                     {/* Ações */}
                     <div className="flex items-center gap-2 pt-2 border-t"
-                      style={{ borderColor: 'hsl(140 13% 93%)' }}>
+                      style={{ borderColor: 'var(--color-neutral-200)' }}>
                       <button
                         onClick={() => setEditModal(c)}
                         className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors"
-                        style={{ background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}
+                        style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}
                       >
                         <Pencil size={11} /> Editar
                       </button>
                       <button
                         onClick={() => setHistoricoFor(c)}
                         className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors"
-                        style={{ background: '#dbeafe', color: '#1d4ed8' }}
+                        style={{ background: 'var(--color-blue-100)', color: 'var(--color-blue-700)' }}
                       >
                         <History size={11} /> Ver histórico
                       </button>
@@ -1039,8 +1039,8 @@ export default function CompradoresPage({ onBack }) {
         {/* Cobranças pendentes */}
         <div className="pt-2">
           <div className="flex items-center gap-2 mb-1">
-            <AlertCircle size={15} style={{ color: '#d97706' }} />
-            <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: '#a16207' }}>
+            <AlertCircle size={15} style={{ color: 'var(--color-orange-500)' }} />
+            <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--color-orange-700)' }}>
               Cobranças pendentes
             </p>
           </div>

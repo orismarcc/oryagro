@@ -64,11 +64,11 @@ function ProximasColheitasCard({ lotes }) {
 
   return (
     <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
-        <CalendarDays size={14} className="text-green-500" />
-        <span className="text-[13px] font-bold text-gray-700">Próximas Colheitas</span>
+      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
+        <CalendarDays size={14} className="text-accent-500" />
+        <span className="text-[13px] font-bold text-neutral-700">Próximas Colheitas</span>
       </div>
-      <div className="divide-y divide-gray-50">
+      <div className="divide-y divide-neutral-50">
         {top5.map(({ lote, cultura, lc, emAndamento }) => {
           const diasRestantes = lc.diasParaColheita;
           const dataBR = formatDateShort(lc.dataPrimeiraProducao);
@@ -82,13 +82,13 @@ function ProximasColheitasCard({ lotes }) {
             );
           } else if (diasRestantes <= 30) {
             etiqueta = (
-              <span className="flex-shrink-0 text-[10px] font-bold text-emerald-600 bg-emerald-50 rounded-full px-2 py-0.5">
+              <span className="flex-shrink-0 text-[10px] font-bold text-accent-600 bg-accent-50 rounded-full px-2 py-0.5">
                 em {diasRestantes}d
               </span>
             );
           } else {
             etiqueta = (
-              <span className="flex-shrink-0 text-[10px] font-medium text-gray-400 bg-gray-50 rounded-full px-2 py-0.5">
+              <span className="flex-shrink-0 text-[10px] font-medium text-neutral-400 bg-neutral-50 rounded-full px-2 py-0.5">
                 {dataBR}
               </span>
             );
@@ -98,8 +98,8 @@ function ProximasColheitasCard({ lotes }) {
             <div key={lote.id} className="flex items-center gap-3 px-4 py-3">
               <span className="text-[18px] leading-none flex-shrink-0">{cultura.emoji}</span>
               <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-bold text-gray-800 truncate">{lote.nome}</p>
-                <p className="text-[10px] text-gray-400">{cultura.nome}</p>
+                <p className="text-[12px] font-bold text-neutral-800 truncate">{lote.nome}</p>
+                <p className="text-[10px] text-neutral-400">{cultura.nome}</p>
               </div>
               {etiqueta}
             </div>
@@ -119,12 +119,12 @@ function HistoricoList({ lotes }) {
 
   return (
     <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
-        <CalendarDays size={14} className="text-green-500" />
-        <span className="text-[13px] font-bold text-gray-700">Histórico de Lotes</span>
-        <span className="ml-auto text-[10px] text-gray-400">{lotes.length} lotes</span>
+      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
+        <CalendarDays size={14} className="text-accent-500" />
+        <span className="text-[13px] font-bold text-neutral-700">Histórico de Lotes</span>
+        <span className="ml-auto text-[10px] text-neutral-400">{lotes.length} lotes</span>
       </div>
-      <div className="divide-y divide-gray-50">
+      <div className="divide-y divide-neutral-50">
         {sorted.map((lote) => {
           const cultura = getCultura(lote.cultura_id);
           const cor = cultura?.cor || '#888';
@@ -148,13 +148,13 @@ function HistoricoList({ lotes }) {
               <div className="flex-1 min-w-0 flex flex-col gap-1">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-bold text-gray-800 truncate">{lote.nome}</p>
-                    <p className="text-[10px] text-gray-400">
+                    <p className="text-[13px] font-bold text-neutral-800 truncate">{lote.nome}</p>
+                    <p className="text-[10px] text-neutral-400">
                       {cultura?.nome || '—'} · {formatDate(lote.data_plantio)}
                     </p>
                   </div>
                   {pronto ? (
-                    <span className="flex-shrink-0 flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 rounded-full px-2 py-0.5">
+                    <span className="flex-shrink-0 flex items-center gap-1 text-[10px] font-bold text-accent-600 bg-accent-50 rounded-full px-2 py-0.5">
                       <CheckCircle2 size={9} />
                       Pronto ✓
                     </span>
@@ -166,18 +166,18 @@ function HistoricoList({ lotes }) {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="flex-1 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-700"
-                      style={{ width: `${pct}%`, backgroundColor: pronto ? '#10b981' : cor }}
+                      style={{ width: `${pct}%`, backgroundColor: pronto ? 'var(--color-accent-500)' : cor }}
                     />
                   </div>
-                  <span className="text-[10px] text-gray-400 flex-shrink-0">
+                  <span className="text-[10px] text-neutral-400 flex-shrink-0">
                     {diasDecorridos}d / {diasPrimeiraProducao}d
                   </span>
                 </div>
 
-                <p className="text-[10px] text-gray-400">
+                <p className="text-[10px] text-neutral-400">
                   {(lote.total_plantas || 0).toLocaleString('pt-BR')} plantas
                 </p>
               </div>
@@ -201,12 +201,12 @@ function SafrasAnterioresCard({ lotes }) {
 
   return (
     <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
-        <Clock size={14} className="text-gray-400" />
-        <span className="text-[13px] font-bold text-gray-600">Safras Anteriores</span>
-        <span className="ml-auto text-[10px] text-gray-400">{colhidos.length} colhidos</span>
+      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
+        <Clock size={14} className="text-neutral-400" />
+        <span className="text-[13px] font-bold text-neutral-600">Safras Anteriores</span>
+        <span className="ml-auto text-[10px] text-neutral-400">{colhidos.length} colhidos</span>
       </div>
-      <div className="divide-y divide-gray-50">
+      <div className="divide-y divide-neutral-50">
         {sorted.map((lote) => {
           const cultura = getCultura(lote.cultura_id);
           const cor = cultura?.cor || '#aaa';
@@ -220,12 +220,12 @@ function SafrasAnterioresCard({ lotes }) {
             >
               <span className="text-[18px] leading-none flex-shrink-0">{emoji}</span>
               <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-bold text-gray-600 truncate">{lote.nome}</p>
-                <p className="text-[10px] text-gray-400">
+                <p className="text-[12px] font-bold text-neutral-600 truncate">{lote.nome}</p>
+                <p className="text-[10px] text-neutral-400">
                   {cultura?.nome || '—'} · Plantio: {formatDate(lote.data_plantio)}
                 </p>
               </div>
-              <span className="flex-shrink-0 text-[10px] font-bold text-gray-400 bg-gray-100 rounded-full px-2 py-0.5">
+              <span className="flex-shrink-0 text-[10px] font-bold text-neutral-400 bg-neutral-100 rounded-full px-2 py-0.5">
                 Finalizado
               </span>
             </div>
@@ -316,10 +316,10 @@ function ProjecaoProducaoCard({ lotes }) {
 
   return (
     <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
-        <TrendingUp size={14} className="text-green-500" />
-        <span className="text-[13px] font-bold text-gray-700">Produção Estimada por Lote</span>
-        <span className="ml-auto text-[10px] text-gray-400">{fmtBRL(totalReceita)}</span>
+      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
+        <TrendingUp size={14} className="text-accent-500" />
+        <span className="text-[13px] font-bold text-neutral-700">Produção Estimada por Lote</span>
+        <span className="ml-auto text-[10px] text-neutral-400">{fmtBRL(totalReceita)}</span>
       </div>
       <div className="px-4 pt-2">
         <CalcNote>
@@ -328,7 +328,7 @@ function ProjecaoProducaoCard({ lotes }) {
           <li>Receita bruta projetada (não desconta custos).</li>
         </CalcNote>
       </div>
-      <div className="divide-y divide-gray-50">
+      <div className="divide-y divide-neutral-50">
         {rows.map(({ lote, cultura, qtdKg, receita, harvestDate, lc }) => {
           const pct = totalReceita > 0 ? (receita / totalReceita) * 100 : 0;
           const venda = cultura.venda;
@@ -342,21 +342,21 @@ function ProjecaoProducaoCard({ lotes }) {
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="text-[15px] leading-none">{cultura.emoji}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12px] font-bold text-gray-800 truncate">{lote.nome}</p>
-                  <p className="text-[10px] text-gray-400">
+                  <p className="text-[12px] font-bold text-neutral-800 truncate">{lote.nome}</p>
+                  <p className="text-[10px] text-neutral-400">
                     {cultura.nome}
                     {isCampo && lote.area_ha ? ` · ${parseFloat(lote.area_ha).toFixed(2)} ha` : ''}
                     {' · '}{Math.round(qtdKg).toLocaleString('pt-BR')} {unidadeDisplay}
                   </p>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <p className="text-[12px] font-bold text-green-700">{fmtBRL(receita)}</p>
+                  <p className="text-[12px] font-bold text-accent-700">{fmtBRL(receita)}</p>
                   {pronto ? (
                     <span className="text-[9px] font-bold text-amber-600 bg-amber-50 rounded-full px-1.5 py-0.5">
                       ⚠️ colher
                     </span>
                   ) : harvestDate ? (
-                    <span className="text-[9px] text-gray-400">
+                    <span className="text-[9px] text-neutral-400">
                       {diasRestantes != null && diasRestantes <= 60
                         ? `em ${diasRestantes}d`
                         : String(harvestDate.getFullYear())}
@@ -364,7 +364,7 @@ function ProjecaoProducaoCard({ lotes }) {
                   ) : null}
                 </div>
               </div>
-              <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-neutral-100 rounded-full overflow-hidden">
                 <motion.div
                   className="h-full rounded-full"
                   style={{ backgroundColor: cultura.cor }}
@@ -386,11 +386,11 @@ function ProjecaoProducaoCard({ lotes }) {
 function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-center px-6">
-      <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center">
-        <Sprout size={28} className="text-green-400" />
+      <div className="w-16 h-16 rounded-full bg-accent-50 flex items-center justify-center">
+        <Sprout size={28} className="text-accent-400" />
       </div>
-      <p className="text-[14px] font-bold text-gray-700">Nenhum lote cadastrado</p>
-      <p className="text-[12px] text-gray-400 leading-relaxed">
+      <p className="text-[14px] font-bold text-neutral-700">Nenhum lote cadastrado</p>
+      <p className="text-[12px] text-neutral-400 leading-relaxed">
         Crie seu primeiro lote no Dashboard para visualizar as análises de produção.
       </p>
     </div>
@@ -402,8 +402,8 @@ function EmptyState() {
 function Spinner() {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-24">
-      <div className="w-8 h-8 border-2 border-green-200 border-t-green-500 rounded-full animate-spin" />
-      <p className="text-[12px] text-gray-400">Carregando análises…</p>
+      <div className="w-8 h-8 border-2 border-accent-200 border-t-accent-500 rounded-full animate-spin" />
+      <p className="text-[12px] text-neutral-400">Carregando análises…</p>
     </div>
   );
 }
@@ -424,10 +424,10 @@ function CollapsibleCard({ label, delay = 0, defaultOpen = true, children }) {
         className="w-full flex items-center justify-between px-1 mb-2"
         aria-expanded={open}
       >
-        <span className="text-[10px] font-bold uppercase tracking-widest text-green-700/60">{label}</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-accent-700/60">{label}</span>
         <ChevronDown
           size={14}
-          className="text-gray-400"
+          className="text-neutral-400"
           style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
         />
       </button>
@@ -546,7 +546,7 @@ export default function ProjecoesPainel() {
           onClick={handleExportPDF}
           disabled={exportingPDF}
           className="flex-shrink-0 flex items-center gap-1.5 text-[11px] font-bold rounded-lg px-3 py-1.5 border disabled:opacity-40"
-          style={{ borderColor: 'hsl(140 13% 86%)', color: 'hsl(150 8% 35%)', background: '#fff' }}
+          style={{ borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)', background: '#fff' }}
           title="Relatório de produção (PDF)"
         >
           <FileDown size={12} />
@@ -570,8 +570,8 @@ export default function ProjecoesPainel() {
             <button key={n} onClick={() => setHorizonte(n)}
               className="flex-1 py-1.5 rounded-lg text-[11.5px] font-bold transition-colors"
               style={horizonte === n
-                ? { background: 'hsl(156 64% 31%)', color: 'white' }
-                : { background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 40%)' }}>
+                ? { background: 'var(--color-accent-700)', color: 'white' }
+                : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
               {n === 1 ? '1 ano' : `${n} anos`}
             </button>
           ))}
@@ -606,13 +606,13 @@ export default function ProjecoesPainel() {
   );
 }
 
-function FiltroPill({ ativo, cor = 'hsl(156 64% 31%)', onClick, children }) {
+function FiltroPill({ ativo, cor = 'var(--color-accent-700)', onClick, children }) {
   return (
     <button onClick={onClick}
       className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors"
       style={ativo
         ? { background: cor, borderColor: cor, color: '#fff' }
-        : { background: '#fff', borderColor: 'hsl(140 13% 87%)', color: 'hsl(150 8% 35%)' }}>
+        : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
       {children}
     </button>
   );

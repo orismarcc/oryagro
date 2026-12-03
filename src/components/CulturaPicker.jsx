@@ -4,8 +4,8 @@ import { CULTURAS_LIST } from '../data/culturas';
 import { ChevronLeft, ChevronRight, Clock, Droplets, MapPin, Sprout } from 'lucide-react';
 
 const TYPE_BADGE = {
-  campo:    { label: 'Campo · ha',  bg: 'hsl(38 90% 93%)',  color: 'hsl(38 70% 32%)' },
-  canteiro: { label: 'Canteiro',    bg: 'hsl(221 90% 95%)', color: 'hsl(221 60% 40%)' },
+  campo:    { label: 'Campo · ha',  bg: 'var(--color-orange-100)',  color: 'var(--color-amber-700)' },
+  canteiro: { label: 'Canteiro',    bg: 'var(--color-blue-100)', color: 'var(--color-blue-800)' },
 };
 
 export default function CulturaPicker({ onSelectCultura, onBack }) {
@@ -54,7 +54,7 @@ export default function CulturaPicker({ onSelectCultura, onBack }) {
             >
               <div
                 className="icon-circle w-14 h-14 text-2xl flex-shrink-0 rounded-2xl"
-                style={{ background: `${c.cor}15` }}
+                style={{ background: `color-mix(in srgb, ${c.cor} 8%, transparent)` }}
               >
                 {c.emoji}
               </div>

@@ -173,20 +173,20 @@ export default function TabRegistros({ lote, cultura, propriedade = null, cor, c
         </motion.button>
         <button onClick={gerarCaderno} disabled={gerando} title="Caderno de campo (PDF)"
           className="px-3.5 rounded-2xl flex flex-col items-center justify-center text-[9.5px] font-bold border disabled:opacity-50"
-          style={{ borderColor: 'hsl(140 13% 86%)', color: 'hsl(150 8% 35%)', background: '#fff' }}>
+          style={{ borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)', background: '#fff' }}>
           {gerando ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
           Caderno
         </button>
       </div>
 
       {/* Calendário ou lista */}
-      <div className="flex p-1 rounded-xl mb-3" style={{ background: 'hsl(140 14% 93%)' }}>
+      <div className="flex p-1 rounded-xl mb-3" style={{ background: 'var(--color-neutral-200)' }}>
         {[{ v: 'calendario', lbl: 'Calendário', Icon: CalendarDays }, { v: 'lista', lbl: 'Lista', Icon: List }].map(({ v, lbl, Icon }) => (
           <button key={v} onClick={() => setVista(v)}
             className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12.5px] font-bold transition-colors"
             style={vista === v
               ? { background: '#fff', color: cor, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' }
-              : { color: 'hsl(150 8% 40%)' }}>
+              : { color: 'var(--color-neutral-500)' }}>
             <Icon size={14} /> {lbl}
           </button>
         ))}
@@ -203,7 +203,7 @@ export default function TabRegistros({ lote, cultura, propriedade = null, cor, c
               className="flex-shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-bold border"
               style={on
                 ? { background: cor, borderColor: cor, color: '#fff' }
-                : { background: '#fff', borderColor: 'hsl(140 13% 87%)', color: 'hsl(150 8% 35%)' }}>
+                : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
               {f.lbl} <span className="opacity-70">{n}</span>
             </button>
           );
@@ -243,7 +243,7 @@ export default function TabRegistros({ lote, cultura, propriedade = null, cor, c
               {diaAberto ? 'Nada registrado neste dia.' : 'Nada registrado ou agendado neste mês.'}
             </p>
           ) : (
-            <div className="ml-1.5 pl-4" style={{ borderLeft: '2px solid hsl(140 13% 88%)' }}>
+            <div className="ml-1.5 pl-4" style={{ borderLeft: '2px solid var(--color-neutral-200)' }}>
               {listaDias.map(d => (
                 <div key={d.iso} className="mb-4">
                   <CabecalhoDia rotulo={rotuloDia(d.iso)} eHoje={d.iso === hoje} passado={d.iso < hoje} cor={cor}
@@ -321,10 +321,10 @@ function Linha({ a, cor, hoje, ultima, fotos = [], ocupado, canDelete, menuAbert
   const detalhe = [a.produto && a.produto !== a.etapa ? a.produto : null, qtd].filter(Boolean).join(' · ');
 
   return (
-    <div className="px-3.5 py-3" style={{ borderBottom: ultima ? 'none' : '1px solid hsl(140 13% 93%)' }}>
+    <div className="px-3.5 py-3" style={{ borderBottom: ultima ? 'none' : '1px solid var(--color-neutral-200)' }}>
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-xl flex items-center justify-center text-[17px] flex-shrink-0"
-          style={{ background: agendado ? '#eff6ff' : `${cor}12` }}>
+          style={{ background: agendado ? 'var(--color-blue-50)' : `color-mix(in srgb, ${cor} 7%, transparent)` }}>
           {c.emoji}
         </div>
         <div className="flex-1 min-w-0">
@@ -332,16 +332,16 @@ function Linha({ a, cor, hoje, ultima, fotos = [], ocupado, canDelete, menuAbert
           {detalhe && <p className="text-[11.5px] text-muted-foreground leading-snug">{detalhe}</p>}
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
             <span className="text-[10.5px] font-bold"
-              style={{ color: atrasado ? '#dc2626' : agendado ? '#2563eb' : 'hsl(150 8% 45%)' }}>
+              style={{ color: atrasado ? 'var(--color-red-600)' : agendado ? 'var(--color-blue-600)' : 'var(--color-neutral-500)' }}>
               {formatDatePtBR(data)}{atrasado ? ' · atrasado' : ''}
             </span>
             {a.insumo_id && !agendado && (
-              <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}>
+              <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                 estoque
               </span>
             )}
             {a._pendente && (
-              <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: '#fef3c7', color: '#92400e' }}>
+              <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'var(--color-amber-100)', color: 'var(--color-orange-800)' }}>
                 ⏳ aguardando sinal
               </span>
             )}
@@ -353,12 +353,12 @@ function Linha({ a, cor, hoje, ultima, fotos = [], ocupado, canDelete, menuAbert
                 <div key={f.id} className="relative">
                   <a href={f.url || '#'} target="_blank" rel="noreferrer">
                     <img src={f.url || ''} alt="" loading="lazy" className="w-14 h-14 object-cover rounded-lg border"
-                      style={{ borderColor: 'hsl(140 13% 88%)' }} />
+                      style={{ borderColor: 'var(--color-neutral-200)' }} />
                   </a>
                   {canDelete && menuAberto && (
                     <button onClick={() => onRemoverFoto(f)} aria-label="Remover foto"
                       className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white"
-                      style={{ background: '#dc2626' }}><X size={10} /></button>
+                      style={{ background: 'var(--color-red-600)' }}><X size={10} /></button>
                   )}
                 </div>
               ))}
@@ -379,7 +379,7 @@ function Linha({ a, cor, hoje, ultima, fotos = [], ocupado, canDelete, menuAbert
             )}
             <button onClick={onMenu} aria-label="Mais ações"
               className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground"
-              style={menuAberto ? { background: 'hsl(140 14% 93%)' } : undefined}>
+              style={menuAberto ? { background: 'var(--color-neutral-200)' } : undefined}>
               <MoreHorizontal size={16} />
             </button>
           </div>
@@ -401,7 +401,7 @@ function BotaoMenu({ Icon, lbl, onClick, perigo }) {
   return (
     <button onClick={onClick}
       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold"
-      style={perigo ? { background: '#fee2e2', color: '#dc2626' } : { background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 35%)' }}>
+      style={perigo ? { background: 'var(--color-red-100)', color: 'var(--color-red-600)' } : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-600)' }}>
       <Icon size={12} /> {lbl}
     </button>
   );

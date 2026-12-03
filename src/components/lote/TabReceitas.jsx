@@ -22,11 +22,11 @@ const DESTINO_OPTIONS = [
 ];
 
 const DESTINO_BADGE_STYLE = {
-  feira:          { background: '#dcfce7', color: '#166534' },
-  ceasa:          { background: '#dbeafe', color: '#1e40af' },
-  cliente_direto: { background: '#f3e8ff', color: '#6b21a8' },
-  atravessador:   { background: '#ffedd5', color: '#9a3412' },
-  outros:         { background: '#f3f4f6', color: '#374151' },
+  feira:          { background: 'var(--color-accent-100)', color: 'var(--color-accent-800)' },
+  ceasa:          { background: 'var(--color-blue-100)', color: 'var(--color-blue-800)' },
+  cliente_direto: { background: 'var(--color-violet-100)', color: 'var(--color-violet-800)' },
+  atravessador:   { background: 'var(--color-orange-100)', color: 'var(--color-orange-800)' },
+  outros:         { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)' },
 };
 
 function DestinoBadge({ destino }) {
@@ -236,7 +236,7 @@ function TabReceitas({ cultura, lote, canDelete }) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="card p-4 mb-5"
-          style={{ borderColor: `${cor}30` }}
+          style={{ borderColor: `color-mix(in srgb, ${cor} 19%, transparent)` }}
         >
           <p className="section-label mb-3">Resumo de Receitas</p>
           <div className="grid grid-cols-3 gap-3">
@@ -369,7 +369,7 @@ function TabReceitas({ cultura, lote, canDelete }) {
           <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide block mb-2">Pagamento</label>
           {/* Toggle */}
           <div className="flex gap-1 p-0.5 rounded-xl mb-3"
-            style={{ background: 'hsl(140 14% 93%)' }}>
+            style={{ background: 'var(--color-neutral-200)' }}>
             {[['avista', 'À vista'], ['parcelado', 'Parcelado']].map(([v, l]) => (
               <button
                 key={v}
@@ -378,7 +378,7 @@ function TabReceitas({ cultura, lote, canDelete }) {
                 className="flex-1 py-1.5 rounded-[10px] text-[12px] font-bold transition-all"
                 style={tipoPagamento === v
                   ? { background: cor, color: 'white' }
-                  : { background: 'transparent', color: 'hsl(150 8% 40%)' }}
+                  : { background: 'transparent', color: 'var(--color-neutral-500)' }}
               >
                 {l}
               </button>
@@ -443,12 +443,12 @@ function TabReceitas({ cultura, lote, canDelete }) {
               {parcelasEditaveis.length > 0 && (
                 <div className="rounded-xl overflow-hidden border border-input mb-1">
                   <p className="text-[10px] font-bold uppercase tracking-wide px-3 py-1.5 text-muted-foreground"
-                    style={{ background: 'hsl(140 14% 97%)' }}>
+                    style={{ background: 'var(--color-neutral-100)' }}>
                     Parcelas (editáveis)
                   </p>
                   {parcelasEditaveis.map((p, i) => (
                     <div key={i} className="flex items-center gap-2 px-3 py-2"
-                      style={{ borderTop: i > 0 ? '1px solid hsl(140 13% 91%)' : undefined }}>
+                      style={{ borderTop: i > 0 ? '1px solid var(--color-neutral-200)' : undefined }}>
                       <span className="text-[11px] font-bold text-muted-foreground w-5 flex-shrink-0">{i+1}.</span>
                       <input
                         type="date"
@@ -535,7 +535,7 @@ function TabReceitas({ cultura, lote, canDelete }) {
                     {entry.categoria && (
                       <span
                         className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ background: `${cor}18`, color: cor }}
+                        style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}
                       >
                         {entry.categoria}
                       </span>
@@ -557,8 +557,8 @@ function TabReceitas({ cultura, lote, canDelete }) {
                     onClick={() => handleDeleteVenda(entry.id)}
                     className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg transition-colors flex-shrink-0"
                     style={confirmDeleteId === entry.id
-                      ? { background: '#fee2e2', color: '#dc2626' }
-                      : { color: 'hsl(150 8% 50%)' }}
+                      ? { background: 'var(--color-red-100)', color: 'var(--color-red-600)' }
+                      : { color: 'var(--color-neutral-500)' }}
                   >
                     <Trash2 size={14} />
                   </motion.button>

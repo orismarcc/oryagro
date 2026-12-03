@@ -29,7 +29,7 @@ import { ToastProvider, useToast } from './context/ToastContext';
 import { AnotarProvider, useAnotar } from './context/AnotarContext';
 import { Home, CalendarDays, Package2, LayoutGrid, Plus, ArrowLeft, Loader2 } from 'lucide-react';
 
-const BRAND = 'hsl(156 64% 31%)';
+const BRAND = 'var(--color-accent-700)';
 
 export default function App() {
   const { session, loading: authLoading, displayName, signOut } = useAuth();
@@ -38,7 +38,7 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="min-h-screen bg-background flex items-center justify-center">
-          <Loader2 size={28} className="animate-spin" style={{ color: 'hsl(156 64% 31%)' }} />
+          <Loader2 size={28} className="animate-spin" style={{ color: 'var(--color-accent-700)' }} />
         </div>
       </ToastProvider>
     );
@@ -445,7 +445,7 @@ function BarraInferior({ aba, cor, onNav }) {
           background: 'rgba(255,255,255,0.94)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          borderColor: 'hsl(140 13% 88%)',
+          borderColor: 'var(--color-neutral-200)',
           boxShadow: '0 10px 24px -4px rgb(0 0 0 / 0.11), 0 4px 8px -4px rgb(0 0 0 / 0.07)',
         }}
       >
@@ -474,7 +474,7 @@ function BarraInferior({ aba, cor, onNav }) {
                 key={value}
                 onClick={() => onNav(value)}
                 className="relative flex flex-col items-center justify-center flex-1 h-full gap-0.5 rounded-xl mx-0.5 transition-all duration-200 active:scale-95"
-                style={{ color: isActive ? c : 'hsl(150 8% 40%)' }}
+                style={{ color: isActive ? c : 'var(--color-neutral-500)' }}
               >
                 {isActive && (
                   <motion.span

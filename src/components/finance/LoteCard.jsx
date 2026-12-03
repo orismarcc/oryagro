@@ -50,7 +50,7 @@ import DreLine from './DreLine';
         Ativo
       </span>
     ) : (
-      <span className="text-[9px] font-bold text-gray-400 bg-gray-100 rounded-full px-2 py-0.5 flex-shrink-0">
+      <span className="text-[9px] font-bold text-neutral-400 bg-neutral-100 rounded-full px-2 py-0.5 flex-shrink-0">
         Concluído
       </span>
     );
@@ -69,21 +69,21 @@ import DreLine from './DreLine';
           {cultura?.emoji ?? '🌱'}
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-[13px] font-bold text-gray-800 truncate">{lote.nome}</p>
-          <p className="text-[10px] text-gray-400">
+          <p className="text-[13px] font-bold text-neutral-800 truncate">{lote.nome}</p>
+          <p className="text-[10px] text-neutral-400">
             {cultura?.nome ?? '—'} · {totalReceita > 0 ? fmtBRL(totalReceita) : 'Sem receita'}
           </p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {statusBadge}
           <span
-            className={`text-[11px] font-bold ${totalLucro >= 0 ? 'text-emerald-700' : 'text-red-600'}`}
+            className={`text-[11px] font-bold ${totalLucro >= 0 ? 'text-accent-700' : 'text-red-600'}`}
           >
             {fmtBRL(totalLucro)}
           </span>
           {collapsed
-            ? <ChevronDown size={14} className="text-gray-400" />
-            : <ChevronUp size={14} className="text-gray-400" />}
+            ? <ChevronDown size={14} className="text-neutral-400" />
+            : <ChevronUp size={14} className="text-neutral-400" />}
         </div>
       </button>
 
@@ -98,15 +98,15 @@ import DreLine from './DreLine';
             className="overflow-hidden"
           >
             {/* Cabeçalho da tabela */}
-            <div className="grid grid-cols-6 gap-1 px-3 py-1.5 bg-gray-50 border-t border-gray-100">
+            <div className="grid grid-cols-6 gap-1 px-3 py-1.5 bg-neutral-50 border-t border-neutral-100">
               {['Ano', 'Receita', 'Insumos', 'Despesas', 'Lucro', 'Margem'].map((h) => (
-                <span key={h} className="text-[9px] font-bold uppercase tracking-wider text-gray-400 text-right first:text-left">
+                <span key={h} className="text-[9px] font-bold uppercase tracking-wider text-neutral-400 text-right first:text-left">
                   {h}
                 </span>
               ))}
             </div>
 
-            <div className="divide-y divide-gray-50">
+            <div className="divide-y divide-neutral-50">
               {anosComDados.map(([ano, entry]) => (
                 <DreLine
                   key={ano}

@@ -30,16 +30,16 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
 
     return (
       <Card>
-        <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
+        <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
           <Award size={14} className="text-purple-500" />
-          <span className="text-[13px] font-bold text-gray-700">Benchmarking de Ciclos</span>
+          <span className="text-[13px] font-bold text-neutral-700">Benchmarking de Ciclos</span>
         </div>
         <div className="px-4 py-6 flex flex-col items-center gap-3 text-center">
           <div className="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center">
             <Award size={22} className="text-purple-300" />
           </div>
-          <p className="text-[13px] font-bold text-gray-600">Nenhum ciclo concluído ainda</p>
-          <p className="text-[11px] text-gray-400 leading-relaxed max-w-[240px]">
+          <p className="text-[13px] font-bold text-neutral-600">Nenhum ciclo concluído ainda</p>
+          <p className="text-[11px] text-neutral-400 leading-relaxed max-w-[240px]">
             Conclua um ciclo para ver comparativos de desempenho entre lotes e culturas.
           </p>
           {maisProximo && (() => {
@@ -112,10 +112,10 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
 
   return (
     <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
+      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
         <Award size={14} className="text-purple-500" />
-        <span className="text-[13px] font-bold text-gray-700">Benchmarking de Ciclos</span>
-        <span className="ml-auto text-[10px] text-gray-400">
+        <span className="text-[13px] font-bold text-neutral-700">Benchmarking de Ciclos</span>
+        <span className="ml-auto text-[10px] text-neutral-400">
           {ciclos.length} ciclo{ciclos.length !== 1 ? 's' : ''} concluído{ciclos.length !== 1 ? 's' : ''}
         </span>
       </div>
@@ -131,10 +131,10 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
               <div
                 key={culturaId}
                 className="flex items-center gap-1.5 rounded-full px-3 py-1"
-                style={{ background: isUp ? '#f0fdf4' : '#fff7ed' }}
+                style={{ background: isUp ? 'var(--color-accent-50)' : 'var(--color-orange-50)' }}
               >
                 <span className="text-[12px]">{cultura.emoji}</span>
-                <span className="text-[10px] font-semibold" style={{ color: isUp ? '#15803d' : '#b45309' }}>
+                <span className="text-[10px] font-semibold" style={{ color: isUp ? 'var(--color-accent-700)' : 'var(--color-orange-700)' }}>
                   {isUp ? '↑' : '↓'} {Math.abs(pct).toFixed(0)}% kg/dia vs ciclo anterior
                 </span>
               </div>
@@ -157,7 +157,7 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
                 onClick={() => setActiveIdx(isActive ? null : idx)}
               >
                 {ciclo.kgDia > 0 && (
-                  <span className="text-[8px] text-gray-400 font-medium mb-0.5 text-center leading-none">
+                  <span className="text-[8px] text-neutral-400 font-medium mb-0.5 text-center leading-none">
                     {ciclo.kgDia.toFixed(1)}
                   </span>
                 )}
@@ -166,9 +166,9 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
                     className="rounded-t"
                     style={{
                       width: 28,
-                      backgroundColor: ciclo.cultura?.cor || '#a78bfa',
+                      backgroundColor: ciclo.cultura?.cor || 'var(--color-violet-400)',
                       opacity: isActive ? 1 : 0.75,
-                      outline: isActive ? `2px solid ${ciclo.cultura?.cor || '#a78bfa'}` : 'none',
+                      outline: isActive ? `2px solid ${ciclo.cultura?.cor || 'var(--color-violet-400)'}` : 'none',
                       outlineOffset: 1,
                     }}
                     initial={{ height: 0 }}
@@ -176,7 +176,7 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
                     transition={{ duration: 0.6, ease: 'easeOut', delay: idx * 0.04 }}
                   />
                 </div>
-                <span className="text-[8px] text-gray-400 font-medium mt-1 text-center leading-tight truncate w-full text-center">
+                <span className="text-[8px] text-neutral-400 font-medium mt-1 text-center leading-tight truncate w-full text-center">
                   {ciclo.lote_nome
                     ? ciclo.lote_nome.length > 6
                       ? ciclo.lote_nome.slice(0, 5) + '…'
@@ -187,7 +187,7 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
             );
           })}
         </div>
-        <p className="text-[9px] text-gray-400 mt-1 px-1">kg/dia — toque na barra para detalhes</p>
+        <p className="text-[9px] text-neutral-400 mt-1 px-1">kg/dia — toque na barra para detalhes</p>
       </div>
 
       {/* ── Tooltip/detail panel on bar tap ────────────────────────────────── */}
@@ -198,7 +198,7 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
         return (
           <motion.div
             className="mx-3 mb-3 rounded-xl border px-3 py-2.5 flex flex-col gap-1.5 overflow-y-auto"
-            style={{ background: '#faf5ff', borderColor: '#e9d5ff', maxHeight: '60vh' }}
+            style={{ background: 'var(--color-violet-50)', borderColor: 'var(--color-violet-200)', maxHeight: '60vh' }}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
@@ -213,8 +213,8 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
                 <span
                   className="text-[10px] font-bold rounded-full px-2 py-0.5 flex-shrink-0"
                   style={{
-                    background: trend >= 0 ? '#dcfce7' : '#fef3c7',
-                    color: trend >= 0 ? '#15803d' : '#b45309',
+                    background: trend >= 0 ? 'var(--color-accent-100)' : 'var(--color-amber-100)',
+                    color: trend >= 0 ? 'var(--color-accent-700)' : 'var(--color-orange-700)',
                   }}
                 >
                   {trend >= 0 ? '↑' : '↓'} {Math.abs(trend).toFixed(0)}%
@@ -250,13 +250,13 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
               </div>
               <div className="flex justify-between gap-1">
                 <span className="text-purple-400">Receita líquida</span>
-                <span className={`font-bold ${c.receitaLiquida >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                <span className={`font-bold ${c.receitaLiquida >= 0 ? 'text-accent-700' : 'text-red-600'}`}>
                   {fmtBRL(c.receitaLiquida)}
                 </span>
               </div>
               <div className="flex justify-between gap-1">
                 <span className="text-purple-400">Margem</span>
-                <span className={`font-bold ${c.margemPct >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                <span className={`font-bold ${c.margemPct >= 0 ? 'text-accent-700' : 'text-red-600'}`}>
                   {c.margemPct >= 0 ? '+' : ''}{c.margemPct.toFixed(1)}%
                 </span>
               </div>
@@ -278,8 +278,8 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
               <div key={culturaId}>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <span className="text-[14px]">{cultura.emoji}</span>
-                  <span className="text-[11px] font-bold text-gray-700">{cultura.nome}</span>
-                  <span className="text-[9px] text-gray-400 ml-auto">
+                  <span className="text-[11px] font-bold text-neutral-700">{cultura.nome}</span>
+                  <span className="text-[9px] text-neutral-400 ml-auto">
                     {arr.length} ciclo{arr.length !== 1 ? 's' : ''}
                   </span>
                 </div>
@@ -287,25 +287,25 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
                   {sorted.map((ciclo, i) => (
                     <div
                       key={ciclo.id ?? i}
-                      className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2"
+                      className="flex items-center gap-2 bg-neutral-50 rounded-xl px-3 py-2"
                     >
                       <div
                         className="w-1.5 h-10 rounded-full flex-shrink-0"
                         style={{ backgroundColor: cultura.cor }}
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-[11px] font-bold text-gray-700 truncate">{ciclo.lote_nome}</p>
-                        <p className="text-[9px] text-gray-400">
+                        <p className="text-[11px] font-bold text-neutral-700 truncate">{ciclo.lote_nome}</p>
+                        <p className="text-[9px] text-neutral-400">
                           {formatDate(ciclo.data_plantio)} → {formatDate(ciclo.data_conclusao)} · {ciclo.diasCiclo}d
                         </p>
                       </div>
                       <div className="flex flex-col items-end flex-shrink-0">
-                        <span className="text-[11px] font-bold text-gray-700">
+                        <span className="text-[11px] font-bold text-neutral-700">
                           {ciclo.kgDia.toFixed(2)} kg/d
                         </span>
                         <span
                           className="text-[9px] font-semibold"
-                          style={{ color: ciclo.margemPct >= 0 ? '#15803d' : '#b45309' }}
+                          style={{ color: ciclo.margemPct >= 0 ? 'var(--color-accent-700)' : 'var(--color-orange-700)' }}
                         >
                           {ciclo.margemPct >= 0 ? '+' : ''}{ciclo.margemPct.toFixed(0)}% margem
                         </span>
@@ -319,7 +319,7 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
         </div>
       )}
 
-      <p className="px-4 pb-3 text-[9px] text-gray-400 leading-relaxed">
+      <p className="px-4 pb-3 text-[9px] text-neutral-400 leading-relaxed">
         * kg/dia = total vendido ÷ dias do ciclo. Receita líquida = receita − insumos − mão de obra.
       </p>
     </Card>

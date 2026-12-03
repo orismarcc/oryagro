@@ -72,8 +72,8 @@ export default function DespesaExtras({ despesa, rateio = [], anexos = [], membr
                   title={pago ? 'Toque para reabrir como pendente' : 'Marcar como quitado'}
                   className="min-w-[84px] flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold"
                   style={pago
-                    ? { background: 'hsl(152 60% 92%)', color: 'hsl(152 60% 28%)' }
-                    : { background: 'hsl(28 90% 52%)', color: '#fff' }}>
+                    ? { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }
+                    : { background: 'var(--color-orange-500)', color: '#fff' }}>
                   {quitando === r.id ? <Loader2 size={11} className="animate-spin" />
                     : pago ? <Check size={11} /> : <Clock size={11} />}
                   {pago ? 'Pago' : 'Quitar'}
@@ -88,7 +88,7 @@ export default function DespesaExtras({ despesa, rateio = [], anexos = [], membr
             );
           })}
           {pendentes.length > 0 && (
-            <p className="text-[10.5px] font-semibold mt-0.5" style={{ color: 'hsl(28 85% 38%)' }}>
+            <p className="text-[10.5px] font-semibold mt-0.5" style={{ color: 'var(--color-orange-700)' }}>
               ⚠ Falta quitar {fmtBRL(pendentes.reduce((s, r) => s + Number(r.valor || 0), 0))}
             </p>
           )}
@@ -98,7 +98,7 @@ export default function DespesaExtras({ despesa, rateio = [], anexos = [], membr
       <div className="flex flex-wrap items-center gap-1.5 mt-2">
         {anexos.map(a => (
           <span key={a.id} className="inline-flex items-center gap-1 rounded-lg border px-1.5 py-1 text-[11px]"
-            style={{ borderColor: `${cor}40` }}>
+            style={{ borderColor: `color-mix(in srgb, ${cor} 25%, transparent)` }}>
             <a href={a.url || '#'} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold" style={{ color: cor }}>
               {a.mime?.startsWith('image/') && a.url
                 ? <img src={a.url} alt="Comprovante" className="w-7 h-7 rounded object-cover" />
@@ -114,7 +114,7 @@ export default function DespesaExtras({ despesa, rateio = [], anexos = [], membr
           <>
             <button onClick={() => inputRef.current?.click()} disabled={enviando}
               className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold"
-              style={{ background: `${cor}12`, color: cor }}>
+              style={{ background: `color-mix(in srgb, ${cor} 7%, transparent)`, color: cor }}>
               {enviando ? <Loader2 size={12} className="animate-spin" /> : <Paperclip size={12} />}
               {anexos.length ? 'Mais comprovante' : 'Anexar comprovante'}
             </button>

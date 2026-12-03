@@ -63,7 +63,7 @@ function WeatherWidget({ cidade, estado }) {
       {alert && (
         <div
           className="flex items-center gap-2 px-3 py-2 rounded-xl mb-2 text-[11px] font-semibold"
-          style={{ background: 'rgba(251,191,36,0.18)', border: '1px solid rgba(251,191,36,0.35)', color: '#fde68a' }}
+          style={{ background: 'rgba(251,191,36,0.18)', border: '1px solid rgba(251,191,36,0.35)', color: 'var(--color-amber-200)' }}
         >
           <AlertTriangle size={12} />
           <span>{alert.msg}</span>
@@ -110,11 +110,11 @@ function TabFinancas({ lote, cultura, cor, canDelete }) {
   return (
     <div>
       <div className="px-4 pt-4">
-        <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'hsl(140 14% 93%)' }}>
+        <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'var(--color-neutral-200)' }}>
           {[['despesas', '💸 Despesas'], ['receitas', '💰 Receitas']].map(([v, lbl]) => (
             <button key={v} onClick={() => setSub(v)}
               className="flex-1 py-2 rounded-lg text-[12.5px] font-bold transition-all"
-              style={sub === v ? { background: '#fff', color: cor, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'hsl(150 8% 40%)' }}>
+              style={sub === v ? { background: '#fff', color: cor, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'var(--color-neutral-500)' }}>
               {lbl}
             </button>
           ))}
@@ -304,14 +304,14 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
           className="absolute pointer-events-none"
           style={{
             top: '-30%', right: '-15%', width: '55%', height: '65%',
-            background: `radial-gradient(circle, ${cor}35 0%, transparent 70%)`,
+            background: `radial-gradient(circle, color-mix(in srgb, ${cor} 21%, transparent) 0%, transparent 70%)`,
           }}
         />
         <div
           className="absolute pointer-events-none"
           style={{
             bottom: '-20%', left: '-10%', width: '40%', height: '50%',
-            background: `radial-gradient(circle, ${cor}18 0%, transparent 70%)`,
+            background: `radial-gradient(circle, color-mix(in srgb, ${cor} 9%, transparent) 0%, transparent 70%)`,
           }}
         />
         {/* Watermark text */}
@@ -365,7 +365,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
                   </button>
                 )}
                 <span className="flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-xl"
-                  style={{ background: 'rgba(22,163,74,0.25)', color: '#86efac', border: '1px solid rgba(22,163,74,0.35)' }}>
+                  style={{ background: 'rgba(22,163,74,0.25)', color: 'var(--color-accent-300)', border: '1px solid rgba(22,163,74,0.35)' }}>
                   <CheckCircle2 size={12} /> Concluído
                 </span>
               </div>
@@ -447,7 +447,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
             <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.15)' }}>
               <motion.div
                 className="h-full rounded-full"
-                style={{ background: `linear-gradient(90deg, ${cor}80, ${cor})` }}
+                style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${cor} 50%, transparent), ${cor})` }}
                 initial={{ width: 0 }}
                 animate={{ width: `${cycleProgress * 100}%` }}
                 transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
@@ -465,13 +465,13 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
         className="sticky top-0 z-20 px-4 py-2.5"
         style={{
           background: 'rgb(244, 246, 248)',
-          borderBottom: '1px solid hsl(140 13% 88%)',
+          borderBottom: '1px solid var(--color-neutral-200)',
           transform: 'translateZ(0)',
         }}
       >
         <div
           className="flex gap-0.5 p-0.5 rounded-xl"
-          style={{ background: 'hsl(140 14% 93%)' }}
+          style={{ background: 'var(--color-neutral-200)' }}
         >
           {TABS.map(({ value, label, Icon }) => {
             const isActive = tab === value;
@@ -480,7 +480,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
                 key={value}
                 onClick={() => setTab(value)}
                 className="relative flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-[10px] text-[12px] font-semibold outline-none transition-colors duration-150"
-                style={{ color: isActive ? '#fff' : 'hsl(150 8% 40%)' }}
+                style={{ color: isActive ? '#fff' : 'var(--color-neutral-500)' }}
               >
                 {isActive && (
                   <motion.div
@@ -549,7 +549,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
               {onAbrirGuia && (
                 <button onClick={() => onAbrirGuia(cultura.id)}
                   className="card p-4 flex items-center gap-3 text-left active:scale-[0.99] transition-transform">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${cor}15` }}>
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `color-mix(in srgb, ${cor} 8%, transparent)` }}>
                     <BookOpen size={18} style={{ color: cor }} />
                   </div>
                   <div className="flex-1 min-w-0">

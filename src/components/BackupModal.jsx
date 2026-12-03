@@ -56,17 +56,17 @@ function ExportarTab({ propriedade }) {
       <p className="text-[13px] text-muted-foreground leading-relaxed">
         Faça o download de todos os dados desta propriedade (lotes, estoque, cronograma,
         eventos, diário e vendas) em um arquivo{' '}
-        <span className="font-mono text-[12px] px-1 py-0.5 rounded" style={{ background: 'hsl(140 14% 93%)' }}>.oryagro</span>{' '}
+        <span className="font-mono text-[12px] px-1 py-0.5 rounded" style={{ background: 'var(--color-neutral-200)' }}>.oryagro</span>{' '}
         que pode ser restaurado posteriormente.
       </p>
 
       {/* Included items */}
-      <div className="rounded-2xl p-4" style={{ background: 'hsl(160 50% 97%)', border: '1px solid hsl(160 40% 88%)' }}>
-        <p className="text-[12px] font-bold mb-2.5" style={{ color: 'hsl(160 84% 24%)' }}>O backup inclui:</p>
+      <div className="rounded-2xl p-4" style={{ background: 'var(--color-accent-50)', border: '1px solid var(--color-accent-100)' }}>
+        <p className="text-[12px] font-bold mb-2.5" style={{ color: 'var(--color-accent-700)' }}>O backup inclui:</p>
         <ul className="space-y-1.5">
           {INCLUDED_ITEMS.map(item => (
-            <li key={item} className="flex items-center gap-2 text-[12px]" style={{ color: 'hsl(160 84% 20%)' }}>
-              <CheckCircle2 size={13} style={{ color: 'hsl(160 84% 32%)', flexShrink: 0 }} />
+            <li key={item} className="flex items-center gap-2 text-[12px]" style={{ color: 'var(--color-accent-800)' }}>
+              <CheckCircle2 size={13} style={{ color: 'var(--color-accent-600)', flexShrink: 0 }} />
               {item}
             </li>
           ))}
@@ -83,8 +83,8 @@ function ExportarTab({ propriedade }) {
             exit={{ opacity: 0, y: -4 }}
             className="rounded-xl px-4 py-3 flex items-start gap-2 text-[12px] font-medium"
             style={result.success
-              ? { background: 'hsl(160 50% 94%)', color: 'hsl(160 84% 22%)', border: '1px solid hsl(160 40% 82%)' }
-              : { background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5' }
+              ? { background: 'var(--color-accent-50)', color: 'var(--color-accent-800)', border: '1px solid var(--color-accent-200)' }
+              : { background: 'var(--color-red-100)', color: 'var(--color-red-700)', border: '1px solid var(--color-red-300)' }
             }
           >
             {result.success
@@ -104,7 +104,7 @@ function ExportarTab({ propriedade }) {
         onClick={handleExport}
         disabled={loading}
         className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl text-[14px] font-bold text-white disabled:opacity-60 transition-all active:scale-[0.98]"
-        style={{ background: loading ? 'hsl(160 60% 36%)' : 'linear-gradient(135deg, hsl(156 64% 31%), hsl(150 72% 32%))' }}
+        style={{ background: loading ? 'var(--color-accent-600)' : 'linear-gradient(135deg, var(--color-accent-700), var(--color-accent-600))' }}
       >
         {loading
           ? <><Loader2 size={16} className="animate-spin" /> Exportando…</>
@@ -178,9 +178,9 @@ function ImportarTab() {
     <div className="flex flex-col gap-4">
       {/* Warning box */}
       <div className="rounded-xl px-4 py-3 flex items-start gap-2"
-        style={{ background: '#fff7ed', border: '1px solid #fed7aa' }}>
-        <AlertTriangle size={14} style={{ color: '#ea580c', flexShrink: 0, marginTop: 1 }} />
-        <p className="text-[12px] leading-relaxed" style={{ color: '#9a3412' }}>
+        style={{ background: 'var(--color-orange-50)', border: '1px solid var(--color-orange-200)' }}>
+        <AlertTriangle size={14} style={{ color: 'var(--color-orange-600)', flexShrink: 0, marginTop: 1 }} />
+        <p className="text-[12px] leading-relaxed" style={{ color: 'var(--color-orange-800)' }}>
           Uma nova propriedade será criada com os dados do arquivo.
           Seus dados atuais <strong>não serão afetados</strong>.
         </p>
@@ -194,15 +194,15 @@ function ImportarTab() {
         onDrop={handleDrop}
         className="rounded-2xl flex flex-col items-center justify-center gap-2 py-8 cursor-pointer transition-all"
         style={{
-          border: `2px dashed ${dragging ? 'hsl(160 84% 35%)' : 'hsl(140 13% 80%)'}`,
-          background: dragging ? 'hsl(160 50% 97%)' : 'hsl(140 14% 98%)',
+          border: `2px dashed ${dragging ? 'var(--color-accent-600)' : 'var(--color-neutral-300)'}`,
+          background: dragging ? 'var(--color-accent-50)' : 'var(--color-neutral-50)',
         }}
       >
-        <Upload size={22} style={{ color: dragging ? 'hsl(160 84% 35%)' : 'hsl(150 8% 55%)' }} />
-        <p className="text-[13px] font-semibold" style={{ color: 'hsl(150 8% 40%)' }}>
+        <Upload size={22} style={{ color: dragging ? 'var(--color-accent-600)' : 'var(--color-neutral-400)' }} />
+        <p className="text-[13px] font-semibold" style={{ color: 'var(--color-neutral-500)' }}>
           Clique ou arraste um arquivo aqui
         </p>
-        <p className="text-[11px]" style={{ color: 'hsl(150 8% 60%)' }}>
+        <p className="text-[11px]" style={{ color: 'var(--color-neutral-400)' }}>
           Aceita arquivos <span className="font-mono">.oryagro</span> ou <span className="font-mono">.json</span>
         </p>
       </div>
@@ -223,7 +223,7 @@ function ImportarTab() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             className="rounded-2xl p-4 flex flex-col gap-3"
-            style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+            style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
           >
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
@@ -242,7 +242,7 @@ function ImportarTab() {
             </div>
 
             {parseError && (
-              <p className="text-[12px] font-medium" style={{ color: '#dc2626' }}>
+              <p className="text-[12px] font-medium" style={{ color: 'var(--color-red-600)' }}>
                 {parseError}
               </p>
             )}
@@ -277,8 +277,8 @@ function ImportarTab() {
             exit={{ opacity: 0 }}
             className="rounded-xl px-4 py-3 flex items-start gap-2 text-[12px] font-medium"
             style={importResult.success
-              ? { background: 'hsl(160 50% 94%)', color: 'hsl(160 84% 22%)', border: '1px solid hsl(160 40% 82%)' }
-              : { background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5' }
+              ? { background: 'var(--color-accent-50)', color: 'var(--color-accent-800)', border: '1px solid var(--color-accent-200)' }
+              : { background: 'var(--color-red-100)', color: 'var(--color-red-700)', border: '1px solid var(--color-red-300)' }
             }
           >
             {importResult.success
@@ -298,7 +298,7 @@ function ImportarTab() {
         onClick={handleImport}
         disabled={!parsed || importing}
         className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl text-[14px] font-bold text-white disabled:opacity-50 transition-all active:scale-[0.98]"
-        style={{ background: 'linear-gradient(135deg, hsl(215 84% 40%), hsl(220 72% 48%))' }}
+        style={{ background: 'linear-gradient(135deg, var(--color-blue-700), var(--color-blue-700))' }}
       >
         {importing
           ? <><Loader2 size={16} className="animate-spin" /> Importando…</>
@@ -342,7 +342,7 @@ export default function BackupModal({ propriedade, onClose }) {
         >
           {/* Header */}
           <div className="flex items-start justify-between px-5 pt-5 pb-4 flex-shrink-0"
-            style={{ borderBottom: '1px solid hsl(140 13% 92%)' }}>
+            style={{ borderBottom: '1px solid var(--color-neutral-200)' }}>
             <div>
               <h2 className="font-display text-[17px] font-extrabold text-foreground leading-tight">
                 Backup da Propriedade
@@ -353,7 +353,7 @@ export default function BackupModal({ propriedade, onClose }) {
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-xl transition-colors hover:bg-gray-100 text-muted-foreground ml-3 flex-shrink-0"
+              className="w-8 h-8 flex items-center justify-center rounded-xl transition-colors hover:bg-neutral-100 text-muted-foreground ml-3 flex-shrink-0"
             >
               <X size={17} />
             </button>
@@ -367,8 +367,8 @@ export default function BackupModal({ propriedade, onClose }) {
                 onClick={() => setActiveTab(tab)}
                 className="px-4 py-2 rounded-xl text-[13px] font-bold capitalize transition-all"
                 style={activeTab === tab
-                  ? { background: 'hsl(156 64% 31%)', color: '#fff' }
-                  : { background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 45%)' }
+                  ? { background: 'var(--color-accent-700)', color: '#fff' }
+                  : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }
                 }
               >
                 {tab === 'exportar' ? 'Exportar' : 'Importar'}

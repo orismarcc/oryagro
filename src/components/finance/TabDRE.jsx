@@ -167,8 +167,8 @@ import LoteCard from './LoteCard';
       <div className="flex flex-col gap-2">
         {/* Modo de período: ano civil × safra agrícola */}
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold text-gray-500 w-16 flex-shrink-0">Período:</span>
-          <div className="flex-1 grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1">
+          <span className="text-[11px] font-bold text-neutral-500 w-16 flex-shrink-0">Período:</span>
+          <div className="flex-1 grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
             {[
               { id: 'ano', label: 'Ano civil' },
               { id: 'safra', label: 'Safra' },
@@ -178,8 +178,8 @@ import LoteCard from './LoteCard';
                 onClick={() => handlePeriodMode(m.id)}
                 className={`rounded-lg px-3 py-1.5 text-[12px] font-bold transition-colors ${
                   periodMode === m.id
-                    ? 'bg-white text-emerald-700 shadow-sm'
-                    : 'text-gray-500'
+                    ? 'bg-white text-accent-700 shadow-sm'
+                    : 'text-neutral-500'
                 }`}
               >
                 {m.label}
@@ -188,13 +188,13 @@ import LoteCard from './LoteCard';
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold text-gray-500 w-16 flex-shrink-0">
+          <span className="text-[11px] font-bold text-neutral-500 w-16 flex-shrink-0">
             {periodMode === 'safra' ? 'Safra:' : 'Ano:'}
           </span>
           <select
             value={anoFiltro}
             onChange={(e) => setAnoFiltro(e.target.value)}
-            className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[12px] font-semibold text-gray-700 outline-none"
+            className="flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-[12px] font-semibold text-neutral-700 outline-none"
           >
             <option value="">{periodMode === 'safra' ? 'Todas as safras' : 'Todos os anos'}</option>
             {anosDisponiveis.map((ano) => (
@@ -204,11 +204,11 @@ import LoteCard from './LoteCard';
         </div>
         {propriedadesDisponiveis.length > 1 && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold text-gray-500 w-16 flex-shrink-0">Prop.:</span>
+            <span className="text-[11px] font-bold text-neutral-500 w-16 flex-shrink-0">Prop.:</span>
             <select
               value={propFiltro}
               onChange={(e) => setPropFiltro(e.target.value)}
-              className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[12px] font-semibold text-gray-700 outline-none"
+              className="flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-[12px] font-semibold text-neutral-700 outline-none"
             >
               <option value="">Todas as propriedades</option>
               {propriedadesDisponiveis.map((p) => (
@@ -219,11 +219,11 @@ import LoteCard from './LoteCard';
         )}
         {culturasDisponiveis.length > 1 && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold text-gray-500 w-16 flex-shrink-0">Cultura:</span>
+            <span className="text-[11px] font-bold text-neutral-500 w-16 flex-shrink-0">Cultura:</span>
             <select
               value={culturaFiltro}
               onChange={(e) => setCulturaFiltro(e.target.value)}
-              className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[12px] font-semibold text-gray-700 outline-none"
+              className="flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-[12px] font-semibold text-neutral-700 outline-none"
             >
               <option value="">Todas as culturas</option>
               {culturasDisponiveis.map((c) => (
@@ -236,7 +236,7 @@ import LoteCard from './LoteCard';
         {/* Exportar para o contador (IR/ITR) — respeita o período e a propriedade filtrados */}
         <button
           onClick={handleExportCsv}
-          className="mt-1 flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] font-bold text-emerald-700 active:scale-[0.99] transition-transform"
+          className="mt-1 flex items-center justify-center gap-2 rounded-xl border border-accent-200 bg-accent-50 px-3 py-2 text-[12px] font-bold text-accent-700 active:scale-[0.99] transition-transform"
         >
           <Download size={14} />
           Exportar CSV (vendas e despesas)
@@ -293,9 +293,9 @@ import LoteCard from './LoteCard';
         </SectionLabel>
         <Card>
           <div className="grid grid-cols-2 gap-3 p-4">
-            <div className="bg-green-50 rounded-xl px-3 py-2">
-              <p className="text-[10px] text-green-700/60 font-medium">Receita total</p>
-              <p className="text-[15px] font-bold text-green-700">{fmtBRL(totais.receita)}</p>
+            <div className="bg-accent-50 rounded-xl px-3 py-2">
+              <p className="text-[10px] text-accent-700/60 font-medium">Receita total</p>
+              <p className="text-[15px] font-bold text-accent-700">{fmtBRL(totais.receita)}</p>
             </div>
             <div className="bg-red-50 rounded-xl px-3 py-2">
               <p className="text-[10px] text-red-600/60 font-medium">Custo insumos</p>
@@ -311,32 +311,32 @@ import LoteCard from './LoteCard';
                 <p className="text-[15px] font-bold text-amber-700">{fmtBRL(totais.custo_mao_obra)}</p>
               </div>
             )}
-            <div className={`rounded-xl px-3 py-2 ${lucroLiquido >= 0 ? 'bg-emerald-50' : 'bg-red-50'}`}>
-              <p className={`text-[10px] font-medium ${lucroLiquido >= 0 ? 'text-emerald-700/60' : 'text-red-600/60'}`}>
+            <div className={`rounded-xl px-3 py-2 ${lucroLiquido >= 0 ? 'bg-accent-50' : 'bg-red-50'}`}>
+              <p className={`text-[10px] font-medium ${lucroLiquido >= 0 ? 'text-accent-700/60' : 'text-red-600/60'}`}>
                 Lucro líquido
               </p>
-              <p className={`text-[15px] font-bold ${lucroLiquido >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+              <p className={`text-[15px] font-bold ${lucroLiquido >= 0 ? 'text-accent-700' : 'text-red-700'}`}>
                 {fmtBRL(lucroLiquido)}
               </p>
             </div>
           </div>
           {totalDespesasIndiretas > 0 && (
-            <div className="flex justify-between items-center py-2 px-4 border-t" style={{ borderColor: 'hsl(140 13% 90%)' }}>
-              <span className="text-[12px] text-muted-foreground font-medium text-gray-500">Custos indiretos (propriedade)</span>
+            <div className="flex justify-between items-center py-2 px-4 border-t" style={{ borderColor: 'var(--color-neutral-200)' }}>
+              <span className="text-[12px] text-muted-foreground font-medium text-neutral-500">Custos indiretos (propriedade)</span>
               <span className="text-[13px] font-bold text-orange-600">{fmtBRL(totalDespesasIndiretas)}</span>
             </div>
           )}
           {totais.margem !== null && (
             <div className="px-4 pb-4">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-bold text-gray-500">Margem líquida</span>
-                <span className={`text-[12px] font-bold ${lucroLiquido >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                <span className="text-[10px] font-bold text-neutral-500">Margem líquida</span>
+                <span className={`text-[12px] font-bold ${lucroLiquido >= 0 ? 'text-accent-700' : 'text-red-600'}`}>
                   {fmtPct(totais.receita > 0 ? (lucroLiquido / totais.receita) * 100 : null)}
                 </span>
               </div>
-              <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+              <div className="h-2 w-full bg-neutral-100 rounded-full overflow-hidden">
                 <motion.div
-                  className={`h-full rounded-full ${lucroLiquido >= 0 ? 'bg-emerald-400' : 'bg-red-400'}`}
+                  className={`h-full rounded-full ${lucroLiquido >= 0 ? 'bg-accent-400' : 'bg-red-400'}`}
                   initial={{ width: 0 }}
                   animate={{ width: `${Math.min(100, Math.abs(totais.receita > 0 ? (lucroLiquido / totais.receita) * 100 : 0))}%` }}
                   transition={{ duration: 0.7, ease: 'easeOut' }}

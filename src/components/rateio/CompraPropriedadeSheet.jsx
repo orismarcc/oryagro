@@ -19,9 +19,9 @@ import { CULTURAS } from '../../data/culturas';
 import { useToast } from '../../context/ToastContext';
 import RateioEditor from './RateioEditor';
 
-const BRAND = 'hsl(156 64% 31%)';
+const BRAND = 'var(--color-accent-700)';
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const inputStyle = { background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': BRAND };
+const inputStyle = { background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': BRAND };
 const inputCls = 'w-full rounded-xl border px-3 py-2.5 text-[13px] font-semibold focus:outline-none focus:ring-2';
 const Lbl = ({ children }) => <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">{children}</label>;
 
@@ -168,7 +168,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
             <p className="text-[11.5px] text-muted-foreground">{propriedade.nome} · lance uma vez e diga para onde foi</p>
           </div>
           <button onClick={onClose} aria-label="Fechar" className="w-9 h-9 flex items-center justify-center rounded-full"
-            style={{ background: 'hsl(140 14% 93%)' }}><X size={16} /></button>
+            style={{ background: 'var(--color-neutral-200)' }}><X size={16} /></button>
         </div>
 
         <div className="px-5 pt-4">
@@ -209,14 +209,14 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
 
           {/* 2. Para onde foi e quem paga */}
           <p className="section-label mb-2">2. Como dividir</p>
-          <div className="flex gap-1 rounded-xl p-1 mb-3" style={{ background: 'hsl(140 14% 93%)' }}>
+          <div className="flex gap-1 rounded-xl p-1 mb-3" style={{ background: 'var(--color-neutral-200)' }}>
             {[
               { v: 'pessoas', lbl: 'Entre as pessoas', Icon: Users },
               { v: 'lotes', lbl: 'Valor por lote', Icon: Layers },
             ].map(({ v, lbl, Icon }) => (
               <button key={v} onClick={() => setModo(v)}
                 className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-bold"
-                style={modo === v ? { background: 'white', color: BRAND, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'hsl(150 8% 40%)' }}>
+                style={modo === v ? { background: 'white', color: BRAND, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'var(--color-neutral-500)' }}>
                 <Icon size={13} /> {lbl}
               </button>
             ))}
@@ -236,7 +236,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
                   const v = rateioPessoas?.porLote[l.id]?.valor;
                   return (
                     <label key={l.id} className="card px-3 py-2.5 flex items-center gap-2 text-[13.5px] font-bold cursor-pointer"
-                      style={d.ativo ? { boxShadow: `0 0 0 2px ${BRAND}55` } : undefined}>
+                      style={d.ativo ? { boxShadow: `0 0 0 2px color-mix(in srgb, ${BRAND} 33%, transparent)` } : undefined}>
                       <input type="checkbox" checked={!!d.ativo} onChange={() => toggleLote(l.id)} />
                       <span className="flex-1 min-w-0">
                         <span className="block truncate">{nomeLote(l)}</span>
@@ -265,7 +265,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
                             <span className="font-bold block truncate">{p.nome}</span>
                             {nLotes > 1 && <span className="text-[10.5px] text-muted-foreground">sócio em {nLotes} lotes · parte dividida entre eles</span>}
                           </span>
-                          <span className="font-extrabold" style={{ color: dentro ? BRAND : 'hsl(150 8% 60%)' }}>
+                          <span className="font-extrabold" style={{ color: dentro ? BRAND : 'var(--color-neutral-400)' }}>
                             {dentro && parte != null ? fmtBRL(parte) : '—'}
                           </span>
                         </label>
@@ -285,7 +285,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
                 </div>
               )}
               {notaRateio && (
-                <p className="text-[11.5px] font-semibold mb-4" style={{ color: 'hsl(150 8% 35%)' }}>{notaRateio}</p>
+                <p className="text-[11.5px] font-semibold mb-4" style={{ color: 'var(--color-neutral-600)' }}>{notaRateio}</p>
               )}
             </>
           ) : (
@@ -294,7 +294,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
             <p className="section-label">2. Para onde foi</p>
             {ativos.length > 1 && (
               <button onClick={dividirEntreLotes} className="text-[11px] font-bold px-2 py-1 rounded-lg flex items-center gap-1"
-                style={{ color: BRAND, background: 'hsl(156 40% 94%)' }}><Divide size={12} /> Dividir igual</button>
+                style={{ color: BRAND, background: 'var(--color-accent-50)' }}><Divide size={12} /> Dividir igual</button>
             )}
           </div>
           {lotes.length === 0 && <p className="text-[12px] text-muted-foreground mb-3">Nenhum lote ativo nesta propriedade.</p>}
@@ -304,7 +304,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
               const ms = soSocios(membros[l.id]);
               const v = valorDe(d);
               return (
-                <div key={l.id} className="card p-3" style={d.ativo ? { boxShadow: `0 0 0 2px ${BRAND}55` } : undefined}>
+                <div key={l.id} className="card p-3" style={d.ativo ? { boxShadow: `0 0 0 2px color-mix(in srgb, ${BRAND} 33%, transparent)` } : undefined}>
                   <label className="flex items-center gap-2 text-[13.5px] font-bold cursor-pointer">
                     <input type="checkbox" checked={!!d.ativo} onChange={() => toggleLote(l.id)} />
                     <span className="flex-1 truncate">{nomeLote(l)}</span>
@@ -337,7 +337,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
             })}
           </div>
           {ativos.length > 0 && (
-            <p className="text-[12px] font-semibold mb-4" style={{ color: sobra < -0.005 ? 'hsl(0 70% 45%)' : 'hsl(150 8% 35%)' }}>
+            <p className="text-[12px] font-semibold mb-4" style={{ color: sobra < -0.005 ? 'var(--color-red-700)' : 'var(--color-neutral-600)' }}>
               Distribuído: {fmtBRL(somaDestinos)}
               {sobra > 0.005 && ` · fica na propriedade: ${fmtBRL(sobra)}`}
               {sobra < -0.005 && ` · passou do total em ${fmtBRL(-sobra)}`}
@@ -349,7 +349,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
           {/* 3. Comprovante */}
           <p className="section-label mb-2">3. Comprovante (opcional)</p>
           <label className="flex items-center gap-2 w-full rounded-xl border border-dashed px-3 py-2.5 text-[13px] font-semibold cursor-pointer mb-3"
-            style={{ borderColor: `${BRAND}60`, color: BRAND }}>
+            style={{ borderColor: `color-mix(in srgb, ${BRAND} 38%, transparent)`, color: BRAND }}>
             <Paperclip size={15} />
             {arquivos.length ? `${arquivos.length} arquivo(s) escolhido(s)` : 'Foto ou PDF do pagamento'}
             <input type="file" accept="image/*,application/pdf" multiple hidden

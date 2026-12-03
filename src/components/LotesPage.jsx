@@ -46,7 +46,7 @@ function LabelInput({ label, value, onChange, step = '1', min, suffix }) {
         min={min}
         onChange={e => onChange(e.target.value)}
         className="px-3 py-2 rounded-xl text-[13px] font-semibold text-foreground outline-none"
-        style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+        style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
       />
     </div>
   );
@@ -54,7 +54,7 @@ function LabelInput({ label, value, onChange, step = '1', min, suffix }) {
 
 function Metric({ label, value, cor }) {
   return (
-    <div className="rounded-xl p-2 text-center" style={{ background: `${cor}0d` }}>
+    <div className="rounded-xl p-2 text-center" style={{ background: `color-mix(in srgb, ${cor} 5%, transparent)` }}>
       <p className="text-[9px] text-muted-foreground uppercase tracking-wider mb-0.5 leading-none">{label}</p>
       <p className="text-[13px] font-bold text-foreground leading-tight">{value}</p>
     </div>
@@ -199,7 +199,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
       <div className="card p-4 space-y-3">
         <div className="flex items-center justify-between">
           <p className="section-label" style={{ color: cor }}>Dimensões</p>
-          <span className="text-[12px] font-bold px-2.5 py-1 rounded-full" style={{ background: `${cor}18`, color: cor }}>
+          <span className="text-[12px] font-bold px-2.5 py-1 rounded-full" style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}>
             {dim.totalPlantas.toLocaleString('pt-BR')} plantas
           </span>
         </div>
@@ -210,7 +210,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
               {cultura.fileiraDupla && (
                 <div className="col-span-2">
                   <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Sistema de plantio</p>
-                  <div className="flex gap-1 rounded-xl p-1" style={{ background: 'hsl(140 14% 93%)' }}>
+                  <div className="flex gap-1 rounded-xl p-1" style={{ background: 'var(--color-neutral-200)' }}>
                     {[
                       { v: true, lbl: 'Fileira dupla' },
                       { v: false, lbl: 'Fileira simples' },
@@ -218,7 +218,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
                       <button key={lbl} type="button"
                         onClick={() => onCalcChange(c => ({ ...c, dupla: v ? String(cultura.fileiraDupla.entreLinhas) : '0' }))}
                         className="flex-1 py-1.5 rounded-lg text-[12px] font-bold"
-                        style={dim.fileiraDupla === v ? { background: 'white', color: cor, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'hsl(150 8% 40%)' }}>
+                        style={dim.fileiraDupla === v ? { background: 'white', color: cor, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'var(--color-neutral-500)' }}>
                         {lbl}
                       </button>
                     ))}
@@ -258,8 +258,8 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
             <button type="button" onClick={() => setShowMapa(true)}
               className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-bold"
               style={geoDemarcado
-                ? { background: `${cor}18`, color: cor, border: `1px solid ${cor}40` }
-                : { background: 'hsl(156 30% 93%)', color: 'hsl(156 45% 28%)', border: '1px dashed hsl(156 40% 60%)' }}>
+                ? { background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor, border: `1px solid color-mix(in srgb, ${cor} 25%, transparent)` }
+                : { background: 'var(--color-accent-100)', color: 'var(--color-accent-800)', border: '1px dashed var(--color-accent-400)' }}>
               <MapPin size={13} />
               {geoDemarcado
                 ? `Área demarcada: ${Number(geoDemarcado.area_gps_ha).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ha — editar`
@@ -291,7 +291,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
         )}
 
         {cultura.espaldeira && (
-          <div className="rounded-xl p-3" style={{ background: `${cor}08`, border: `1px solid ${cor}22` }}>
+          <div className="rounded-xl p-3" style={{ background: `color-mix(in srgb, ${cor} 3%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
             <div className="flex items-center gap-2 mb-2">
               <span className="text-base">🪵</span>
               <p className="text-[11px] font-bold" style={{ color: cor }}>Espaldeira — estacas/mourões</p>
@@ -312,7 +312,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
 
         {isCampo && precisaSaquinho && (
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-[11px]"
-            style={{ background: `${cor}08`, border: `1px solid ${cor}20` }}>
+            style={{ background: `color-mix(in srgb, ${cor} 3%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
             <span className="text-base">🪣</span>
             <div>
               <span className="font-bold text-foreground">{qtdSaquinhos?.toLocaleString('pt-BR')} saquinhos</span>
@@ -330,7 +330,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={() => setShowForm(true)}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl text-[13px] font-semibold transition-all active:scale-[0.98]"
-            style={{ background: `${cor}12`, color: cor, border: `1.5px dashed ${cor}55` }}
+            style={{ background: `color-mix(in srgb, ${cor} 7%, transparent)`, color: cor, border: `1.5px dashed color-mix(in srgb, ${cor} 33%, transparent)` }}
           >
             <Plus size={15} />
             Registrar novo lote
@@ -361,7 +361,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
                 value={nome}
                 onChange={e => setNome(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl text-[13px] outline-none"
-                style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+                style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
               />
 
               {/* Método de propagação */}
@@ -375,15 +375,15 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
               ) : cultura.suportaMudas ? (
                 <div className="flex items-center justify-between py-1">
                   <span className="text-[12px] font-semibold text-foreground">Tipo de plantio</span>
-                  <div className="flex rounded-xl overflow-hidden" style={{ background: 'hsl(140 14% 93%)' }}>
+                  <div className="flex rounded-xl overflow-hidden" style={{ background: 'var(--color-neutral-200)' }}>
                     <button type="button" onClick={() => setUsaMudas(false)}
                       className="px-3 py-1.5 text-[11px] font-semibold rounded-xl transition-all"
-                      style={!usaMudas ? { background: cor, color: '#fff' } : { color: 'hsl(150 8% 45%)' }}>
+                      style={!usaMudas ? { background: cor, color: '#fff' } : { color: 'var(--color-neutral-500)' }}>
                       Direto
                     </button>
                     <button type="button" onClick={() => setUsaMudas(true)}
                       className="px-3 py-1.5 text-[11px] font-semibold rounded-xl transition-all"
-                      style={usaMudas ? { background: cor, color: '#fff' } : { color: 'hsl(150 8% 45%)' }}>
+                      style={usaMudas ? { background: cor, color: '#fff' } : { color: 'var(--color-neutral-500)' }}>
                       Mudas
                     </button>
                   </div>
@@ -393,7 +393,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
               {/* Aviso: sem plantio no campo ainda */}
               {temViveiroAtual && (
                 <div className="flex items-start gap-1.5 px-3 py-2 rounded-xl text-[11px]"
-                  style={{ background: 'hsl(38 90% 97%)', border: '1px solid hsl(38 90% 85%)' }}>
+                  style={{ background: 'var(--color-amber-50)', border: '1px solid var(--color-amber-200)' }}>
                   <span className="text-base leading-none">⏳</span>
                   <span className="text-muted-foreground">
                     Com este método, <strong>o campo ainda não terá plantas</strong>. O cronograma começa pelo viveiro ({diasViveiro} dias). O plantio no campo será registrado após o transplante.
@@ -411,7 +411,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
                   value={dataPlantio}
                   onChange={e => setDataPlantio(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl text-[13px] outline-none"
-                  style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+                  style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
                 />
                 {diasViveiro > 0 && dataPlantio && (
                   <p className="text-[11px] text-muted-foreground">
@@ -424,7 +424,7 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
               <AnaliseSoloForm cultura={cultura} cor={cor} onChange={setSoloData} />
 
               {/* Resumo */}
-              <div className="rounded-xl p-3 text-[11px]" style={{ background: `${cor}0a`, border: `1px solid ${cor}22` }}>
+              <div className="rounded-xl p-3 text-[11px]" style={{ background: `color-mix(in srgb, ${cor} 4%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
                 <p className="font-semibold mb-1" style={{ color: cor }}>Resumo</p>
                 <p className="text-muted-foreground">
                   {isCampo

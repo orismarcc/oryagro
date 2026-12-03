@@ -75,7 +75,7 @@ export default function CreditoRuralSheet({ aberto, onFechar, propriedades = [] 
                 <div className="flex justify-center py-8"><Loader2 size={22} className="animate-spin text-muted-foreground" /></div>
               ) : (
                 <>
-                  <p className="text-[11px] text-muted-foreground bg-green-50 rounded-xl px-3 py-2 border border-green-200">
+                  <p className="text-[11px] text-muted-foreground bg-accent-50 rounded-xl px-3 py-2 border border-accent-200">
                     📋 O PDF incluirá: identificação do produtor, propriedades cadastradas, histórico de {dados.ciclos.length} ciclo(s) concluído(s), análise de capacidade de pagamento e declaração assinável.
                   </p>
                   {CAMPOS.map(({ key, label, placeholder, required }) => (
@@ -108,7 +108,7 @@ export default function CreditoRuralSheet({ aberto, onFechar, propriedades = [] 
               </button>
               <button onClick={gerar} disabled={!dados || gerando || !form.nome || !form.cpf}
                 className="flex-1 py-2.5 rounded-xl text-[13px] font-bold text-white flex items-center justify-center gap-2 disabled:opacity-50"
-                style={{ background: 'hsl(156 64% 31%)' }}>
+                style={{ background: 'var(--color-accent-700)' }}>
                 <FileDown size={14} />
                 {gerando ? 'Gerando PDF…' : 'Gerar PDF'}
               </button>

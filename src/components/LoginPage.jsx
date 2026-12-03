@@ -88,7 +88,7 @@ export default function LoginPage() {
       <div className="gradient-hero relative overflow-hidden flex-shrink-0">
         {/* Filete dourado no topo — assinatura da identidade */}
         <div className="absolute top-0 left-0 right-0 h-[3px]"
-          style={{ background: 'linear-gradient(90deg, transparent, var(--accent) 35%, var(--accent-soft) 65%, transparent)' }} />
+          style={{ background: 'linear-gradient(90deg, transparent, var(--color-amber-500) 35%, var(--color-amber-400) 65%, transparent)' }} />
         <div className="absolute right-6 -bottom-6 pointer-events-none select-none opacity-[0.06]">
           <Sprout size={150} color="white" />
         </div>
@@ -109,7 +109,7 @@ export default function LoginPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] leading-none mb-1"
-                  style={{ color: 'var(--accent-soft)' }}>Gestão Agrícola</p>
+                  style={{ color: 'var(--color-amber-400)' }}>Gestão Agrícola</p>
                 <h1 className="font-display text-white text-[26px] font-black leading-none tracking-tight">OryAgro</h1>
               </div>
             </div>
@@ -122,7 +122,7 @@ export default function LoginPage() {
 
       {/* ── Mode toggle ── */}
       <div className="px-6 pt-6 max-w-sm mx-auto w-full">
-        <div className="flex rounded-2xl p-1 gap-1" style={{ background: 'hsl(140 14% 95%)' }}>
+        <div className="flex rounded-2xl p-1 gap-1" style={{ background: 'var(--color-neutral-100)' }}>
           {[
             { key: 'login',  label: 'Entrar',       Icon: LogIn },
             { key: 'signup', label: 'Criar conta',  Icon: UserPlus },
@@ -132,8 +132,8 @@ export default function LoginPage() {
               onClick={() => reset(key)}
               className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-bold transition-all"
               style={mode === key
-                ? { background: 'white', color: 'hsl(156 64% 31%)', boxShadow: '0 1px 4px rgb(0 0 0 / 0.10)' }
-                : { color: 'hsl(150 8% 50%)' }}
+                ? { background: 'white', color: 'var(--color-accent-700)', boxShadow: '0 1px 4px rgb(0 0 0 / 0.10)' }
+                : { color: 'var(--color-neutral-500)' }}
             >
               <Icon size={13} />
               {label}
@@ -175,7 +175,7 @@ export default function LoginPage() {
                       required
                       minLength={2}
                       className="w-full pl-9 pr-3 py-3 rounded-xl text-[14px] outline-none"
-                      style={{ background: 'hsl(140 14% 96%)', border: '1.5px solid hsl(140 13% 88%)', color: 'hsl(215 20% 16%)' }}
+                      style={{ background: 'var(--color-neutral-100)', border: '1.5px solid var(--color-neutral-200)', color: 'var(--color-neutral-800)' }}
                     />
                   </div>
                 </Field>
@@ -192,7 +192,7 @@ export default function LoginPage() {
                     placeholder="seu@email.com"
                     required
                     className="w-full pl-9 pr-3 py-3 rounded-xl text-[14px] outline-none"
-                    style={{ background: 'hsl(140 14% 96%)', border: '1.5px solid hsl(140 13% 88%)', color: 'hsl(215 20% 16%)' }}
+                    style={{ background: 'var(--color-neutral-100)', border: '1.5px solid var(--color-neutral-200)', color: 'var(--color-neutral-800)' }}
                   />
                 </div>
               </Field>
@@ -208,7 +208,7 @@ export default function LoginPage() {
                     placeholder="••••••••"
                     required
                     className="w-full pl-9 pr-9 py-3 rounded-xl text-[14px] outline-none"
-                    style={{ background: 'hsl(140 14% 96%)', border: '1.5px solid hsl(140 13% 88%)', color: 'hsl(215 20% 16%)' }}
+                    style={{ background: 'var(--color-neutral-100)', border: '1.5px solid var(--color-neutral-200)', color: 'var(--color-neutral-800)' }}
                   />
                   <button
                     type="button"
@@ -233,7 +233,7 @@ export default function LoginPage() {
                       placeholder="••••••••"
                       required
                       className="w-full pl-9 pr-3 py-3 rounded-xl text-[14px] outline-none"
-                      style={{ background: 'hsl(140 14% 96%)', border: '1.5px solid hsl(140 13% 88%)', color: 'hsl(215 20% 16%)' }}
+                      style={{ background: 'var(--color-neutral-100)', border: '1.5px solid var(--color-neutral-200)', color: 'var(--color-neutral-800)' }}
                     />
                   </div>
                 </Field>
@@ -247,10 +247,10 @@ export default function LoginPage() {
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
                     className="flex items-start gap-2 px-3 py-2.5 rounded-xl"
-                    style={{ background: 'hsl(4 80% 96%)', border: '1px solid #fca5a5' }}
+                    style={{ background: 'var(--color-red-50)', border: '1px solid var(--color-red-300)' }}
                   >
-                    <AlertCircle size={13} className="flex-shrink-0 mt-0.5" style={{ color: '#dc2626' }} />
-                    <p className="text-[12px] font-medium" style={{ color: '#dc2626' }}>{error}</p>
+                    <AlertCircle size={13} className="flex-shrink-0 mt-0.5" style={{ color: 'var(--color-red-600)' }} />
+                    <p className="text-[12px] font-medium" style={{ color: 'var(--color-red-600)' }}>{error}</p>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -263,10 +263,10 @@ export default function LoginPage() {
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
                     className="flex items-start gap-2 px-3 py-2.5 rounded-xl"
-                    style={{ background: 'hsl(152 60% 95%)', border: '1px solid #6ee7b7' }}
+                    style={{ background: 'var(--color-accent-50)', border: '1px solid var(--color-accent-300)' }}
                   >
-                    <CheckCircle2 size={13} className="flex-shrink-0 mt-0.5" style={{ color: '#059669' }} />
-                    <p className="text-[12px] font-medium" style={{ color: '#059669' }}>{success}</p>
+                    <CheckCircle2 size={13} className="flex-shrink-0 mt-0.5" style={{ color: 'var(--color-accent-600)' }} />
+                    <p className="text-[12px] font-medium" style={{ color: 'var(--color-accent-600)' }}>{success}</p>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -275,7 +275,7 @@ export default function LoginPage() {
                 type="submit"
                 disabled={loading || !email || !password || (mode === 'signup' && (!confirm || displayName.trim().length < 2))}
                 className="w-full py-3.5 rounded-2xl text-[14px] font-bold text-white transition-all active:scale-[0.98] disabled:opacity-50"
-                style={{ background: 'hsl(156 64% 31%)' }}
+                style={{ background: 'var(--color-accent-700)' }}
               >
                 {loading
                   ? (mode === 'login' ? 'Entrando…' : 'Criando conta…')

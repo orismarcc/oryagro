@@ -1,85 +1,78 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap');
 
-@import "tailwindcss";
-
-/* Carrega as cores customizadas (verde, ambar, terra, borda, papel…) definidas
-   no tailwind.config.js para compatibilidade com Tailwind v4. Sem esta linha,
-   utilitários como bg-verde-800 / border-borda / bg-papel não são gerados. */
-@config "../tailwind.config.js";
+/* BoardUI: Tailwind v4 + tokens de cor, sombra, raio (theme.css) e a escala
+   tipográfica composta (typography.css). Ver AGENTS.md para as regras. */
+@import "./styles/globals.css";
 
 /*
-  OryAgro — Design System
-  Inspired by: GranjaTop Design System v2
-  Paleta: Esmeralda · Azul Royal · Teal
-  Tipografia: Nunito (títulos) · Inter (corpo)
+  OryAgro — sobre o BoardUI
+  - Cor principal: rampa accent-* re-tingida para o verde (emerald).
+  - Cores sempre por token: var(--color-neutral-500), var(--color-accent-700),
+    text-text-secondary, bg-background-secondary-default… nunca hsl/hex solto.
+  - Fonte única: Inter.
 */
 
-/* ── Tailwind theme tokens ───────────────────────────────── */
+/* ── Cor principal: verde OryAgro ─────────────────────────── */
 @theme {
-  --color-background:        hsl(154 16% 88%);
-  --color-foreground:        hsl(153 26% 12%);
-  --color-card:              hsl(0 0% 100%);
-  --color-card-foreground:   hsl(153 24% 12%);
-  --color-primary:           hsl(156 64% 31%);
-  --color-primary-foreground: hsl(0 0% 100%);
-  --color-secondary:         hsl(221 83% 53%);
-  --color-secondary-foreground: hsl(0 0% 100%);
-  --color-muted:             hsl(152 14% 83%);
-  --color-muted-foreground:  hsl(150 8% 32%);
-  --color-border:            hsl(140 13% 88%);
-  --color-input:             hsl(140 13% 88%);
-  --color-ring:              hsl(156 64% 31%);
-  --color-destructive:       hsl(4 86% 58%);
-  --color-destructive-foreground: hsl(0 0% 100%);
-  --color-accent:            hsl(36 92% 50%);
-  --color-accent-foreground: hsl(28 60% 16%);
-  --radius:                  1.15rem;
+  --color-accent-50:  var(--color-emerald-50);
+  --color-accent-100: var(--color-emerald-100);
+  --color-accent-200: var(--color-emerald-200);
+  --color-accent-300: var(--color-emerald-300);
+  --color-accent-400: var(--color-emerald-400);
+  --color-accent-500: var(--color-emerald-500);
+  --color-accent-600: var(--color-emerald-600);
+  --color-accent-700: var(--color-emerald-700);
+  --color-accent-800: var(--color-emerald-800);
+  --color-accent-900: var(--color-emerald-900);
+  --color-accent-950: var(--color-emerald-950);
+
+  /* Nomes antigos (estilo shadcn) apontando para os tokens do BoardUI, para
+     as classes que ainda os usam (text-muted-foreground, border-border…). */
+  --color-background:            var(--color-background-secondary-default);
+  --color-foreground:            var(--color-text-primary);
+  --color-card:                  var(--color-background-primary-default);
+  --color-card-foreground:       var(--color-text-primary);
+  --color-primary:               var(--color-accent-700);
+  --color-primary-foreground:    var(--color-white);
+  --color-secondary:             var(--color-blue-600);
+  --color-secondary-foreground:  var(--color-white);
+  --color-muted:                 var(--color-background-secondary-default);
+  --color-muted-foreground:      var(--color-text-secondary);
+  --color-border:                var(--color-border-button-default);
+  --color-input:                 var(--color-border-button-default);
+  --color-ring:                  var(--color-border-focus-ring);
+  --color-destructive:           var(--color-red-600);
+  --color-destructive-foreground: var(--color-white);
+  --color-accent:                var(--color-amber-500);
+  --color-accent-foreground:     var(--color-amber-950);
 }
 
-/* ── Design tokens ───────────────────────────────────────── */
 :root {
-  /* Surfaces */
-  --bg:            hsl(154 16% 88%);
-  --bg-card:       hsl(0 0% 100%);
-  --fg:            hsl(153 26% 12%);
+  /* Fonte lida pelo tema do BoardUI */
+  --font-inter: 'Inter';
 
   /* Webapp: env(safe-area-inset-top) retorna 0 no browser — sem padding extra. */
   --safe-top: env(safe-area-inset-top, 0px);
 
   /* Padding interno dos heroes: centraliza o título na mesma faixa vertical dos
-     botões flutuantes (hamburger + sino).
-     Botões: top = var(--safe-top)+8px, height=40px → centro = safe-top+28px.
-     Com --hero-pad-top=1rem e texto de ~20px, centro do texto ≈ safe-top+26px ✓ */
-  --hero-pad-top:         1rem;   /* 16px — alinha título com o centro dos botões */
-  --hero-pad-top-no-btns: 1rem;  /* 16px — páginas sem hamburger */
+     botões flutuantes (hamburger + sino). */
+  --hero-pad-top:         1rem;
+  --hero-pad-top-no-btns: 1rem;
 
-  /* Radius — cantos mais arredondados (identidade v2) */
-  --radius-sm:  0.75rem;
-  --radius:     1.15rem;
-  --radius-lg:  1.4rem;
-  --radius-xl:  1.65rem;
-  --radius-full: 9999px;
+  /* Raios do app (cards = rounded-3xl do BoardUI) */
+  --radius-card:  1.5rem;
+  --radius-inner: 1rem;
 
-  /* Acento (destaque dourado — colheita/sol) */
-  --accent:      hsl(36 92% 50%);
-  --accent-soft: hsl(40 96% 62%);
-  --brand:       hsl(156 64% 31%);
+  /* Acento dourado (colheita) */
+  --gold: var(--color-amber-500);
 
-  /* Shadows */
-  --shadow-xs:   0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-sm:   0 1px 4px 0 rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.04);
-  --shadow-md:   0 4px 12px -2px rgb(0 0 0 / 0.09), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  --shadow-lg:   0 10px 24px -4px rgb(0 0 0 / 0.11), 0 4px 8px -4px rgb(0 0 0 / 0.07);
-  --shadow-xl:   0 20px 40px -8px rgb(0 0 0 / 0.14), 0 8px 16px -8px rgb(0 0 0 / 0.09);
-  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 0 0 1px rgb(0 0 0 / 0.04);
-
-  /* Glassmorphism */
+  /* Vidro sobre o hero */
   --glass-bg:     rgba(255, 255, 255, 0.15);
   --glass-border: rgba(255, 255, 255, 0.25);
   --glass-blur:   16px;
 }
 
-/* ── Base reset ──────────────────────────────────────────── */
+/* ── Base ────────────────────────────────────────────────── */
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -90,22 +83,16 @@
        contêiner de scroll real, permitindo resetar scrollTop via ref JS */
     height: 100%;
     overflow: hidden;
-    /* Previne overscroll/rubber-band em toda a página */
     overscroll-behavior: none;
   }
 
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background: var(--bg);
-    color: var(--fg);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    font-family: var(--font-sans);
+    background-color: var(--color-background-secondary-default);
+    color: var(--color-text-primary);
     line-height: 1.5;
     height: 100%;
     overflow: hidden;
-    /* overlay:true → WebView fica atrás da status bar.
-       Usa var(--safe-top) em vez de env() direto para garantir mínimo de 28px
-       em dispositivos onde env(safe-area-inset-top) retorna 0 incorretamente. */
     padding-top: var(--safe-top);
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
@@ -113,37 +100,31 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Nunito', system-ui, sans-serif;
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
   }
 
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: hsl(140 13% 88%); border-radius: 99px; }
-  ::-webkit-scrollbar-thumb:hover { background: hsl(150 8% 70%); }
+  ::-webkit-scrollbar-thumb { background: var(--color-neutral-200); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-neutral-300); }
 
-  :focus-visible { outline: 2px solid hsl(156 64% 31%); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-border-focus-ring); outline-offset: 2px; }
 
-  ::selection { background: hsl(156 64% 31% / 0.15); }
-
-  input[type=number]::-webkit-inner-spin-button,
-  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  ::selection { background: color-mix(in srgb, var(--color-accent-500) 18%, transparent); }
 }
 
-/* ── Utilities ───────────────────────────────────────────── */
+/* ── Utilitários do app ──────────────────────────────────── */
 @layer utilities {
 
-  /* Font families */
-  .font-display { font-family: 'Nunito', system-ui, sans-serif; }
-  .font-body    { font-family: 'Inter', system-ui, sans-serif; }
+  /* Títulos: antes Nunito, agora Inter (fonte única do BoardUI) */
+  .font-display { font-family: var(--font-sans); letter-spacing: -0.015em; }
+  .font-body    { font-family: var(--font-sans); }
 
-  /* Shadows */
-  .shadow-card    { box-shadow: var(--shadow-card); }
-  .shadow-primary { box-shadow: 0 4px 16px -2px hsl(156 64% 31% / 0.30); }
+  .shadow-primary { box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--color-accent-700) 45%, transparent); }
 
-  /* Glassmorphism */
   .glass {
     background: var(--glass-bg);
     backdrop-filter: blur(var(--glass-blur));
@@ -151,68 +132,61 @@
     border: 1px solid var(--glass-border);
   }
 
-  /* Gradient backgrounds */
+  /* Hero das páginas: verde profundo, sóbrio */
   .gradient-hero {
     background:
-      radial-gradient(120% 95% at 90% -12%, hsl(38 95% 55% / 0.32) 0%, transparent 46%),
-      linear-gradient(
-        150deg,
-        hsl(158 76% 8%) 0%,
-        hsl(159 64% 15%) 50%,
-        hsl(190 68% 15%) 100%
-      );
+      radial-gradient(120% 90% at 100% -10%, color-mix(in srgb, var(--color-accent-500) 22%, transparent) 0%, transparent 55%),
+      linear-gradient(160deg, var(--color-accent-950) 0%, var(--color-accent-900) 60%, var(--color-accent-800) 100%);
   }
 
   .gradient-primary {
-    background: linear-gradient(135deg, hsl(156 64% 31%) 0%, hsl(158 64% 40%) 100%);
+    background: linear-gradient(180deg, var(--color-accent-600) 0%, var(--color-accent-700) 100%);
   }
 
   .gradient-card-primary {
-    background: linear-gradient(135deg, hsl(156 64% 31% / 0.07) 0%, hsl(156 64% 31% / 0.02) 100%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent-700) 7%, transparent) 0%, color-mix(in srgb, var(--color-accent-700) 2%, transparent) 100%);
   }
 
-  /* Gradient text */
   .text-gradient-primary {
-    background: linear-gradient(135deg, hsl(156 64% 31%) 0%, hsl(158 64% 40%) 100%);
+    background: linear-gradient(135deg, var(--color-accent-700) 0%, var(--color-accent-600) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
 
-  /* Cards */
+  /* Cards — padrão BoardUI: branco, borda neutra, rounded-3xl, sombra de contato */
   .card {
-    background: var(--bg-card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-    border: 1px solid hsl(152 14% 84%);
+    background: var(--color-background-primary-default);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border-button-default);
+    box-shadow: var(--shadow-card);
   }
 
   .card-elevated {
-    background: var(--bg-card);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
-    border: 1px solid hsl(140 13% 88%);
+    background: var(--color-background-primary-default);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border-button-default);
+    box-shadow: var(--shadow-sm);
     transition: box-shadow 0.2s ease, transform 0.2s ease;
   }
 
   .card-interactive {
-    background: var(--bg-card);
-    border-radius: var(--radius);
+    background: var(--color-background-primary-default);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border-button-default);
     box-shadow: var(--shadow-card);
-    border: 1px solid hsl(140 13% 88%);
-    transition: box-shadow 0.25s ease, transform 0.25s ease;
+    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
     cursor: pointer;
   }
   .card-interactive:hover {
-    box-shadow: var(--shadow-lg);
-    transform: translateY(-2px);
-  }
-  .card-interactive:active {
-    transform: translateY(0px);
+    border-color: var(--color-border-button-hover);
     box-shadow: var(--shadow-sm);
   }
+  .card-interactive:active {
+    transform: scale(0.99);
+  }
 
-  /* Icon circles */
+  /* Círculos de ícone */
   .icon-circle {
     display: flex;
     align-items: center;
@@ -220,63 +194,47 @@
     border-radius: 9999px;
     flex-shrink: 0;
   }
-  .icon-circle-primary   { background: hsl(156 64% 31% / 0.1); color: hsl(156 64% 31%); }
-  .icon-circle-secondary { background: hsl(221 83% 53% / 0.1); color: hsl(221 83% 53%); }
-  .icon-circle-success   { background: hsl(142 72% 30% / 0.1); color: hsl(142 72% 30%); }
-  .icon-circle-danger    { background: hsl(4 86% 58% / 0.1);   color: hsl(4 86% 58%); }
-  .icon-circle-warning   { background: hsl(38 92% 46% / 0.1);  color: hsl(38 92% 46%); }
-  .icon-circle-accent    { background: hsl(174 72% 36% / 0.1); color: hsl(174 72% 36%); }
+  .icon-circle-primary   { background: var(--color-accent-50);  color: var(--color-accent-700); }
+  .icon-circle-secondary { background: var(--color-blue-50);    color: var(--color-blue-600); }
+  .icon-circle-success   { background: var(--color-accent-50);  color: var(--color-accent-700); }
+  .icon-circle-danger    { background: var(--color-red-50);     color: var(--color-red-600); }
+  .icon-circle-warning   { background: var(--color-amber-50);   color: var(--color-amber-700); }
+  .icon-circle-accent    { background: var(--color-teal-50);    color: var(--color-teal-700); }
 
-  /* Status badges */
-  .badge-success {
+  /* Selos de status (formato Chip do BoardUI) */
+  .badge-success, .badge-warning, .badge-muted, .badge-gold {
     font-size: 0.75rem;
+    line-height: 1rem;
     font-weight: 600;
-    padding: 0.125rem 0.625rem;
+    padding: 0.125rem 0.5rem;
     border-radius: 9999px;
-    background: hsl(142 60% 93%);
-    color: hsl(142 72% 30%);
-    border: 1px solid hsl(142 72% 30% / 0.25);
   }
-  .badge-warning {
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 0.125rem 0.625rem;
-    border-radius: 9999px;
-    background: hsl(43 90% 93%);
-    color: hsl(38 70% 32%);
-    border: 1px solid hsl(38 92% 46% / 0.30);
-  }
-  .badge-muted {
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 0.125rem 0.625rem;
-    border-radius: 9999px;
-    background: hsl(140 14% 95%);
-    color: hsl(150 8% 40%);
-    border: 1px solid hsl(140 13% 88%);
-  }
+  .badge-success { background: var(--color-accent-50);  color: var(--color-accent-700); }
+  .badge-warning { background: var(--color-amber-50);   color: var(--color-amber-800); }
+  .badge-muted   { background: var(--color-background-secondary-default); color: var(--color-text-secondary); }
+  .badge-gold    { background: var(--color-amber-100);  color: var(--color-amber-800); }
 
-  /* Staggered entrance animations */
+  /* Entrada escalonada */
   .animate-enter   { opacity: 0; animation: oa-enter 0.4s ease forwards; }
   .animate-enter-1 { opacity: 0; animation: oa-enter 0.4s ease 0.08s forwards; }
   .animate-enter-2 { opacity: 0; animation: oa-enter 0.4s ease 0.16s forwards; }
   .animate-enter-3 { opacity: 0; animation: oa-enter 0.4s ease 0.24s forwards; }
   .animate-enter-4 { opacity: 0; animation: oa-enter 0.4s ease 0.32s forwards; }
 
-  /* Shimmer skeleton */
+  /* Esqueleto de carregamento */
   .shimmer {
-    background: linear-gradient(90deg, hsl(140 14% 95%) 0%, hsl(140 13% 88%) 50%, hsl(140 14% 95%) 100%);
+    background: linear-gradient(90deg, var(--color-neutral-100) 0%, var(--color-neutral-200) 50%, var(--color-neutral-100) 100%);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
   }
 
-  /* Divider with label */
+  /* Rótulo de seção (caption do BoardUI) */
   .section-label {
-    font-size: 0.6875rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: hsl(157 34% 34%);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--color-text-secondary);
   }
 
   /* ── Padrão de layout de página (alinhamento único em todo o app) ──────────
@@ -288,20 +246,12 @@
     margin-inline: auto;
     padding-inline: 20px;
   }
-  /* Respiro lateral padrão do conteúdo interno do hero */
   .hero-x { padding-inline: 20px; }
 
   /* Acento dourado (colheita) */
-  .text-accent      { color: var(--accent); }
-  .bg-accent        { background: var(--accent); }
-  .bg-accent-soft   { background: hsl(36 92% 50% / 0.14); }
-  .ring-accent      { box-shadow: 0 0 0 1px hsl(36 92% 50% / 0.45); }
-  .badge-gold {
-    font-size: 0.75rem; font-weight: 700;
-    padding: 0.125rem 0.625rem; border-radius: 9999px;
-    background: hsl(36 92% 50% / 0.16); color: hsl(30 80% 30%);
-    border: 1px solid hsl(36 92% 50% / 0.35);
-  }
+  .text-gold      { color: var(--gold); }
+  .bg-gold-soft   { background: color-mix(in srgb, var(--gold) 14%, transparent); }
+  .ring-gold      { box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent); }
 }
 
 /* ── Keyframes ───────────────────────────────────────────── */
@@ -318,7 +268,7 @@
   50%       { transform: scale(1.1); opacity: 0.3; }
 }
 
-/* ── Print ───────────────────────────────────────────────── */
+/* ── Impressão ───────────────────────────────────────────── */
 @media print {
   nav, button, .no-print { display: none !important; }
   body { background: white; }

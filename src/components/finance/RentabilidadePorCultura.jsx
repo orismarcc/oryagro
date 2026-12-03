@@ -65,7 +65,7 @@ import { fmtBRL, periodFromDate } from './helpers';
           cid,
           nome: cultura.nome,
           emoji: cultura.emoji || '🌱',
-          cor: cultura.cor || '#4ade80',
+          cor: cultura.cor || '#00d492',
           tipo: cultura.tipo, // 'canteiro' | 'campo'
           margem: 0,
           areaTotal: 0,
@@ -115,12 +115,12 @@ import { fmtBRL, periodFromDate } from './helpers';
         onClick={() => setAberto((v) => !v)}
         className="w-full flex items-center justify-between px-1 py-1.5 text-left"
       >
-        <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400/80">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400/80">
           Rentabilidade por cultura
         </span>
         {aberto
-          ? <ChevronUp size={12} className="text-gray-300" />
-          : <ChevronDown size={12} className="text-gray-300" />}
+          ? <ChevronUp size={12} className="text-neutral-300" />
+          : <ChevronDown size={12} className="text-neutral-300" />}
       </button>
 
       <AnimatePresence>
@@ -135,7 +135,7 @@ import { fmtBRL, periodFromDate } from './helpers';
             <Card className="mt-1">
               <div className="px-4 pt-3 pb-4">
                 {semDados ? (
-                  <p className="text-[11px] text-gray-400 text-center py-4">
+                  <p className="text-[11px] text-neutral-400 text-center py-4">
                     Sem histórico suficiente ainda
                   </p>
                 ) : (
@@ -151,14 +151,14 @@ import { fmtBRL, periodFromDate } from './helpers';
                           tickFormatter={(v) =>
                             v === 0 ? '0' : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(Math.round(v))
                           }
-                          tick={{ fontSize: 9, fill: '#9ca3af' }}
+                          tick={{ fontSize: 9, fill: '#a1a1a1' }}
                           axisLine={false}
                           tickLine={false}
                         />
                         <YAxis
                           type="category"
                           dataKey="nome"
-                          tick={{ fontSize: 11, fill: '#374151' }}
+                          tick={{ fontSize: 11, fill: '#404040' }}
                           width={72}
                           axisLine={false}
                           tickLine={false}
@@ -173,33 +173,33 @@ import { fmtBRL, periodFromDate } from './helpers';
                             const item = dados.find((d) => d.nome === label);
                             return item ? `${item.emoji} ${label}` : label;
                           }}
-                          contentStyle={{ fontSize: 11, borderRadius: 8, border: '1px solid #e5e7eb' }}
+                          contentStyle={{ fontSize: 11, borderRadius: 8, border: '1px solid #ebebeb' }}
                         />
                         <Bar dataKey="margem" radius={[0, 4, 4, 0]} maxBarSize={22}>
                           {dados.map((entry) => (
-                            <Cell key={entry.cid} fill={entry.margem >= 0 ? entry.cor : '#f87171'} />
+                            <Cell key={entry.cid} fill={entry.margem >= 0 ? entry.cor : '#ff6467'} />
                           ))}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
 
                     {/* R$/m² ou R$/planta abaixo do gráfico */}
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-2 border-t border-gray-50">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-2 border-t border-neutral-50">
                       {dados.map((d) => (
                         <div key={d.cid} className="flex items-center gap-1.5">
                           <span
                             className="w-2 h-2 rounded-full flex-shrink-0"
                             style={{ background: d.cor }}
                           />
-                          <span className="text-[10px] text-gray-500">
+                          <span className="text-[10px] text-neutral-500">
                             {d.emoji} {d.nome}:
                           </span>
                           {d.metrica != null ? (
-                            <span className="text-[10px] font-bold text-gray-700">
+                            <span className="text-[10px] font-bold text-neutral-700">
                               {fmtBRL(d.metrica)}/{d.metricaLabel === 'R$/planta' ? 'planta' : 'm²'}
                             </span>
                           ) : (
-                            <span className="text-[10px] text-gray-400">—</span>
+                            <span className="text-[10px] text-neutral-400">—</span>
                           )}
                         </div>
                       ))}

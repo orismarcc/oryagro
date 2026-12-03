@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import Logo from './Logo';
 
-const BRAND = 'hsl(156 64% 31%)';
+const BRAND = 'var(--color-accent-700)';
 
 export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, userName }) {
   const grupos = [
@@ -58,8 +58,8 @@ export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, 
               {g.itens.map((it, i) => (
                 <button key={it.id} onClick={() => onNavigate(it.id)}
                   className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-black/[0.02]"
-                  style={{ borderBottom: i < g.itens.length - 1 ? '1px solid hsl(140 13% 93%)' : 'none' }}>
-                  <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(156 40% 94%)' }}>
+                  style={{ borderBottom: i < g.itens.length - 1 ? '1px solid var(--color-neutral-200)' : 'none' }}>
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'var(--color-accent-50)' }}>
                     <it.Icon size={17} style={{ color: BRAND }} />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -76,7 +76,7 @@ export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, 
         {onSignOut && (
           <button onClick={() => { if (window.confirm('Sair da conta?')) onSignOut(); }}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl text-[13px] font-bold"
-            style={{ background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>
+            style={{ background: 'var(--color-red-50)', color: 'var(--color-red-600)', border: '1px solid var(--color-red-200)' }}>
             <LogOut size={15} /> Sair
           </button>
         )}

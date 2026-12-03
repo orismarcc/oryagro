@@ -62,7 +62,7 @@ export default function SociosPainel({ onAbrirLote }) {
       ) : (
         blocos.map(({ lote, despesas, rateios, membros }) => {
           const c = CULTURAS[lote.cultura_id];
-          const cor = c?.cor || 'hsl(156 64% 31%)';
+          const cor = c?.cor || 'var(--color-accent-700)';
           return (
             <div key={lote.id}>
               <button onClick={() => onAbrirLote?.(lote)}

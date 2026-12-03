@@ -10,9 +10,9 @@ import { Loader2, X, ShieldCheck } from 'lucide-react';
 import { addMembro, removeMembro, loadMembrosPorLotes } from '../../hooks/useRateio';
 import { CULTURAS } from '../../data/culturas';
 
-const BRAND = 'hsl(156 64% 31%)';
+const BRAND = 'var(--color-accent-700)';
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const inputStyle = { background: 'hsl(140 14% 96%)', border: '1.5px solid hsl(140 13% 88%)', color: 'hsl(215 20% 16%)' };
+const inputStyle = { background: 'var(--color-neutral-100)', border: '1.5px solid var(--color-neutral-200)', color: 'var(--color-neutral-800)' };
 
 const nomeLote = (l) => {
   const c = CULTURAS[l?.cultura_id];
@@ -63,7 +63,7 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
       <div className="flex flex-col gap-1.5">
         {ativos(lotes).map(l => (
           <label key={l.id} className="flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold cursor-pointer"
-            style={{ background: marcados.has(l.id) ? 'hsl(156 40% 93%)' : 'hsl(140 14% 96%)', border: `1.5px solid ${marcados.has(l.id) ? BRAND : 'hsl(140 13% 88%)'}` }}>
+            style={{ background: marcados.has(l.id) ? 'var(--color-accent-100)' : 'var(--color-neutral-100)', border: `1.5px solid ${marcados.has(l.id) ? BRAND : 'var(--color-neutral-200)'}` }}>
             <input type="checkbox" checked={marcados.has(l.id)} onChange={() => toggle(l.id)} />
             <span className="truncate">{nomeLote(l)}</span>
           </label>
@@ -84,7 +84,7 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
         style={{ background: BRAND }}>
         {salvando && <Loader2 size={14} className="animate-spin" />} Dar acesso
       </button>
-      {msg && <p className="text-[12px] font-medium px-1" style={{ color: msg.erro ? '#dc2626' : '#059669' }}>{msg.t}</p>}
+      {msg && <p className="text-[12px] font-medium px-1" style={{ color: msg.erro ? 'var(--color-red-600)' : 'var(--color-accent-600)' }}>{msg.t}</p>}
       <p className="text-[11px] text-muted-foreground">
         Pode dar o acesso antes de a pessoa criar a conta — quando ela entrar com esse e-mail, já verá só esses lotes.
       </p>
@@ -126,7 +126,7 @@ export function AcessoLotesLista({ lotes = [], versao = 0 }) {
   return (
     <div className="mt-4">
       <p className="section-label mb-2 px-1">Acesso por lote</p>
-      <div className="card divide-y" style={{ borderColor: 'hsl(140 13% 92%)' }}>
+      <div className="card divide-y" style={{ borderColor: 'var(--color-neutral-200)' }}>
         {pessoas.map(p => (
           <div key={p.email} className="px-4 py-3">
             <p className="text-[13px] font-bold truncate">{p.nome}</p>
@@ -134,7 +134,7 @@ export function AcessoLotesLista({ lotes = [], versao = 0 }) {
             <div className="flex flex-wrap gap-1.5 mt-2">
               {p.itens.map(x => (
                 <span key={x.id} className="inline-flex items-center gap-1 text-[11px] font-semibold pl-2 pr-1 py-1 rounded-lg"
-                  style={{ background: 'hsl(156 40% 94%)', color: BRAND }}>
+                  style={{ background: 'var(--color-accent-50)', color: BRAND }}>
                   {nomeLote(lotePorId[x.plantio_id])}
                   <span className="text-[9.5px] font-bold opacity-80">· {x.participa_rateio === false ? 'acesso' : 'sócio'}</span>
                   {x.papel === 'admin' && <ShieldCheck size={11} />}

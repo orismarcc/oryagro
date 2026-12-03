@@ -58,11 +58,11 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
   // Badge de situação — baseado nos AGENDAMENTOS do produtor, não em previsão.
   const resumo = resumoAgendados(atividades);
   const scheduleStatus = (() => {
-    if (diasDecorridos <= 0) return { label: 'Futuro', bg: '#dbeafe', color: '#2563eb' };
+    if (diasDecorridos <= 0) return { label: 'Futuro', bg: 'var(--color-blue-100)', color: 'var(--color-blue-600)' };
     if (resumo.atrasadas > 0) {
-      return { label: `${resumo.atrasadas} atrasada${resumo.atrasadas > 1 ? 's' : ''}`, bg: '#fee2e2', color: '#dc2626' };
+      return { label: `${resumo.atrasadas} atrasada${resumo.atrasadas > 1 ? 's' : ''}`, bg: 'var(--color-red-100)', color: 'var(--color-red-600)' };
     }
-    return { label: 'Em dia', bg: '#dcfce7', color: '#16a34a' };
+    return { label: 'Em dia', bg: 'var(--color-accent-100)', color: 'var(--color-accent-600)' };
   })();
 
   return (
@@ -83,7 +83,7 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
       >
       {/* Header row */}
       <div className="flex items-start gap-3 mb-3">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0" style={{ background: `${cor}15` }}>
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0" style={{ background: `color-mix(in srgb, ${cor} 8%, transparent)` }}>
           {cultura.emoji}
         </div>
         <div className="flex-1 min-w-0">
@@ -91,7 +91,7 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
             <p className="text-[14px] font-bold text-foreground leading-tight truncate">{lote.nome}</p>
             {prontoParaColheita ? (
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-1"
-                style={{ background: '#dcfce7', color: '#16a34a' }}>
+                style={{ background: 'var(--color-accent-100)', color: 'var(--color-accent-600)' }}>
                 <CheckCircle2 size={9} /> Colheita
               </span>
             ) : faseAtual && (
@@ -104,7 +104,7 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
             <span className="text-[11px] text-muted-foreground font-medium">{cultura.nome}</span>
             {ehPerene(lote) && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `${cor}18`, color: cor }}>
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}>
                 Safra {Number(lote.safra_numero) || 1}
               </span>
             )}
@@ -140,7 +140,7 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
             <span className="text-[10px] text-muted-foreground opacity-50">·</span>
           </>
         )}
-        <span className="text-[11px] font-bold" style={{ color: prontoParaColheita ? '#16a34a' : cor }}>
+        <span className="text-[11px] font-bold" style={{ color: prontoParaColheita ? 'var(--color-accent-600)' : cor }}>
           {progresso}% até 1ª colheita
         </span>
         {!prontoParaColheita && (
@@ -154,9 +154,9 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
       </div>
 
       {/* Progress bar */}
-      <div className="h-2 rounded-full overflow-hidden" style={{ background: 'hsl(140 14% 93%)' }}>
+      <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--color-neutral-200)' }}>
         <div className="h-full rounded-full transition-all duration-700"
-          style={{ width: `${progresso}%`, background: prontoParaColheita ? '#16a34a' : cor }} />
+          style={{ width: `${progresso}%`, background: prontoParaColheita ? 'var(--color-accent-600)' : cor }} />
       </div>
 
       {/* Agendamentos do produtor (nada é previsto pelo sistema) */}
@@ -165,28 +165,28 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
         if (!atrasadas && !hoje && !amanha && !proxima) return null;
         return (
           <div className="mt-2.5 pt-2.5 flex flex-wrap gap-1.5"
-            style={{ borderTop: '1px solid hsl(140 13% 92%)' }}>
+            style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
             {atrasadas > 0 && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                style={{ background: '#fee2e2', color: '#dc2626' }}>
+                style={{ background: 'var(--color-red-100)', color: 'var(--color-red-600)' }}>
                 <AlertCircle size={9} /> {atrasadas} atrasada{atrasadas > 1 ? 's' : ''}
               </span>
             )}
             {hoje && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                style={{ background: '#fff7ed', color: '#ea580c' }}>
+                style={{ background: 'var(--color-orange-50)', color: 'var(--color-orange-600)' }}>
                 <Clock size={9} /> Hoje: {hoje.etapa}
               </span>
             )}
             {amanha && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                style={{ background: '#dbeafe', color: '#2563eb' }}>
+                style={{ background: 'var(--color-blue-100)', color: 'var(--color-blue-600)' }}>
                 ↗ Amanhã: {amanha.etapa}
               </span>
             )}
             {!hoje && !amanha && proxima && (
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                style={{ background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 45%)' }}>
+                style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                 <ArrowRight size={9} /> {proxima.etapa} · {fmtDiaMes(proxima.data_prevista)}
               </span>
             )}
@@ -197,7 +197,7 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
 
       {/* Delete control */}
       {canDelete && (
-        <div className="mt-2.5 pt-2.5 flex justify-end" style={{ borderTop: '1px solid hsl(140 13% 92%)' }}>
+        <div className="mt-2.5 pt-2.5 flex justify-end" style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
           {confirmDelete ? (
             <div className="flex items-center gap-1">
               <span className="text-[11px] text-muted-foreground mr-1">Excluir lote?</span>
@@ -205,13 +205,13 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
                 onClick={handleDelete}
                 disabled={deleting}
                 className="text-[10px] font-bold px-2.5 py-1 rounded-lg"
-                style={{ background: '#fee2e2', color: '#dc2626' }}>
+                style={{ background: 'var(--color-red-100)', color: 'var(--color-red-600)' }}>
                 {deleting ? '…' : 'Confirmar'}
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); setConfirmDelete(false); }}
                 className="text-[10px] font-medium px-2.5 py-1 rounded-lg"
-                style={{ background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 45%)' }}>
+                style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                 Cancelar
               </button>
             </div>
@@ -296,15 +296,15 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
       {/* Add user form */}
       <div className="card p-4 mb-3">
         <div className="flex items-center gap-2 mb-3">
-          <UserPlus size={14} className="text-green-600" />
+          <UserPlus size={14} className="text-accent-600" />
           <span className="text-[13px] font-bold text-foreground">Adicionar usuário</span>
         </div>
         {/* Acesso a quê: só alguns lotes, ou a propriedade inteira */}
-        <div className="flex gap-1 p-1 rounded-xl mb-3" style={{ background: 'hsl(140 14% 93%)' }}>
+        <div className="flex gap-1 p-1 rounded-xl mb-3" style={{ background: 'var(--color-neutral-200)' }}>
           {[['lotes', 'Só alguns lotes'], ['fazenda', 'Propriedade inteira']].map(([v, lbl]) => (
             <button key={v} type="button" onClick={() => { setModo(v); setMsg(null); }}
               className="flex-1 py-2 rounded-lg text-[12px] font-bold transition-all"
-              style={modo === v ? { background: '#fff', color: 'hsl(156 64% 31%)', boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'hsl(150 8% 40%)' }}>
+              style={modo === v ? { background: '#fff', color: 'var(--color-accent-700)', boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'var(--color-neutral-500)' }}>
               {lbl}
             </button>
           ))}
@@ -323,14 +323,14 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
             placeholder="E-mail do usuário"
             required
             className="w-full px-3 py-2.5 rounded-xl text-[13px] outline-none"
-            style={{ background: 'hsl(140 14% 96%)', border: '1.5px solid hsl(140 13% 88%)', color: 'hsl(215 20% 16%)' }}
+            style={{ background: 'var(--color-neutral-100)', border: '1.5px solid var(--color-neutral-200)', color: 'var(--color-neutral-800)' }}
           />
           <div className="flex gap-2">
             <select
               value={role}
               onChange={e => setRole(e.target.value)}
               className="flex-1 px-3 py-2.5 rounded-xl text-[13px] outline-none"
-              style={{ background: 'hsl(140 14% 96%)', border: '1.5px solid hsl(140 13% 88%)', color: 'hsl(215 20% 16%)' }}
+              style={{ background: 'var(--color-neutral-100)', border: '1.5px solid var(--color-neutral-200)', color: 'var(--color-neutral-800)' }}
             >
               <option value="admin">Administrador</option>
               <option value="technician">Técnico</option>
@@ -339,14 +339,14 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
               type="submit"
               disabled={adding || !email.trim()}
               className="px-4 py-2.5 rounded-xl text-[13px] font-bold text-white disabled:opacity-50 transition-all active:scale-95"
-              style={{ background: 'hsl(156 64% 31%)' }}
+              style={{ background: 'var(--color-accent-700)' }}
             >
               {adding ? '…' : 'Adicionar'}
             </button>
           </div>
           {msg && (
             <p className="text-[12px] font-medium px-1"
-              style={{ color: msg.type === 'success' ? '#059669' : '#dc2626' }}>
+              style={{ color: msg.type === 'success' ? 'var(--color-accent-600)' : 'var(--color-red-600)' }}>
               {msg.text}
             </p>
           )}
@@ -364,7 +364,7 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
           <p className="text-[12px] text-muted-foreground">Nenhum membro adicionado ainda.</p>
         </div>
       ) : (
-        <div className="card divide-y" style={{ borderColor: 'hsl(140 13% 92%)' }}>
+        <div className="card divide-y" style={{ borderColor: 'var(--color-neutral-200)' }}>
           {members.map(m => {
             const isOwner = m.user_id === propriedade.user_id;
             const isSelf = m.user_id === currentUserId;
@@ -372,7 +372,7 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
               <div key={m.id} className="flex items-center gap-3 px-4 py-3">
                 {/* Avatar */}
                 <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-bold text-white"
-                  style={{ background: isOwner ? 'hsl(156 64% 31%)' : 'hsl(150 8% 55%)' }}>
+                  style={{ background: isOwner ? 'var(--color-accent-700)' : 'var(--color-neutral-400)' }}>
                   {getInitials(m.displayName, m.email)}
                 </div>
                 {/* Info */}
@@ -387,7 +387,7 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
                 <div className="flex items-center gap-2 flex-shrink-0">
                   {isOwner ? (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                      style={{ background: '#dbeafe', color: '#1d4ed8' }}>
+                      style={{ background: 'var(--color-blue-100)', color: 'var(--color-blue-700)' }}>
                       Proprietário
                     </span>
                   ) : (
@@ -396,8 +396,8 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
                       onChange={e => handleRoleChange(m.id, e.target.value)}
                       className="text-[10px] font-bold px-2 py-0.5 rounded-full border-0 outline-none cursor-pointer"
                       style={{
-                        background: m.role === 'admin' ? '#dbeafe' : '#dcfce7',
-                        color:      m.role === 'admin' ? '#1d4ed8' : '#16a34a',
+                        background: m.role === 'admin' ? 'var(--color-blue-100)' : 'var(--color-accent-100)',
+                        color:      m.role === 'admin' ? 'var(--color-blue-700)' : 'var(--color-accent-600)',
                       }}
                     >
                       <option value="admin">Administrador</option>
@@ -409,12 +409,12 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
                       <div className="flex items-center gap-1">
                         <button onClick={() => handleRemove(m.id)}
                           className="text-[10px] font-bold px-2 py-1 rounded-lg"
-                          style={{ background: '#fee2e2', color: '#dc2626' }}>
+                          style={{ background: 'var(--color-red-100)', color: 'var(--color-red-600)' }}>
                           Confirmar
                         </button>
                         <button onClick={() => setConfirmRemove(null)}
                           className="text-[10px] font-medium px-2 py-1 rounded-lg"
-                          style={{ background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 45%)' }}>
+                          style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                           Cancelar
                         </button>
                       </div>
@@ -455,7 +455,7 @@ function NovoCultivoDialog({ onPick, onClose }) {
         {itens.map(c => (
           <button key={c.id} onClick={() => onPick(c.id)}
             className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-left transition-all active:scale-[0.98]"
-            style={{ background: `${c.cor}12`, border: `1px solid ${c.cor}30` }}>
+            style={{ background: `color-mix(in srgb, ${c.cor} 7%, transparent)`, border: `1px solid color-mix(in srgb, ${c.cor} 19%, transparent)` }}>
             <span className="text-lg leading-none">{c.emoji}</span>
             <span className="text-[12.5px] font-semibold text-foreground leading-tight">{c.nome}</span>
           </button>
@@ -489,8 +489,8 @@ function NovoCultivoDialog({ onPick, onClose }) {
   );
 }
 
-const BRAND = 'hsl(156 64% 31%)';
-const GOLD  = 'hsl(36 92% 42%)';
+const BRAND = 'var(--color-accent-700)';
+const GOLD  = 'var(--color-orange-500)';
 
 /** Métrica compacta do resumo da propriedade. */
 function StatBox({ icon: Icon, label, value, accent = false }) {
@@ -500,7 +500,7 @@ function StatBox({ icon: Icon, label, value, accent = false }) {
         <Icon size={13} style={{ color: accent ? GOLD : BRAND }} />
         <span className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">{label}</span>
       </div>
-      <p className="text-[19px] font-black leading-none tabular-nums" style={{ color: accent ? GOLD : 'var(--fg)' }}>
+      <p className="text-[19px] font-black leading-none tabular-nums" style={{ color: accent ? GOLD : 'var(--color-text-primary)' }}>
         {value}
       </p>
     </div>
@@ -516,24 +516,24 @@ function ActionTile({ icon: Icon, label, sub, onClick, primary = false, badge = 
       className="relative flex flex-col items-start gap-2.5 p-3 rounded-2xl text-left transition-transform active:scale-[0.97]"
       style={primary
         ? { background: BRAND, color: '#fff', boxShadow: `0 8px 18px -8px ${BRAND}` }
-        : { background: 'var(--bg-card)', color: 'var(--fg)', border: '1px solid hsl(150 16% 90%)' }}
+        : { background: 'var(--color-background-primary-default)', color: 'var(--color-text-primary)', border: '1px solid var(--color-neutral-200)' }}
     >
       <span className="flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0"
-        style={primary ? { background: 'rgba(255,255,255,0.22)' } : { background: `${BRAND}14`, color: BRAND }}>
+        style={primary ? { background: 'rgba(255,255,255,0.22)' } : { background: `color-mix(in srgb, ${BRAND} 8%, transparent)`, color: BRAND }}>
         <Icon size={17} />
       </span>
       <div className="min-w-0">
         <p className="text-[12.5px] font-bold leading-tight">{label}</p>
         {sub && (
           <p className="text-[10px] leading-tight mt-0.5"
-            style={{ color: primary ? 'rgba(255,255,255,0.78)' : 'hsl(150 8% 45%)' }}>
+            style={{ color: primary ? 'rgba(255,255,255,0.78)' : 'var(--color-neutral-500)' }}>
             {sub}
           </p>
         )}
       </div>
       {badge > 0 && (
         <span className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center"
-          style={{ background: '#dc2626', color: '#fff' }}>
+          style={{ background: 'var(--color-red-600)', color: '#fff' }}>
           {badge}
         </span>
       )}
@@ -649,14 +649,14 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
           {!showAcoes ? (
             <button onClick={() => setShowAcoes(true)}
               className="card w-full flex items-center gap-3 p-3.5 transition-all active:scale-[0.99]">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${BRAND}1a` }}>
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `color-mix(in srgb, ${BRAND} 10%, transparent)` }}>
                 <Zap size={17} style={{ color: BRAND }} />
               </div>
               <div className="flex-1 text-left min-w-0">
                 <p className="text-[13px] font-bold text-foreground leading-tight flex items-center gap-1.5">
                   Ações rápidas
                   {alertas > 0 && (
-                    <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full text-white" style={{ background: 'hsl(4 76% 50%)' }}>
+                    <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full text-white" style={{ background: 'var(--color-red-600)' }}>
                       {alertas}
                     </span>
                   )}
@@ -698,7 +698,7 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
             <button
               onClick={() => setShowNovoCultivo(true)}
               className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex-shrink-0"
-              style={{ background: `${BRAND}14`, color: BRAND }}
+              style={{ background: `color-mix(in srgb, ${BRAND} 8%, transparent)`, color: BRAND }}
             >
               <Plus size={12} /> Novo
             </button>
@@ -710,9 +710,9 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
             <button
               onClick={() => setShowNovoCultivo(true)}
               className="w-full card p-6 flex flex-col items-center gap-2.5 text-center transition-transform active:scale-[0.98]"
-              style={{ borderStyle: 'dashed', borderColor: `${BRAND}55` }}
+              style={{ borderStyle: 'dashed', borderColor: `color-mix(in srgb, ${BRAND} 33%, transparent)` }}
             >
-              <span className="flex items-center justify-center w-11 h-11 rounded-2xl" style={{ background: `${BRAND}14`, color: BRAND }}>
+              <span className="flex items-center justify-center w-11 h-11 rounded-2xl" style={{ background: `color-mix(in srgb, ${BRAND} 8%, transparent)`, color: BRAND }}>
                 <Leaf size={20} />
               </span>
               <p className="text-[13px] font-bold text-foreground">Adicionar primeiro lote</p>

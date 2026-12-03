@@ -9,7 +9,7 @@ import { CULTURAS } from '../../data/culturas';
 import CompraPropriedadeSheet from './CompraPropriedadeSheet';
 import DespesaExtras from './DespesaExtras';
 
-const BRAND = 'hsl(156 64% 31%)';
+const BRAND = 'var(--color-accent-700)';
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtQ = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 const fmtData = (iso) => { const [y, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}/${y}` : '—'; };
@@ -72,13 +72,13 @@ export default function ComprasPropriedadeCard({ propriedade, lotes = [], podeLa
                 {fmtData(c.data)}{c.quantidade != null ? ` · ${fmtQ(c.quantidade)} ${c.unidade || ''}` : ''}
               </p>
               {c.produto && c.descricao && (
-                <p className="text-[11px] mt-1" style={{ color: 'hsl(210 55% 35%)' }}>{c.descricao}</p>
+                <p className="text-[11px] mt-1" style={{ color: 'var(--color-blue-800)' }}>{c.descricao}</p>
               )}
               {c.destinos.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {c.destinos.map(d => (
                     <span key={d.id} className="text-[11px] font-semibold px-2 py-1 rounded-lg"
-                      style={{ background: 'hsl(156 40% 94%)', color: BRAND }}>
+                      style={{ background: 'var(--color-accent-50)', color: BRAND }}>
                       {nomeLote(d.plantio_id)}: {d.quantidade != null ? `${fmtQ(d.quantidade)} ${d.unidade || ''} · ` : ''}{fmtBRL(d.valor)}
                     </span>
                   ))}

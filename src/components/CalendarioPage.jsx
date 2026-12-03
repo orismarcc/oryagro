@@ -26,14 +26,14 @@ function formatDatePtBR(iso) {
 }
 
 const TIPO_COLOR = {
-  plantio:    '#16a34a',
-  adubo:      '#d97706',
-  foliar:     '#0891b2',
-  colheita:   '#7c3aed',
-  manejo:     '#6b7280',
-  especial:   '#dc2626',
-  aplicacao:  '#b45309',
-  financeiro: '#2563eb',
+  plantio:    'var(--color-accent-600)',
+  adubo:      'var(--color-orange-500)',
+  foliar:     'var(--color-teal-600)',
+  colheita:   'var(--color-violet-600)',
+  manejo:     'var(--color-neutral-500)',
+  especial:   'var(--color-red-600)',
+  aplicacao:  'var(--color-orange-700)',
+  financeiro: 'var(--color-blue-600)',
 };
 
 const TIPO_LABEL = {
@@ -96,7 +96,7 @@ function getAtividadesLote(lote, cultura, rows = []) {
 
 /** AtividadeCard — clickable to open popup */
 function AtividadeCard({ ativ, isHoje, onClick }) {
-  const cor = ativ.done ? '#16a34a' : (TIPO_COLOR[ativ.tipo] || '#6b7280');
+  const cor = ativ.done ? 'var(--color-accent-600)' : (TIPO_COLOR[ativ.tipo] || 'var(--color-neutral-500)');
   const dataDiferente = ativ.done && ativ.dataPlanejada && ativ.data !== ativ.dataPlanejada;
   return (
     <motion.div
@@ -105,39 +105,39 @@ function AtividadeCard({ ativ, isHoje, onClick }) {
       onClick={onClick}
       className="flex items-start gap-3 p-3 rounded-xl mb-2 cursor-pointer active:scale-[0.98] transition-transform"
       style={{
-        background: ativ.done ? '#f0fdf4' : (isHoje ? `${cor}10` : 'white'),
-        border: `1px solid ${ativ.done ? '#bbf7d0' : (isHoje ? cor+'40' : 'hsl(140 13% 91%)')}`,
+        background: ativ.done ? 'var(--color-accent-50)' : (isHoje ? `color-mix(in srgb, ${cor} 6%, transparent)` : 'white'),
+        border: `1px solid ${ativ.done ? 'var(--color-accent-200)' : (isHoje ? `color-mix(in srgb, ${cor} 25%, transparent)` : 'var(--color-neutral-200)')}`,
         opacity: ativ.done ? 0.75 : 1,
       }}
     >
       <div className="w-8 h-8 rounded-lg flex items-center justify-center text-base flex-shrink-0"
-        style={{ background: `${ativ.culturaCor || '#16a34a'}15` }}>
+        style={{ background: `color-mix(in srgb, ${ativ.culturaCor || 'var(--color-accent-600)'} 8%, transparent)` }}>
         {ativ.done ? '✓' : ativ.culturaEmoji}
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className={`text-[12px] font-bold ${ativ.done ? 'line-through text-gray-400' : 'text-foreground'}`}>{ativ.etapa}</span>
+          <span className={`text-[12px] font-bold ${ativ.done ? 'line-through text-neutral-400' : 'text-foreground'}`}>{ativ.etapa}</span>
           {!ativ.done && (
             <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full"
-              style={{ background: `${cor}18`, color: cor }}>
+              style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}>
               {TIPO_LABEL[ativ.tipo] || ativ.tipo}
             </span>
           )}
           {ativ.done && (
             <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full"
-              style={{ background: '#dcfce7', color: '#16a34a' }}>
+              style={{ background: 'var(--color-accent-100)', color: 'var(--color-accent-600)' }}>
               ✓ realizado
             </span>
           )}
           {ativ.estado === 'atrasado' && (
             <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full"
-              style={{ background: '#fee2e2', color: '#dc2626' }}>
+              style={{ background: 'var(--color-red-100)', color: 'var(--color-red-600)' }}>
               atrasado
             </span>
           )}
           {ativ.estado === 'agendado' && (
             <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full"
-              style={{ background: '#eff6ff', color: '#2563eb' }}>
+              style={{ background: 'var(--color-blue-50)', color: 'var(--color-blue-600)' }}>
               agendado
             </span>
           )}
@@ -161,7 +161,7 @@ function AtividadeCard({ ativ, isHoje, onClick }) {
 
 /** Step detail bottom-sheet popup */
 function AtividadePopup({ ativ, onClose, onConcluir, onEditar, concluindo }) {
-  const cor = TIPO_COLOR[ativ.tipo] || '#6b7280';
+  const cor = TIPO_COLOR[ativ.tipo] || 'var(--color-neutral-500)';
 
   return (
     <>
@@ -185,9 +185,9 @@ function AtividadePopup({ ativ, onClose, onConcluir, onEditar, concluindo }) {
         <button
           onClick={onClose}
           className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center"
-          style={{ background: 'hsl(140 14% 93%)' }}
+          style={{ background: 'var(--color-neutral-200)' }}
         >
-          <X size={16} color="hsl(215 20% 35%)" />
+          <X size={16} color="var(--color-neutral-600)" />
         </button>
 
         {/* Emoji + etapa */}
@@ -197,7 +197,7 @@ function AtividadePopup({ ativ, onClose, onConcluir, onEditar, concluindo }) {
             <p className="text-[18px] font-extrabold text-foreground leading-tight">{ativ.etapa}</p>
             <span
               className="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full mt-1"
-              style={{ background: `${cor}18`, color: cor }}
+              style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}
             >
               {TIPO_LABEL[ativ.tipo] || ativ.tipo}
             </span>
@@ -225,7 +225,7 @@ function AtividadePopup({ ativ, onClose, onConcluir, onEditar, concluindo }) {
         {/* Observação do produtor (se houver) */}
         {ativ.observacao && (
           <div className="rounded-xl p-3.5 mb-4"
-            style={{ background: `${cor}0d`, border: `1px solid ${cor}25` }}>
+            style={{ background: `color-mix(in srgb, ${cor} 5%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 15%, transparent)` }}>
             <p className="text-[12px] text-foreground leading-relaxed">{ativ.observacao}</p>
           </div>
         )}
@@ -233,12 +233,12 @@ function AtividadePopup({ ativ, onClose, onConcluir, onEditar, concluindo }) {
         {/* Status badge */}
         {ativ.done ? (
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl"
-            style={{ background: '#dcfce7' }}>
-            <span className="text-[13px] font-bold text-green-700">✓ Registrado como realizado</span>
+            style={{ background: 'var(--color-accent-100)' }}>
+            <span className="text-[13px] font-bold text-accent-700">✓ Registrado como realizado</span>
           </div>
         ) : (
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl"
-            style={{ background: `${cor}10` }}>
+            style={{ background: `color-mix(in srgb, ${cor} 6%, transparent)` }}>
             <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: cor }} />
             <span className="text-[12px] font-semibold" style={{ color: cor }}>Agendado — ainda não realizado</span>
           </div>
@@ -250,14 +250,14 @@ function AtividadePopup({ ativ, onClose, onConcluir, onEditar, concluindo }) {
             {ativ.agendado && onConcluir && (
               <button onClick={() => onConcluir(ativ)} disabled={concluindo}
                 className="flex-1 py-3 rounded-xl text-[13px] font-bold text-white disabled:opacity-50"
-                style={{ background: 'hsl(156 64% 31%)' }}>
+                style={{ background: 'var(--color-accent-700)' }}>
                 {concluindo ? 'Salvando…' : '✓ Marcar como feito'}
               </button>
             )}
             {onEditar && (
               <button onClick={() => onEditar(ativ)}
                 className="flex-1 py-3 rounded-xl text-[13px] font-bold"
-                style={{ background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 30%)' }}>
+                style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-600)' }}>
                 Editar
               </button>
             )}
@@ -331,7 +331,7 @@ function SumarioMensal({ monthStart, atividadesPorDia, today, colheitaEventos, l
   return (
     <div
       className="mt-5 rounded-2xl p-4"
-      style={{ background: 'hsl(160 60% 97%)', border: '1px solid hsl(160 60% 85%)' }}
+      style={{ background: 'var(--color-accent-50)', border: '1px solid var(--color-accent-200)' }}
     >
       <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-3">
         Resumo do mês
@@ -340,8 +340,8 @@ function SumarioMensal({ monthStart, atividadesPorDia, today, colheitaEventos, l
         {/* Atividades */}
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: 'hsl(140 14% 92%)' }}>
-            <CalendarDays size={14} color="hsl(215 20% 35%)" />
+            style={{ background: 'var(--color-neutral-200)' }}>
+            <CalendarDays size={14} color="var(--color-neutral-600)" />
           </div>
           <div>
             <p className="text-[18px] font-extrabold text-foreground leading-none">{total}</p>
@@ -351,34 +351,34 @@ function SumarioMensal({ monthStart, atividadesPorDia, today, colheitaEventos, l
         {/* Concluídas */}
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: '#dcfce7' }}>
-            <CheckCircle2 size={14} color="#16a34a" />
+            style={{ background: 'var(--color-accent-100)' }}>
+            <CheckCircle2 size={14} color="var(--color-accent-600)" />
           </div>
           <div>
-            <p className="text-[18px] font-extrabold leading-none" style={{ color: '#16a34a' }}>{concluidas}</p>
+            <p className="text-[18px] font-extrabold leading-none" style={{ color: 'var(--color-accent-600)' }}>{concluidas}</p>
             <p className="text-[10px] text-muted-foreground">concluída{concluidas !== 1 ? 's' : ''}</p>
           </div>
         </div>
         {/* Atrasadas */}
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: atrasadas > 0 ? '#fee2e2' : 'hsl(140 14% 92%)' }}>
-            <AlertCircle size={14} color={atrasadas > 0 ? '#dc2626' : 'hsl(215 20% 55%)'} />
+            style={{ background: atrasadas > 0 ? 'var(--color-red-100)' : 'var(--color-neutral-200)' }}>
+            <AlertCircle size={14} color={atrasadas > 0 ? 'var(--color-red-600)' : 'var(--color-neutral-500)'} />
           </div>
           <div>
             <p className="text-[18px] font-extrabold leading-none"
-              style={{ color: atrasadas > 0 ? '#dc2626' : 'hsl(215 20% 45%)' }}>{atrasadas}</p>
+              style={{ color: atrasadas > 0 ? 'var(--color-red-600)' : 'var(--color-neutral-500)' }}>{atrasadas}</p>
             <p className="text-[10px] text-muted-foreground">atrasada{atrasadas !== 1 ? 's' : ''}</p>
           </div>
         </div>
         {/* Colheita kg */}
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: '#f3e8ff' }}>
-            <Wheat size={14} color="#7c3aed" />
+            style={{ background: 'var(--color-violet-100)' }}>
+            <Wheat size={14} color="var(--color-violet-600)" />
           </div>
           <div>
-            <p className="text-[18px] font-extrabold leading-none" style={{ color: '#7c3aed' }}>
+            <p className="text-[18px] font-extrabold leading-none" style={{ color: 'var(--color-violet-600)' }}>
               {colheitaKg > 0 ? (colheitaKg % 1 === 0 ? colheitaKg : colheitaKg.toFixed(1)) : '—'}
             </p>
             <p className="text-[10px] text-muted-foreground">kg colhidos</p>
@@ -389,14 +389,14 @@ function SumarioMensal({ monthStart, atividadesPorDia, today, colheitaEventos, l
       {/* Receita estimada — full width row */}
       {receitaEstimada > 0 && (
         <div className="mt-3 pt-3 flex items-center gap-2.5"
-          style={{ borderTop: '1px solid hsl(160 60% 85%)' }}>
+          style={{ borderTop: '1px solid var(--color-accent-200)' }}>
           <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: '#dbeafe' }}>
-            <TrendingUp size={14} color="#2563eb" />
+            style={{ background: 'var(--color-blue-100)' }}>
+            <TrendingUp size={14} color="var(--color-blue-600)" />
           </div>
           <div className="flex-1">
             <p className="text-[11px] text-muted-foreground">Receita estimada (colheitas registradas)</p>
-            <p className="text-[16px] font-extrabold leading-none mt-0.5" style={{ color: '#2563eb' }}>
+            <p className="text-[16px] font-extrabold leading-none mt-0.5" style={{ color: 'var(--color-blue-600)' }}>
               {receitaEstimada.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
             </p>
           </div>
@@ -556,14 +556,14 @@ export default function CalendarioPage() {
         <p className="text-white/55 text-xs font-semibold uppercase tracking-widest mb-1">Agenda</p>
         <h1 className="font-display text-white text-2xl font-extrabold leading-tight">Calendário</h1>
         <div className="flex items-center gap-3 mt-2 text-[11.5px] font-semibold">
-          {resumo.atrasado > 0 && <span style={{ color: '#fca5a5' }}>{resumo.atrasado} atrasado{resumo.atrasado !== 1 ? 's' : ''}</span>}
+          {resumo.atrasado > 0 && <span style={{ color: 'var(--color-red-300)' }}>{resumo.atrasado} atrasado{resumo.atrasado !== 1 ? 's' : ''}</span>}
           <span className="text-white/75">{resumo.agendado} agendado{resumo.agendado !== 1 ? 's' : ''}</span>
           <span className="text-white/55">{resumo.feito} feito{resumo.feito !== 1 ? 's' : ''} no mês</span>
         </div>
         {isDadosCache && (
           <div
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold mt-3 w-fit"
-            style={{ background: 'hsl(43 90% 93%)', color: 'hsl(38 70% 32%)', border: '1px solid hsl(38 92% 46% / 0.25)' }}
+            style={{ background: 'var(--color-amber-100)', color: 'var(--color-amber-700)', border: '1px solid color-mix(in srgb, var(--color-amber-500) 25%, transparent)' }}
           >
             <span>⏱</span>
             Dados do cache · atualizado {Math.round(cacheAge / 3600000)}h atrás
@@ -599,7 +599,7 @@ export default function CalendarioPage() {
             <div className="flex items-center justify-between mt-5 mb-2">
               <p className="section-label">{diaAberto ? 'Dia selecionado' : 'Neste mês'}</p>
               {diaAberto && (
-                <button onClick={() => setSelectedDay(null)} className="text-[11.5px] font-bold" style={{ color: 'hsl(156 64% 31%)' }}>
+                <button onClick={() => setSelectedDay(null)} className="text-[11.5px] font-bold" style={{ color: 'var(--color-accent-700)' }}>
                   Ver o mês todo
                 </button>
               )}
@@ -608,7 +608,7 @@ export default function CalendarioPage() {
             {diaAberto && (
               <button onClick={() => agendarDia(diaAberto)}
                 className="w-full mb-3 py-2.5 rounded-xl text-[12px] font-bold border border-dashed"
-                style={{ borderColor: 'hsl(156 64% 31% / 0.5)', color: 'hsl(156 64% 31%)', background: 'hsl(156 64% 31% / 0.05)' }}>
+                style={{ borderColor: 'color-mix(in srgb, var(--color-accent-700) 50%, transparent)', color: 'var(--color-accent-700)', background: 'color-mix(in srgb, var(--color-accent-700) 5%, transparent)' }}>
                 {diaAberto > today ? '+ Agendar neste dia' : '+ Anotar neste dia'}
               </button>
             )}
@@ -618,7 +618,7 @@ export default function CalendarioPage() {
                 {diaAberto ? 'Nada registrado neste dia.' : 'Nada registrado ou agendado neste mês.'}
               </p>
             ) : (
-              <div className="ml-1.5 pl-4" style={{ borderLeft: '2px solid hsl(140 13% 88%)' }}>
+              <div className="ml-1.5 pl-4" style={{ borderLeft: '2px solid var(--color-neutral-200)' }}>
                 {listaDias.map(d => (
                   <div key={d.iso} className="mb-4">
                     <CabecalhoDia rotulo={rotuloDia(d.iso)} eHoje={d.iso === today} passado={d.iso < today}
@@ -669,13 +669,13 @@ export default function CalendarioPage() {
               <button
                 onClick={() => setPopupParcela(null)}
                 className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center"
-                style={{ background: 'hsl(140 14% 93%)' }}
-              ><X size={16} color="hsl(215 20% 35%)" /></button>
+                style={{ background: 'var(--color-neutral-200)' }}
+              ><X size={16} color="var(--color-neutral-600)" /></button>
 
               <div className="flex items-center gap-3 mb-4 pr-10">
                 <div className="w-10 h-10 rounded-2xl flex items-center justify-center"
-                  style={{ background: '#dbeafe' }}>
-                  <DollarSign size={20} color="#2563eb" />
+                  style={{ background: 'var(--color-blue-100)' }}>
+                  <DollarSign size={20} color="var(--color-blue-600)" />
                 </div>
                 <div>
                   <p className="text-[18px] font-extrabold text-foreground leading-tight">
@@ -697,7 +697,7 @@ export default function CalendarioPage() {
                 onClick={() => handleMarcarPago(popupParcela)}
                 disabled={pagandoParcela}
                 className="w-full py-3 rounded-2xl text-white font-bold text-[14px] transition-opacity disabled:opacity-60"
-                style={{ background: 'hsl(156 64% 31%)' }}
+                style={{ background: 'var(--color-accent-700)' }}
               >
                 {pagandoParcela ? 'Registrando...' : '✓ Marcar como pago (hoje)'}
               </button>

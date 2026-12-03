@@ -23,11 +23,11 @@ function CountUpBRL({ value, duration = 0.9 }) {
 }
 
 const MetricRow = ({ label, value, highlight }) => (
-  <div className="flex items-center justify-between py-2.5" style={{ borderBottom: '1px solid hsl(140 13% 93%)' }}>
+  <div className="flex items-center justify-between py-2.5" style={{ borderBottom: '1px solid #ebebeb' }}>
     <span className="text-[12px] text-muted-foreground">{label}</span>
     <span
       className="text-[12px] font-semibold"
-      style={{ color: highlight ? 'hsl(156 64% 31%)' : 'hsl(153 24% 12%)' }}
+      style={{ color: highlight ? '#007a55' : '#002c22' }}
     >
       {value}
     </span>
@@ -51,7 +51,7 @@ export default function ResultadoPanel({ resultado, cultura }) {
   } = resultado;
 
   const isProfit = lucro >= 0;
-  const margemColor = margem >= 50 ? 'hsl(142 72% 30%)' : margem >= 20 ? 'hsl(38 92% 46%)' : 'hsl(4 86% 58%)';
+  const margemColor = margem >= 50 ? '#007a55' : margem >= 20 ? '#ff8904' : '#fb2c36';
   const cor = cultura.cor;
 
   const periodoSuf = resultado.periodo ? `/${resultado.periodo}` : '';
@@ -77,25 +77,25 @@ export default function ResultadoPanel({ resultado, cultura }) {
         className="rounded-2xl p-5 relative overflow-hidden"
         style={{
           background: isProfit
-            ? 'linear-gradient(135deg, hsl(152 60% 96%) 0%, hsl(152 55% 94%) 100%)'
-            : 'linear-gradient(135deg, hsl(4 80% 96%) 0%, hsl(4 75% 94%) 100%)',
-          border: `1px solid ${isProfit ? 'hsl(142 72% 30% / 0.2)' : 'hsl(4 86% 58% / 0.2)'}`,
+            ? 'linear-gradient(135deg, #ecfdf5 0%, #ecfdf5 100%)'
+            : 'linear-gradient(135deg, #fef2f2 0%, #ffe2e2 100%)',
+          border: `1px solid ${isProfit ? '#007a5533' : '#fb2c3633'}`,
         }}
       >
         <div className="absolute right-4 bottom-2 opacity-[0.07] pointer-events-none">
-          {isProfit ? <TrendingUp size={72} color={isProfit ? 'hsl(142 72% 30%)' : 'hsl(4 86% 58%)'} /> : <TrendingDown size={72} color="hsl(4 86% 58%)" />}
+          {isProfit ? <TrendingUp size={72} color={isProfit ? '#007a55' : '#fb2c36'} /> : <TrendingDown size={72} color="#fb2c36" />}
         </div>
 
         <p
           className="text-[10px] font-bold uppercase tracking-widest mb-1.5"
-          style={{ color: isProfit ? 'hsl(142 72% 30%)' : 'hsl(4 86% 58%)' }}
+          style={{ color: isProfit ? '#007a55' : '#fb2c36' }}
         >
           {isProfit ? 'Lucro estimado' : 'Prejuízo estimado'}{resultado.periodo ? ` · por ${resultado.periodo}` : ''}
         </p>
 
         <div
           className="font-display text-4xl font-black leading-none mb-2"
-          style={{ color: isProfit ? 'hsl(142 72% 30%)' : 'hsl(4 86% 58%)' }}
+          style={{ color: isProfit ? '#007a55' : '#fb2c36' }}
         >
           <CountUpBRL value={lucro} />
         </div>
@@ -105,7 +105,7 @@ export default function ResultadoPanel({ resultado, cultura }) {
             Margem: <strong style={{ color: margemColor }}>{margem.toFixed(1)}%</strong>
           </span>
           {margem < 20 && (
-            <span className="flex items-center gap-1 text-[10px] font-semibold" style={{ color: 'hsl(38 92% 46%)' }}>
+            <span className="flex items-center gap-1 text-[10px] font-semibold" style={{ color: '#ff8904' }}>
               <AlertCircle size={10} /> Margem baixa
             </span>
           )}
@@ -196,7 +196,7 @@ export default function ResultadoPanel({ resultado, cultura }) {
                 <stop offset="100%" stopColor={cor} stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="name" tick={{ fontSize: 9, fill: 'hsl(150 8% 40%)' }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#737373' }} axisLine={false} tickLine={false} />
             <Area type="monotone" dataKey="v" stroke={cor} strokeWidth={2} fill={`url(#grad-${cultura.id})`} dot={{ fill: cor, r: 3 }} />
             <Tooltip content={<CustomTooltip formatBRL={formatBRL} />} />
           </AreaChart>

@@ -101,7 +101,7 @@ export default function IrrigacaoKitForm({ talhao, onClose, onSaved }) {
 
   const inputCls = 'w-full mt-1 rounded-xl border px-3 py-2 text-sm outline-none bg-background';
   const labelCls = 'text-[10px] font-bold uppercase tracking-wide text-muted-foreground';
-  const bd = { borderColor: 'hsl(205 40% 78%)' };
+  const bd = { borderColor: 'var(--color-sky-300)' };
 
   return createPortal(
     <div className="fixed inset-0 z-[2000] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
@@ -111,7 +111,7 @@ export default function IrrigacaoKitForm({ talhao, onClose, onSaved }) {
         style={{ maxHeight: '90dvh' }}
         onClick={e => e.stopPropagation()}
       >
-        <div className="px-4 py-3 flex items-center gap-2 text-white" style={{ background: '#0369a1' }}>
+        <div className="px-4 py-3 flex items-center gap-2 text-white" style={{ background: 'var(--color-sky-700)' }}>
           <Droplets size={17} />
           <div className="flex-1 min-w-0">
             <p className="text-[14px] font-bold leading-tight">Sistema de irrigação</p>
@@ -129,8 +129,8 @@ export default function IrrigacaoKitForm({ talhao, onClose, onSaved }) {
                 <button key={s.id} type="button" onClick={() => escolherTipo(s.id)}
                   className="rounded-xl px-2 py-2.5 text-[11px] font-bold transition-all"
                   style={tipo === s.id
-                    ? { background: '#0369a1', color: 'white' }
-                    : { background: 'hsl(205 40% 94%)', color: '#0369a1' }}>
+                    ? { background: 'var(--color-sky-700)', color: 'white' }
+                    : { background: 'var(--color-blue-50)', color: 'var(--color-sky-700)' }}>
                   {s.label}
                 </button>
               ))}
@@ -148,12 +148,12 @@ export default function IrrigacaoKitForm({ talhao, onClose, onSaved }) {
             <div className="flex gap-2 mt-1.5">
               <button type="button" onClick={() => setModo('emissor')}
                 className="flex-1 rounded-xl px-2 py-2 text-[11px] font-bold"
-                style={modo === 'emissor' ? { background: '#0369a1', color: 'white' } : { background: 'hsl(205 40% 94%)', color: '#0369a1' }}>
+                style={modo === 'emissor' ? { background: 'var(--color-sky-700)', color: 'white' } : { background: 'var(--color-blue-50)', color: 'var(--color-sky-700)' }}>
                 Pelo emissor
               </button>
               <button type="button" onClick={() => setModo('direta')}
                 className="flex-1 rounded-xl px-2 py-2 text-[11px] font-bold"
-                style={modo === 'direta' ? { background: '#0369a1', color: 'white' } : { background: 'hsl(205 40% 94%)', color: '#0369a1' }}>
+                style={modo === 'direta' ? { background: 'var(--color-sky-700)', color: 'white' } : { background: 'var(--color-blue-50)', color: 'var(--color-sky-700)' }}>
                 Sei o mm/h
               </button>
             </div>
@@ -182,7 +182,7 @@ export default function IrrigacaoKitForm({ talhao, onClose, onSaved }) {
                     placeholder="entre linhas (m)" className="w-full rounded-xl border px-3 py-2 text-sm bg-background" style={bd} />
                 </div>
                 {areaCalc != null ? (
-                  <p className="text-[10px] mt-1" style={{ color: '#0369a1' }}>
+                  <p className="text-[10px] mt-1" style={{ color: 'var(--color-sky-700)' }}>
                     Cada emissor atende {areaCalc} m².
                   </p>
                 ) : (
@@ -206,10 +206,10 @@ export default function IrrigacaoKitForm({ talhao, onClose, onSaved }) {
 
           {/* Prévia */}
           {taxa && (
-            <div className="rounded-xl p-3" style={{ background: 'hsl(205 70% 95%)', border: '1px solid hsl(205 60% 84%)' }}>
+            <div className="rounded-xl p-3" style={{ background: 'var(--color-sky-100)', border: '1px solid var(--color-blue-200)' }}>
               <div className="flex items-center gap-1.5 mb-1">
-                <Calculator size={13} style={{ color: '#0369a1' }} />
-                <span className="text-[11px] font-bold" style={{ color: '#0369a1' }}>Conferência</span>
+                <Calculator size={13} style={{ color: 'var(--color-sky-700)' }} />
+                <span className="text-[11px] font-bold" style={{ color: 'var(--color-sky-700)' }}>Conferência</span>
               </div>
               <p className="text-[11.5px] text-foreground">
                 Taxa: <strong>{taxa} mm/h</strong>
@@ -222,13 +222,13 @@ export default function IrrigacaoKitForm({ talhao, onClose, onSaved }) {
         <div className="p-3 border-t border-border flex gap-2 flex-shrink-0" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }}>
           {talhao?.irrigacao_tipo && (
             <button onClick={remover} disabled={salvando}
-              className="px-3 py-3 rounded-xl font-bold text-[12px] text-red-600" style={{ background: 'hsl(4 60% 95%)' }}>
+              className="px-3 py-3 rounded-xl font-bold text-[12px] text-red-600" style={{ background: 'var(--color-red-50)' }}>
               Remover
             </button>
           )}
           <button onClick={salvar} disabled={salvando || !tipo || !taxa}
             className="flex-1 py-3 rounded-xl font-bold text-[14px] text-white flex items-center justify-center gap-2 disabled:opacity-40"
-            style={{ background: '#0369a1' }}>
+            style={{ background: 'var(--color-sky-700)' }}>
             {salvando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
             {salvando ? 'Salvando…' : 'Salvar sistema'}
           </button>

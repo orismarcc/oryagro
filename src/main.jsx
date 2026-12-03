@@ -4,7 +4,7 @@ import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import { initOutbox } from './lib/outbox';
 import { limparChavesLegadas } from './lib/safeStorage';
-import './index.css';
+import './index.css';
 
 // Liga a fila de escritas offline (retry automático ao reconectar).
 initOutbox();

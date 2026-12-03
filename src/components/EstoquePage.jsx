@@ -25,9 +25,9 @@ const INSUMOS_PADRAO = [
 const UNIDADES = ['kg', 'L', 'g', 'mL', 'saco', 'un'];
 
 function statusColor(qty, min) {
-  if (qty <= 0)       return '#dc2626';
-  if (qty <= min)     return '#d97706';
-  return '#059669';
+  if (qty <= 0)       return 'var(--color-red-600)';
+  if (qty <= min)     return 'var(--color-orange-500)';
+  return 'var(--color-accent-600)';
 }
 
 function StatusDot({ qty, min }) {
@@ -53,7 +53,7 @@ function BottomSheet({ onClose, children, maxHeight = '92vh' }) {
       >
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1">
-          <div className="w-10 h-1 rounded-full" style={{ background: 'hsl(140 13% 88%)' }} />
+          <div className="w-10 h-1 rounded-full" style={{ background: 'var(--color-neutral-200)' }} />
         </div>
         {children}
       </motion.div>
@@ -123,7 +123,7 @@ function MovModal({ insumo, propriedadeId, onClose, onMoved, canEdit = false }) 
 
   return (
     <BottomSheet onClose={onClose}>
-      <div className="px-5 pt-2 pb-3 flex items-center justify-between border-b" style={{ borderColor: 'hsl(140 13% 91%)' }}>
+      <div className="px-5 pt-2 pb-3 flex items-center justify-between border-b" style={{ borderColor: 'var(--color-neutral-200)' }}>
         <div>
           <h3 className="font-bold text-[15px]">{insumo.nome}</h3>
           <p className="text-[11px] text-muted-foreground">
@@ -146,8 +146,8 @@ function MovModal({ insumo, propriedadeId, onClose, onMoved, canEdit = false }) 
               <button key={k} type="button" onClick={() => setTipo(k)}
                 className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-[12px] font-bold transition-all"
                 style={tipo === k
-                  ? { background: k === 'entrada' ? '#dcfce7' : '#fee2e2', color: k === 'entrada' ? '#16a34a' : '#dc2626', border: `1.5px solid ${k === 'entrada' ? '#86efac' : '#fca5a5'}` }
-                  : { background: 'hsl(140 14% 95%)', color: 'hsl(150 8% 45%)' }}>
+                  ? { background: k === 'entrada' ? 'var(--color-accent-100)' : 'var(--color-red-100)', color: k === 'entrada' ? 'var(--color-accent-600)' : 'var(--color-red-600)', border: `1.5px solid ${k === 'entrada' ? 'var(--color-accent-300)' : 'var(--color-red-300)'}` }
+                  : { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-500)' }}>
                 <Icon size={13} /> {l}
               </button>
             ))}
@@ -162,7 +162,7 @@ function MovModal({ insumo, propriedadeId, onClose, onMoved, canEdit = false }) 
                 value={loteSelecionado}
                 onChange={e => setLoteSelecionado(e.target.value)}
                 className="w-full mt-1 rounded-xl border px-3 py-2.5 text-[13px] outline-none"
-                style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }}
+                style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }}
               >
                 <option value="">— nenhum lote específico —</option>
                 {lotes.map(l => (
@@ -184,13 +184,13 @@ function MovModal({ insumo, propriedadeId, onClose, onMoved, canEdit = false }) 
               </label>
               <input type="number" min="0.01" step="0.01" value={qty} onChange={e => setQty(e.target.value)} required
                 className="w-full mt-1 rounded-xl border px-3 py-2 text-[13px] font-bold outline-none"
-                style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }} />
+                style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }} />
             </div>
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Data</label>
               <input type="date" value={data} onChange={e => setData(e.target.value)}
                 className="w-full mt-1 rounded-xl border px-3 py-2 text-[13px] outline-none"
-                style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }} />
+                style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }} />
             </div>
           </div>
 
@@ -203,11 +203,11 @@ function MovModal({ insumo, propriedadeId, onClose, onMoved, canEdit = false }) 
               <input type="number" min="0" step="0.01" value={valorPago} onChange={e => setValorPago(e.target.value)}
                 placeholder="0,00"
                 className="w-full mt-1 rounded-xl border px-3 py-2 text-[13px] outline-none"
-                style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }} />
+                style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }} />
               <div className="flex items-center justify-between mt-2 rounded-xl px-3 py-2"
-                style={{ background: 'hsl(156 64% 31% / 0.08)', border: '1px solid hsl(156 64% 31% / 0.2)' }}>
-                <span className="text-[11px] font-semibold" style={{ color: 'hsl(156 64% 31%)' }}>Preço unitário (automático)</span>
-                <span className="text-[13px] font-bold" style={{ color: 'hsl(156 64% 31%)' }}>
+                style={{ background: 'color-mix(in srgb, var(--color-accent-700) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--color-accent-700) 20%, transparent)' }}>
+                <span className="text-[11px] font-semibold" style={{ color: 'var(--color-accent-700)' }}>Preço unitário (automático)</span>
+                <span className="text-[13px] font-bold" style={{ color: 'var(--color-accent-700)' }}>
                   {precoUnitEntrada !== null
                     ? `R$ ${precoUnitEntrada.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / ${insumo.unidade}`
                     : '—'}
@@ -223,12 +223,12 @@ function MovModal({ insumo, propriedadeId, onClose, onMoved, canEdit = false }) 
             <input type="text" value={obs} onChange={e => setObs(e.target.value)}
               placeholder="Ex: Compra na agropecuária"
               className="w-full mt-1 rounded-xl border px-3 py-2 text-[13px] outline-none"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }} />
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }} />
           </div>
 
           <button type="submit" disabled={saving || !qty}
             className="w-full py-3 rounded-xl text-[13px] font-bold text-white disabled:opacity-50"
-            style={{ background: tipo === 'entrada' ? '#16a34a' : '#dc2626' }}>
+            style={{ background: tipo === 'entrada' ? 'var(--color-accent-600)' : 'var(--color-red-600)' }}>
             {saving ? 'Salvando…' : tipo === 'entrada' ? 'Registrar Entrada' : 'Registrar Saída'}
           </button>
         </form>
@@ -243,12 +243,12 @@ function MovModal({ insumo, propriedadeId, onClose, onMoved, canEdit = false }) 
                 const [ano, mes, dia] = m.data.split('-');
                 return (
                   <div key={m.id} className="flex items-center gap-2 px-3 py-2 rounded-xl"
-                    style={{ background: m.tipo === 'entrada' ? '#f0fdf4' : '#fef2f2' }}>
+                    style={{ background: m.tipo === 'entrada' ? 'var(--color-accent-50)' : 'var(--color-red-50)' }}>
                     {m.tipo === 'entrada'
-                      ? <TrendingUp size={11} style={{ color: '#16a34a' }} />
-                      : <TrendingDown size={11} style={{ color: '#dc2626' }} />}
+                      ? <TrendingUp size={11} style={{ color: 'var(--color-accent-600)' }} />
+                      : <TrendingDown size={11} style={{ color: 'var(--color-red-600)' }} />}
                     <span className="text-[12px] font-bold flex-1"
-                      style={{ color: m.tipo === 'entrada' ? '#16a34a' : '#dc2626' }}>
+                      style={{ color: m.tipo === 'entrada' ? 'var(--color-accent-600)' : 'var(--color-red-600)' }}>
                       {m.tipo === 'entrada' ? '+' : '-'}{m.quantidade} {insumo.unidade}
                     </span>
                     <span className="text-[10px] text-muted-foreground">{dia}/{mes}/{ano}</span>
@@ -344,7 +344,7 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
   return (
     <BottomSheet onClose={onClose}>
       <div className="px-5 pt-2 pb-3 border-b flex items-center justify-between"
-        style={{ borderColor: 'hsl(140 13% 91%)' }}>
+        style={{ borderColor: 'var(--color-neutral-200)' }}>
         <h3 className="font-bold text-[15px]">
           {isEdit ? `Editar — ${existingInsumo.nome}` : 'Novo insumo'}
         </h3>
@@ -364,7 +364,7 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
               <button key={s.nome} type="button"
                 onClick={() => { setNome(s.nome); setUnidade(s.unidade); }}
                 className="text-[11px] px-2.5 py-1 rounded-full font-semibold"
-                style={{ background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 35%)' }}>
+                style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-600)' }}>
                 {s.nome}
               </button>
             ))}
@@ -383,7 +383,7 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
           <input type="text" value={nome} onChange={e => setNome(e.target.value)} required
             placeholder="Ex: Ureia 46%"
             className="w-full mt-1 rounded-xl border px-3 py-2.5 text-[13px] outline-none"
-            style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }} />
+            style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }} />
         </div>
 
         {/* Unidade */}
@@ -393,7 +393,7 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
           </label>
           <select value={unidade} onChange={e => setUnidade(e.target.value)}
             className="w-full mt-1 rounded-xl border px-3 py-2.5 text-[13px] outline-none"
-            style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }}>
+            style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }}>
             {UNIDADES.map(u => <option key={u}>{u}</option>)}
           </select>
         </div>
@@ -404,11 +404,11 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
             Estoque mínimo (avisa quando chegar nele)
           </label>
           <div className="flex gap-2 mt-1">
-            <div className="flex p-0.5 rounded-xl flex-shrink-0" style={{ background: 'hsl(140 14% 93%)' }}>
+            <div className="flex p-0.5 rounded-xl flex-shrink-0" style={{ background: 'var(--color-neutral-200)' }}>
               {[['percent', '%'], ['valor', unidade]].map(([v, lbl]) => (
                 <button key={v} type="button" onClick={() => setMinTipo(v)}
                   className="px-3 py-2 rounded-lg text-[12px] font-bold"
-                  style={minTipo === v ? { background: '#fff', color: 'hsl(156 64% 31%)' } : { color: 'hsl(150 8% 40%)' }}>
+                  style={minTipo === v ? { background: '#fff', color: 'var(--color-accent-700)' } : { color: 'var(--color-neutral-500)' }}>
                   {lbl}
                 </button>
               ))}
@@ -418,7 +418,7 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
               value={minTipo === 'percent' ? minPct : minVal}
               onChange={e => (minTipo === 'percent' ? setMinPct(e.target.value) : setMinVal(e.target.value))}
               className="flex-1 min-w-0 rounded-xl border px-3 py-2.5 text-[13px] outline-none"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }} />
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }} />
           </div>
           <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
             {minTipo === 'percent'
@@ -439,7 +439,7 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
             <input type="number" min="0" step="0.01" value={qtdInicial}
               onChange={e => setQtdInicial(e.target.value)} placeholder="0"
               className="w-full mt-1 rounded-xl border px-3 py-2.5 text-[13px] outline-none"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }} />
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }} />
             <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
               Se você já tem este insumo, informe a quantidade atual. Será registrada como entrada inicial.
             </p>
@@ -455,7 +455,7 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
             <input type="number" min="0" step="0.01" value={preco}
               onChange={e => setPreco(e.target.value)} placeholder="0,00"
               className="w-full mt-1 rounded-xl border px-3 py-2.5 text-[13px] outline-none"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }} />
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }} />
           </div>
         ) : (
           <div>
@@ -465,11 +465,11 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
             <input type="number" min="0" step="0.01" value={valorPago}
               onChange={e => setValorPago(e.target.value)} placeholder="0,00"
               className="w-full mt-1 rounded-xl border px-3 py-2.5 text-[13px] outline-none"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)' }} />
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)' }} />
             <div className="flex items-center justify-between mt-2 rounded-xl px-3 py-2"
-              style={{ background: 'hsl(156 64% 31% / 0.08)', border: '1px solid hsl(156 64% 31% / 0.2)' }}>
-              <span className="text-[11px] font-semibold" style={{ color: 'hsl(156 64% 31%)' }}>Preço unitário (automático)</span>
-              <span className="text-[13px] font-bold" style={{ color: 'hsl(156 64% 31%)' }}>
+              style={{ background: 'color-mix(in srgb, var(--color-accent-700) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--color-accent-700) 20%, transparent)' }}>
+              <span className="text-[11px] font-semibold" style={{ color: 'var(--color-accent-700)' }}>Preço unitário (automático)</span>
+              <span className="text-[13px] font-bold" style={{ color: 'var(--color-accent-700)' }}>
                 {precoCalculado > 0
                   ? `R$ ${precoCalculado.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / ${unidade}`
                   : '—'}
@@ -483,7 +483,7 @@ function InsumoFormModal({ onClose, onSaved, propriedadeId, existingInsumo = nul
 
         <button type="submit" disabled={saving || !nome}
           className="w-full py-3 rounded-xl text-[13px] font-bold text-white disabled:opacity-50"
-          style={{ background: 'hsl(156 64% 31%)' }}>
+          style={{ background: 'var(--color-accent-700)' }}>
           {saving ? 'Salvando…' : isEdit ? 'Salvar alterações' : 'Adicionar insumo'}
         </button>
       </form>
@@ -594,16 +594,16 @@ export default function EstoquePage({ propriedadeId = null, onBack }) {
         {!loading && insumos.length > 0 && (
           <div className="grid grid-cols-3 gap-2.5">
             {[
-              { icon: Boxes, label: 'Itens', value: insumos.length, cor: 'hsl(156 64% 31%)' },
-              { icon: AlertTriangle, label: 'Alertas', value: alertas.length, cor: alertas.length > 0 ? 'hsl(4 76% 50%)' : 'hsl(156 64% 31%)', destaca: alertas.length > 0 },
-              { icon: Wallet, label: 'Em estoque', value: valorEstoque > 0 ? fmtBRL(valorEstoque) : '—', cor: 'hsl(36 92% 42%)', destaca: valorEstoque > 0 },
+              { icon: Boxes, label: 'Itens', value: insumos.length, cor: 'var(--color-accent-700)' },
+              { icon: AlertTriangle, label: 'Alertas', value: alertas.length, cor: alertas.length > 0 ? 'var(--color-red-600)' : 'var(--color-accent-700)', destaca: alertas.length > 0 },
+              { icon: Wallet, label: 'Valor', value: valorEstoque > 0 ? fmtBRL(valorEstoque) : '—', cor: 'var(--color-orange-500)', destaca: valorEstoque > 0 },
             ].map(({ icon: Icon, label, value, cor, destaca }) => (
               <div key={label} className="card p-3">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Icon size={13} style={{ color: cor }} />
                   <span className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">{label}</span>
                 </div>
-                <p className="text-[17px] font-black leading-none tabular-nums" style={{ color: destaca ? cor : 'var(--fg)' }}>{value}</p>
+                <p className="text-[17px] font-black leading-none tabular-nums" style={{ color: destaca ? cor : 'var(--color-text-primary)' }}>{value}</p>
               </div>
             ))}
           </div>
@@ -617,7 +617,7 @@ export default function EstoquePage({ propriedadeId = null, onBack }) {
             <button
               onClick={() => setAddModal(true)}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12px] font-bold text-white"
-              style={{ background: 'hsl(156 64% 31%)', boxShadow: '0 8px 18px -8px hsl(156 64% 31%)' }}
+              style={{ background: 'var(--color-accent-700)', boxShadow: '0 8px 18px -8px var(--color-accent-700)' }}
             >
               <Plus size={13} /> Adicionar insumo
             </button>
@@ -627,10 +627,10 @@ export default function EstoquePage({ propriedadeId = null, onBack }) {
         {alertas.length > 0 && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="rounded-2xl p-4"
-            style={{ background: 'hsl(38 90% 97%)', border: '1px solid hsl(38 90% 85%)' }}>
+            style={{ background: 'var(--color-amber-50)', border: '1px solid var(--color-amber-200)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <AlertTriangle size={14} style={{ color: '#d97706' }} />
-              <p className="text-[12px] font-bold" style={{ color: '#d97706' }}>
+              <AlertTriangle size={14} style={{ color: 'var(--color-orange-500)' }} />
+              <p className="text-[12px] font-bold" style={{ color: 'var(--color-orange-500)' }}>
                 {alertas.length} insumo{alertas.length !== 1 ? 's' : ''} abaixo do mínimo
               </p>
             </div>
@@ -657,16 +657,16 @@ export default function EstoquePage({ propriedadeId = null, onBack }) {
             <button
               onClick={() => setAddModal(true)}
               className="w-full card p-6 flex flex-col items-center gap-2.5 text-center transition-transform active:scale-[0.98]"
-              style={{ borderStyle: 'dashed', borderColor: 'hsl(156 64% 31% / 0.4)' }}
+              style={{ borderStyle: 'dashed', borderColor: 'color-mix(in srgb, var(--color-accent-700) 40%, transparent)' }}
             >
-              <span className="flex items-center justify-center w-11 h-11 rounded-2xl" style={{ background: 'hsl(156 64% 31% / 0.1)', color: 'hsl(156 64% 31%)' }}>
+              <span className="flex items-center justify-center w-11 h-11 rounded-2xl" style={{ background: 'color-mix(in srgb, var(--color-accent-700) 10%, transparent)', color: 'var(--color-accent-700)' }}>
                 <Package2 size={20} />
               </span>
               <p className="text-[13px] font-bold text-foreground">Cadastrar primeiro insumo</p>
               <p className="text-[11px] text-muted-foreground max-w-[17rem] leading-snug">
                 Registre calcário, adubos e defensivos — o app baixa o estoque automaticamente conforme o cronograma é executado.
               </p>
-              <span className="mt-1 text-[11px] font-bold px-3 py-1.5 rounded-xl" style={{ background: 'hsl(156 64% 31%)', color: '#fff' }}>
+              <span className="mt-1 text-[11px] font-bold px-3 py-1.5 rounded-xl" style={{ background: 'var(--color-accent-700)', color: '#fff' }}>
                 + Adicionar insumo
               </span>
             </button>
@@ -684,7 +684,7 @@ export default function EstoquePage({ propriedadeId = null, onBack }) {
                 ? Math.min(100, (insumo.quantidade / (insumo.quantidade_minima * 2)) * 100)
                 : 50;
               const dias = diasPorInsumo[insumo.id] ?? null;
-              const diasCor = dias !== null && dias < 7 ? '#dc2626' : dias !== null && dias < 30 ? '#d97706' : '#6b7280';
+              const diasCor = dias !== null && dias < 7 ? 'var(--color-red-600)' : dias !== null && dias < 30 ? 'var(--color-orange-500)' : 'var(--color-neutral-500)';
               return (
                 <motion.div key={insumo.id}
                   initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
@@ -709,7 +709,7 @@ export default function EstoquePage({ propriedadeId = null, onBack }) {
                         <button
                           onClick={() => setEditModal(insumo)}
                           className="w-11 h-11 flex items-center justify-center rounded-lg transition-colors"
-                          style={{ color: 'hsl(150 8% 50%)' }}
+                          style={{ color: 'var(--color-neutral-500)' }}
                           title="Editar"
                         >
                           <Pencil size={13} />
@@ -719,7 +719,7 @@ export default function EstoquePage({ propriedadeId = null, onBack }) {
                       <button
                         onClick={() => setMovModal(insumo)}
                         className="px-3 py-1.5 rounded-xl text-[11px] font-bold"
-                        style={{ background: `${cor}15`, color: cor }}>
+                        style={{ background: `color-mix(in srgb, ${cor} 8%, transparent)`, color: cor }}>
                         Movimentar
                       </button>
                       {/* Deletar — I-09: apenas admin/dono */}
@@ -733,7 +733,7 @@ export default function EstoquePage({ propriedadeId = null, onBack }) {
                     </div>
                   </div>
                   {/* Progress bar */}
-                  <div className="mt-2.5 h-1 rounded-full overflow-hidden" style={{ background: 'hsl(140 14% 92%)' }}>
+                  <div className="mt-2.5 h-1 rounded-full overflow-hidden" style={{ background: 'var(--color-neutral-200)' }}>
                     <div className="h-full rounded-full transition-all duration-700"
                       style={{ width: `${pct}%`, background: cor }} />
                   </div>

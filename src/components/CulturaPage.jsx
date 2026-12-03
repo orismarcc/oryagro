@@ -58,8 +58,8 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
 
       {/* ── Hero ── */}
       <div className="gradient-hero relative overflow-hidden">
-        <div className="absolute pointer-events-none" style={{ top: '-30%', right: '-15%', width: '55%', height: '65%', background: `radial-gradient(circle, ${cultura.cor}35 0%, transparent 70%)` }} />
-        <div className="absolute pointer-events-none" style={{ bottom: '-20%', left: '-10%', width: '40%', height: '50%', background: `radial-gradient(circle, ${cultura.cor}18 0%, transparent 70%)` }} />
+        <div className="absolute pointer-events-none" style={{ top: '-30%', right: '-15%', width: '55%', height: '65%', background: `radial-gradient(circle, color-mix(in srgb, ${cultura.cor} 21%, transparent) 0%, transparent 70%)` }} />
+        <div className="absolute pointer-events-none" style={{ bottom: '-20%', left: '-10%', width: '40%', height: '50%', background: `radial-gradient(circle, color-mix(in srgb, ${cultura.cor} 9%, transparent) 0%, transparent 70%)` }} />
         <div className="absolute right-0 bottom-0 select-none pointer-events-none font-display font-black leading-none overflow-hidden"
           style={{ fontSize: 'clamp(80px, 16vw, 160px)', color: cultura.cor, opacity: 0.07, letterSpacing: '-0.06em', right: '-2%', bottom: '-10%' }}>
           {cultura.nome}
@@ -117,11 +117,11 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
         className="sticky top-0 z-20 px-4 py-2.5"
         style={{
           background: 'rgb(244, 246, 248)',
-          borderBottom: '1px solid hsl(140 13% 88%)',
+          borderBottom: '1px solid var(--color-neutral-200)',
           transform: 'translateZ(0)',
         }}
       >
-        <div className="inline-flex gap-0.5 p-0.5 rounded-xl" style={{ background: 'hsl(140 14% 93%)' }}>
+        <div className="inline-flex gap-0.5 p-0.5 rounded-xl" style={{ background: 'var(--color-neutral-200)' }}>
           {abas.map(({ value, label, Icon }) => {
             const isActive = tab === value;
             return (
@@ -129,7 +129,7 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
                 key={value}
                 onClick={() => setTab(value)}
                 className="relative flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-[12px] font-semibold outline-none transition-colors duration-150"
-                style={{ color: isActive ? '#fff' : 'hsl(150 8% 40%)' }}
+                style={{ color: isActive ? '#fff' : 'var(--color-neutral-500)' }}
               >
                 {isActive && (
                   <motion.div

@@ -59,7 +59,7 @@ export default function MembrosLoteCard({ loteId, cor, podeGerir = true }) {
     if (await updateMembro(m.id, { participa_rateio: m.participa_rateio === false })) carregar();
   };
 
-  const inputStyle = { background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor };
+  const inputStyle = { background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor };
 
   return (
     <div className="card p-4">
@@ -87,12 +87,12 @@ export default function MembrosLoteCard({ loteId, cor, podeGerir = true }) {
                   {m.nome}
                   {m.papel === 'admin' && (
                     <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full inline-flex items-center gap-0.5"
-                      style={{ background: `${cor}18`, color: cor }}><ShieldCheck size={10} /> Admin</span>
+                      style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}><ShieldCheck size={10} /> Admin</span>
                   )}
                   <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full"
                     style={m.participa_rateio === false
-                      ? { background: 'hsl(210 30% 93%)', color: 'hsl(210 25% 40%)' }
-                      : { background: 'hsl(152 50% 92%)', color: 'hsl(152 55% 28%)' }}>
+                      ? { background: 'var(--color-blue-100)', color: 'var(--color-blue-700)' }
+                      : { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }}>
                     {m.participa_rateio === false ? 'Só acesso' : 'Sócio'}
                   </span>
                 </p>
@@ -103,11 +103,11 @@ export default function MembrosLoteCard({ loteId, cor, podeGerir = true }) {
               {podeGerir && (
                 <div className="flex items-center gap-1.5 ml-auto">
                   <button onClick={() => alternarSocio(m)} className="text-[10.5px] font-bold px-2 py-1 rounded-lg"
-                    style={{ background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}>
+                    style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                     {m.participa_rateio === false ? 'Tornar sócio' : 'Só acesso'}
                   </button>
                   <button onClick={() => alternarPapel(m)} className="text-[10.5px] font-bold px-2 py-1 rounded-lg"
-                    style={{ background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}>
+                    style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                     {m.papel === 'admin' ? 'Tirar admin' : 'Tornar admin'}
                   </button>
                   <button onClick={() => remover(m)} aria-label={`Remover ${m.nome}`}
@@ -122,7 +122,7 @@ export default function MembrosLoteCard({ loteId, cor, podeGerir = true }) {
       )}
 
       {aberto && (
-        <div className="mt-3 p-3 rounded-xl flex flex-col gap-2" style={{ background: `${cor}08`, border: `1px solid ${cor}25` }}>
+        <div className="mt-3 p-3 rounded-xl flex flex-col gap-2" style={{ background: `color-mix(in srgb, ${cor} 3%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 15%, transparent)` }}>
           <input placeholder="Nome (ex.: Samuel)" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))}
             className="w-full rounded-xl border px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2" style={inputStyle} />
           <input type="email" placeholder="E-mail da conta dele" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
@@ -142,7 +142,7 @@ export default function MembrosLoteCard({ loteId, cor, podeGerir = true }) {
               {salvando ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Adicionar sócio
             </button>
             <button onClick={() => setAberto(false)} className="px-4 py-2.5 rounded-xl text-[13px] font-bold"
-              style={{ background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}>Cancelar</button>
+              style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>Cancelar</button>
           </div>
         </div>
       )}

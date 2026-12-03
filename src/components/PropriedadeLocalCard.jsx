@@ -78,18 +78,18 @@ export default function PropriedadeLocalCard({ propriedade, onSaved }) {
               <p className="text-[11px] text-muted-foreground">Base do clima e da irrigação para os lotes desta propriedade.</p>
               <button onClick={usarGps}
                 className="flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-[12px] text-white"
-                style={{ background: 'hsl(156 64% 31%)' }}>
+                style={{ background: 'var(--color-accent-700)' }}>
                 <Crosshair size={14} /> Usar meu GPS agora
               </button>
               <div className="grid grid-cols-2 gap-2">
                 <input value={lat} onChange={e => setLat(e.target.value)} placeholder="Latitude (-15.7942)"
-                  className="w-full rounded-xl border px-3 py-2 text-sm bg-background" style={{ borderColor: 'hsl(156 30% 80%)' }} />
+                  className="w-full rounded-xl border px-3 py-2 text-sm bg-background" style={{ borderColor: 'var(--color-accent-200)' }} />
                 <input value={lon} onChange={e => setLon(e.target.value)} placeholder="Longitude (-47.8825)"
-                  className="w-full rounded-xl border px-3 py-2 text-sm bg-background" style={{ borderColor: 'hsl(156 30% 80%)' }} />
+                  className="w-full rounded-xl border px-3 py-2 text-sm bg-background" style={{ borderColor: 'var(--color-accent-200)' }} />
               </div>
               <button onClick={salvar} disabled={salvando}
                 className="flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-[13px] text-white disabled:opacity-40"
-                style={{ background: 'hsl(156 64% 31%)' }}>
+                style={{ background: 'var(--color-accent-700)' }}>
                 {salvando ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
                 {salvando ? 'Salvando…' : 'Salvar localização'}
               </button>

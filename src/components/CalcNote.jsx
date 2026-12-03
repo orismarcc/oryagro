@@ -14,7 +14,7 @@ import { Info, ChevronDown } from 'lucide-react';
  * @param {string} cor    - cor de destaque
  * @param {ReactNode} children - conteúdo (use <li> para itens; vira <ul>)
  */
-export default function CalcNote({ title = 'Como é calculado', cor = 'hsl(156 64% 31%)', children }) {
+export default function CalcNote({ title = 'Como é calculado', cor = 'var(--color-accent-700)', children }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2">
@@ -32,7 +32,7 @@ export default function CalcNote({ title = 'Como é calculado', cor = 'hsl(156 6
       {open && (
         <ul
           className="mt-1.5 flex flex-col gap-1 rounded-xl px-3 py-2 text-[11px] leading-snug text-muted-foreground list-disc list-inside"
-          style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 90%)' }}
+          style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
         >
           {children}
         </ul>

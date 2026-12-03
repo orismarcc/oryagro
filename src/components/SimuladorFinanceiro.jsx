@@ -193,7 +193,7 @@ export default function SimuladorFinanceiro({ cultura }) {
           <h2 className="font-display text-lg font-bold text-foreground">Simulador Financeiro</h2>
           {isCampo && <p className="text-[11px] font-bold uppercase tracking-wide mt-0.5" style={{ color: cor }}>Quantidades para {areaLabel}</p>}
           {plantioSaved && (
-            <p className="text-[12px] font-medium flex items-center gap-1 mt-0.5" style={{ color: 'hsl(142 72% 30%)' }}>
+            <p className="text-[12px] font-medium flex items-center gap-1 mt-0.5" style={{ color: 'var(--color-accent-700)' }}>
               <CheckCircle2 size={12} /> Plantio "{plantioSaved.nome}" registrado
             </p>
           )}
@@ -247,8 +247,8 @@ export default function SimuladorFinanceiro({ cultura }) {
               <button type="button" onClick={() => setShowMapa(true)}
                 className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-bold mt-3"
                 style={geoDemarcado
-                  ? { background: `${cor}18`, color: cor, border: `1px solid ${cor}40` }
-                  : { background: 'hsl(156 30% 93%)', color: 'hsl(156 45% 28%)', border: '1px dashed hsl(156 40% 60%)' }}>
+                  ? { background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor, border: `1px solid color-mix(in srgb, ${cor} 25%, transparent)` }
+                  : { background: 'var(--color-accent-100)', color: 'var(--color-accent-800)', border: '1px dashed var(--color-accent-400)' }}>
                 <MapPin size={13} />
                 {geoDemarcado
                   ? `Área demarcada: ${Number(geoDemarcado.area_gps_ha).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ha — editar`
@@ -256,22 +256,22 @@ export default function SimuladorFinanceiro({ cultura }) {
               </button>
             )}
 
-            <div className="mt-3 rounded-xl px-4 py-3" style={{ background: `${cor}10`, border: `1px solid ${cor}22` }}>
+            <div className="mt-3 rounded-xl px-4 py-3" style={{ background: `color-mix(in srgb, ${cor} 6%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
               {isCampo ? (
                 <>
-                  <p className="text-[11px] mb-0.5" style={{ color: `${cor}80` }}>
+                  <p className="text-[11px] mb-0.5" style={{ color: `color-mix(in srgb, ${cor} 50%, transparent)` }}>
                     {dim.areaHa || 0} ha · {textoEspacamento(parseFloat(valores.espacamentoLinhas) || cultura.espacamento.linhas, parseFloat(valores.espacamentoPlantas) || cultura.espacamento.plantas, dim.entreDupla)} · {fmtNum(dim.plantasPorHa)} plantas/ha
                   </p>
                   <p className="text-[13px] font-semibold" style={{ color: cor }}>
                     {fmtNum(dim.numLinhas)} linhas × ~{fmtNum(dim.comprimentoLinha)} m · {fmtNum(dim.plantasPorLinha)} pl/linha
                   </p>
-                  <p className="text-[12px] font-semibold mt-0.5" style={{ color: `${cor}b0` }}>
+                  <p className="text-[12px] font-semibold mt-0.5" style={{ color: `color-mix(in srgb, ${cor} 69%, transparent)` }}>
                     {(dim.plantasPorHa || 0).toLocaleString('pt-BR')} pl/ha → {(dim.totalPlantas || 0).toLocaleString('pt-BR')} plantas
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-[11px] mb-0.5" style={{ color: `${cor}80` }}>
+                  <p className="text-[11px] mb-0.5" style={{ color: `color-mix(in srgb, ${cor} 50%, transparent)` }}>
                     {dim.comp || 0} × {dim.larg || 0} m = {(dim.area || 0).toFixed(1)} m²
                   </p>
                   <p className="text-[13px] font-semibold" style={{ color: cor }}>
@@ -283,7 +283,7 @@ export default function SimuladorFinanceiro({ cultura }) {
 
             {/* ── Espaldeira: estacas/mourões + arame (maracujá, uva…) ── */}
             {cultura.espaldeira && (
-              <div className="mt-3 rounded-xl px-4 py-3" style={{ background: `${cor}08`, border: `1px solid ${cor}22` }}>
+              <div className="mt-3 rounded-xl px-4 py-3" style={{ background: `color-mix(in srgb, ${cor} 3%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
                 <p className="text-[11px] font-bold mb-2 flex items-center gap-1.5" style={{ color: cor }}>
                   🪵 Espaldeira — estacas/mourões + arame
                 </p>
@@ -296,14 +296,14 @@ export default function SimuladorFinanceiro({ cultura }) {
                     placeholder={String(cultura.insumos.mouroes?.precoUnitario || 18)} />
                 </div>
                 <p className="text-[13px] font-semibold mt-2" style={{ color: cor }}>
-                  {fmtNum(dim.numLinhas)} linhas <span className="font-normal text-[11px]" style={{ color: `${cor}90` }}>(calculado da área ÷ comprimento)</span>
+                  {fmtNum(dim.numLinhas)} linhas <span className="font-normal text-[11px]" style={{ color: `color-mix(in srgb, ${cor} 56%, transparent)` }}>(calculado da área ÷ comprimento)</span>
                   {' '}· {fmtNum(dim.estacas)} estacas
-                  <span className="font-normal" style={{ color: `${cor}90` }}> (1 a cada {(parseFloat(valores.espEstaca) || cultura.espaldeira.espacamentoMourao || 5)} m por linha)</span>
+                  <span className="font-normal" style={{ color: `color-mix(in srgb, ${cor} 56%, transparent)` }}> (1 a cada {(parseFloat(valores.espEstaca) || cultura.espaldeira.espacamentoMourao || 5)} m por linha)</span>
                   {' '}· ≈ {resultado.formatBRL(resultado.custoEstacas)}
                 </p>
 
                 {cultura.insumos?.arame && (
-                  <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${cor}22` }}>
+                  <div className="mt-3 pt-3" style={{ borderTop: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
                     <div className="flex flex-wrap items-end gap-3">
                       <NumField label="Arame (kg)"     field="arameKg"    valores={valores} onChange={handleChange} suffix="kg" width="w-28"
                         placeholder={String(Math.round(resultado.arameKg))} />
@@ -336,7 +336,7 @@ export default function SimuladorFinanceiro({ cultura }) {
                   onChange={e => setMetaLucro(e.target.value)}
                   placeholder="ex.: 30000"
                   className="w-40 px-3 py-2 rounded-xl text-[13px] font-semibold text-foreground outline-none"
-                  style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+                  style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
                 />
               </div>
             </div>
@@ -368,11 +368,11 @@ export default function SimuladorFinanceiro({ cultura }) {
 
               {/* Payback */}
               <div className="rounded-xl px-3.5 py-3 mb-3 flex items-center justify-between"
-                style={{ background: resultado.paybackAno ? `${cor}0f` : 'hsl(4 80% 96%)', border: `1px solid ${resultado.paybackAno ? `${cor}30` : '#fca5a5'}` }}>
-                <span className="text-[11px] font-semibold" style={{ color: resultado.paybackAno ? cor : '#dc2626' }}>
+                style={{ background: resultado.paybackAno ? `color-mix(in srgb, ${cor} 6%, transparent)` : 'var(--color-red-50)', border: `1px solid ${resultado.paybackAno ? `color-mix(in srgb, ${cor} 19%, transparent)` : 'var(--color-red-300)'}` }}>
+                <span className="text-[11px] font-semibold" style={{ color: resultado.paybackAno ? cor : 'var(--color-red-600)' }}>
                   {resultado.paybackAno ? 'Retorno do investimento (payback)' : 'Não se paga no horizonte'}
                 </span>
-                <span className="text-[15px] font-black" style={{ color: resultado.paybackAno ? cor : '#dc2626' }}>
+                <span className="text-[15px] font-black" style={{ color: resultado.paybackAno ? cor : 'var(--color-red-600)' }}>
                   {resultado.paybackAno ? `Ano ${resultado.paybackAno}` : '—'}
                 </span>
               </div>
@@ -394,13 +394,13 @@ export default function SimuladorFinanceiro({ cultura }) {
                     {resultado.projecaoMultiAno.map((r) => {
                       const pay = resultado.paybackAno === r.ano;
                       return (
-                        <tr key={r.ano} style={{ borderTop: '1px solid hsl(150 14% 90%)', background: pay ? `${cor}0c` : 'transparent' }}>
+                        <tr key={r.ano} style={{ borderTop: '1px solid var(--color-neutral-200)', background: pay ? `color-mix(in srgb, ${cor} 5%, transparent)` : 'transparent' }}>
                           <td className="py-1.5 px-1 font-bold text-foreground">{r.ano}{pay && ' 🏁'}</td>
                           <td className="py-1.5 px-1 text-right tabular-nums text-muted-foreground">{Math.round(r.fator * 100)}%</td>
                           <td className="py-1.5 px-1 text-right tabular-nums text-foreground">{resultado.formatBRL(r.receita)}</td>
-                          <td className="py-1.5 px-1 text-right tabular-nums" style={{ color: '#b5451b' }}>{resultado.formatBRL(r.custo)}</td>
-                          <td className="py-1.5 px-1 text-right tabular-nums font-semibold" style={{ color: r.lucro >= 0 ? 'hsl(142 72% 30%)' : '#dc2626' }}>{resultado.formatBRL(r.lucro)}</td>
-                          <td className="py-1.5 px-1 text-right tabular-nums font-bold" style={{ color: r.acumulado >= 0 ? 'hsl(142 72% 30%)' : '#dc2626' }}>{resultado.formatBRL(r.acumulado)}</td>
+                          <td className="py-1.5 px-1 text-right tabular-nums" style={{ color: 'var(--color-orange-700)' }}>{resultado.formatBRL(r.custo)}</td>
+                          <td className="py-1.5 px-1 text-right tabular-nums font-semibold" style={{ color: r.lucro >= 0 ? 'var(--color-accent-700)' : 'var(--color-red-600)' }}>{resultado.formatBRL(r.lucro)}</td>
+                          <td className="py-1.5 px-1 text-right tabular-nums font-bold" style={{ color: r.acumulado >= 0 ? 'var(--color-accent-700)' : 'var(--color-red-600)' }}>{resultado.formatBRL(r.acumulado)}</td>
                         </tr>
                       );
                     })}
@@ -424,7 +424,7 @@ export default function SimuladorFinanceiro({ cultura }) {
                 className="flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-xl border transition-colors"
                 style={editInsumos
                   ? { background: cor, color: '#fff', borderColor: cor }
-                  : { background: 'transparent', color: cor, borderColor: `${cor}40` }}
+                  : { background: 'transparent', color: cor, borderColor: `color-mix(in srgb, ${cor} 25%, transparent)` }}
               >
                 {editInsumos ? <><Check size={11} /> Concluir</> : <><Pencil size={11} /> Editar</>}
               </button>
@@ -444,7 +444,7 @@ export default function SimuladorFinanceiro({ cultura }) {
                   valor={valores.nitratoCalcio} valorPadrao={ins.nitratoCalcio.padrao} params={scaledParams(ins.nitratoCalcio)} unidade={unidadeArea(ins.nitratoCalcio.unidade)} onChange={handleChange} />
 
                 {/* Editable prices */}
-                <div className="mt-4 pt-3" style={{ borderTop: '1px solid hsl(140 13% 90%)' }}>
+                <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
                   <p className="section-label mb-3" style={{ color: cor }}>Preço por unidade (R$)</p>
                   <div className="grid grid-cols-2 gap-3">
                     <NumField label="Calcário / kg"        field="precoCalcareo"  valores={valores} onChange={handleChange} prefix="R$" width="w-full" />
@@ -460,7 +460,7 @@ export default function SimuladorFinanceiro({ cultura }) {
               <div className="flex flex-col">
                 {insumoRows.map((row, i, arr) => (
                   <div key={row.label} className="flex items-center justify-between py-2.5"
-                    style={{ borderBottom: i < arr.length - 1 ? '1px solid hsl(140 13% 92%)' : 'none' }}>
+                    style={{ borderBottom: i < arr.length - 1 ? '1px solid var(--color-neutral-200)' : 'none' }}>
                     <span className="text-[13px] text-muted-foreground">{row.label}</span>
                     <span className="font-display text-[15px] font-bold" style={{ color: cor }}>
                       {typeof row.value === 'number'
@@ -566,7 +566,7 @@ export default function SimuladorFinanceiro({ cultura }) {
                 value={propId}
                 onChange={e => setPropId(e.target.value)}
                 className="w-full rounded-xl border px-3 py-2 text-sm bg-background outline-none"
-                style={{ borderColor: 'hsl(152 14% 84%)' }}
+                style={{ borderColor: 'var(--color-neutral-300)' }}
               >
                 <option value="">Selecione a propriedade…</option>
                 {propriedades.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
@@ -583,7 +583,7 @@ export default function SimuladorFinanceiro({ cultura }) {
               <Label>Data de plantio</Label>
               <Input type="date" value={plantioData} onChange={e => setPlantioData(e.target.value)} />
             </div>
-            <div className="rounded-xl px-3 py-2.5 text-xs" style={{ background: `${cor}0d`, border: `1px solid ${cor}20` }}>
+            <div className="rounded-xl px-3 py-2.5 text-xs" style={{ background: `color-mix(in srgb, ${cor} 5%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
               <div className="font-semibold text-foreground mb-1">Resumo</div>
               {isCampo ? <span>{dim.areaHa} ha · {dim.totalPlantas?.toLocaleString('pt-BR')} plantas</span>
                        : <span>{dim.comp}×{dim.larg}m · {dim.totalPlantas} plantas</span>}

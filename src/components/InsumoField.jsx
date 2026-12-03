@@ -46,7 +46,7 @@ export default function InsumoField({
   return (
     <div className="flex items-center gap-2 mb-3">
       <div className="flex flex-col gap-1 flex-1 max-w-[280px]">
-        <Label htmlFor={campo} className="normal-case text-xs text-gray-500 font-medium tracking-normal">
+        <Label htmlFor={campo} className="normal-case text-xs text-neutral-500 font-medium tracking-normal">
           {label}
         </Label>
         <div className="relative flex items-center">
@@ -58,7 +58,7 @@ export default function InsumoField({
             className={hasError ? 'border-red-400 ring-red-200 focus:ring-red-300' : ''}
           />
           {unidade && (
-            <span className="absolute right-3 text-xs text-gray-400 pointer-events-none">{unidade}</span>
+            <span className="absolute right-3 text-xs text-neutral-400 pointer-events-none">{unidade}</span>
           )}
         </div>
       </div>
@@ -67,7 +67,7 @@ export default function InsumoField({
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" onClick={handleReset} className="h-7 w-7 text-gray-400 hover:text-gray-700">
+              <Button variant="ghost" size="icon" onClick={handleReset} className="h-7 w-7 text-neutral-400 hover:text-neutral-700">
                 <RotateCcw size={13} />
               </Button>
             </TooltipTrigger>

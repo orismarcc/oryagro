@@ -21,7 +21,7 @@ function CulturaSelect({ value, onChange, exclude }) {
   return (
     <select value={value} onChange={e => onChange(e.target.value)}
       className="w-full rounded-xl border px-2 py-2 text-[13px] font-semibold bg-background outline-none"
-      style={{ borderColor: `${CULTURAS[value]?.cor || '#16a34a'}55` }}>
+      style={{ borderColor: `color-mix(in srgb, ${CULTURAS[value]?.cor || 'var(--color-accent-600)'} 33%, transparent)` }}>
       {CULTURAS_LIST.filter(c => c.id !== exclude).map(c => (
         <option key={c.id} value={c.id}>{c.emoji} {c.nome}</option>
       ))}
@@ -34,7 +34,7 @@ function MiniInput({ value, onChange, placeholder }) {
     <input type="number" step="0.1" value={value ?? ''} placeholder={placeholder}
       onChange={e => { const r = e.target.value; onChange(r === '' ? '' : parseFloat(r) || 0); }}
       className="w-full rounded-lg border px-2 py-1.5 text-[12.5px] text-center bg-background outline-none"
-      style={{ borderColor: 'hsl(152 14% 82%)' }} />
+      style={{ borderColor: 'var(--color-neutral-300)' }} />
   );
 }
 
@@ -112,7 +112,7 @@ export default function ComparacaoDireta() {
       </td>
     );
     return (
-      <tr style={{ borderTop: '1px solid hsl(150 14% 91%)' }}>
+      <tr style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
         <td className="py-1.5 pr-1 text-[11px] text-muted-foreground">{label}</td>
         {cell(va, w === 1, corA)}
         {cell(vb, w === -1, corB)}

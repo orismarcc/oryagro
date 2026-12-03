@@ -92,15 +92,15 @@ export default function InstallPWA() {
             className="flex items-center gap-3 rounded-2xl shadow-lg p-3"
             style={{
               background: 'white',
-              border: '1px solid hsl(140 13% 88%)',
+              border: '1px solid var(--color-neutral-200)',
             }}
           >
             <div
               className="flex items-center justify-center rounded-xl flex-shrink-0"
               style={{
                 width: 40, height: 40,
-                background: 'hsl(142 60% 95%)',
-                color: 'hsl(156 64% 31%)',
+                background: 'var(--color-accent-50)',
+                color: 'var(--color-accent-700)',
               }}
             >
               <Download size={20} />
@@ -121,7 +121,7 @@ export default function InstallPWA() {
               <button
                 onClick={handleInstall}
                 className="px-3 py-2 rounded-xl text-[12px] font-bold text-white flex-shrink-0"
-                style={{ background: 'hsl(156 64% 31%)' }}
+                style={{ background: 'var(--color-accent-700)' }}
               >
                 Instalar
               </button>

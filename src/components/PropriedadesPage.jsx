@@ -9,8 +9,8 @@ import { resolveLifecycle } from '../lib/lifecycle';
 import { useFarm } from '../context/FarmContext';
 import { can, FARM_ACTIONS } from '../lib/permissions';
 
-const BRAND = 'hsl(156 64% 31%)';
-const GOLD  = 'hsl(36 92% 42%)';
+const BRAND = 'var(--color-accent-700)';
+const GOLD  = 'var(--color-orange-500)';
 
 function StatCard({ icon: Icon, label, value, accent }) {
   return (
@@ -19,7 +19,7 @@ function StatCard({ icon: Icon, label, value, accent }) {
         <Icon size={13} style={{ color: accent ? GOLD : BRAND }} />
         <span className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">{label}</span>
       </div>
-      <p className="text-[20px] font-black leading-none tabular-nums" style={{ color: accent ? GOLD : 'var(--fg)' }}>{value}</p>
+      <p className="text-[20px] font-black leading-none tabular-nums" style={{ color: accent ? GOLD : 'var(--color-text-primary)' }}>{value}</p>
     </div>
   );
 }
@@ -43,7 +43,7 @@ function PropriedadeForm({ initial, onSave, onCancel, saving }) {
           type="text" value={nome} onChange={e => setNome(e.target.value)}
           placeholder="Ex: Sítio Portuga" required
           className="w-full mt-1 px-3 py-2.5 rounded-xl text-[13px] outline-none"
-          style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+          style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
         />
       </div>
       <div>
@@ -52,18 +52,18 @@ function PropriedadeForm({ initial, onSave, onCancel, saving }) {
           type="text" value={desc} onChange={e => setDesc(e.target.value)}
           placeholder="Ex: 5 ha, Mato Grosso"
           className="w-full mt-1 px-3 py-2.5 rounded-xl text-[13px] outline-none"
-          style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+          style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
         />
       </div>
       <div className="flex gap-2">
         <button type="button" onClick={onCancel}
           className="flex-1 py-2.5 rounded-xl text-[12px] font-semibold border"
-          style={{ borderColor: 'hsl(140 13% 88%)', color: 'hsl(150 8% 45%)' }}>
+          style={{ borderColor: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
           Cancelar
         </button>
         <button type="submit" disabled={saving || !nome.trim()}
           className="flex-1 py-2.5 rounded-xl text-[12px] font-bold text-white disabled:opacity-50"
-          style={{ background: 'hsl(156 64% 31%)' }}>
+          style={{ background: 'var(--color-accent-700)' }}>
           {saving ? 'Salvando…' : initial ? 'Salvar' : 'Criar'}
         </button>
       </div>
@@ -197,16 +197,16 @@ export default function PropriedadesPage({ onBack, onSelectPropriedade, onRefres
               <button
                 onClick={() => { setShowForm(true); setEditingId(null); }}
                 className="w-full card p-6 flex flex-col items-center gap-2.5 text-center transition-transform active:scale-[0.98]"
-                style={{ borderStyle: 'dashed', borderColor: 'hsl(156 64% 31% / 0.4)' }}
+                style={{ borderStyle: 'dashed', borderColor: 'color-mix(in srgb, var(--color-accent-700) 40%, transparent)' }}
               >
-                <span className="flex items-center justify-center w-11 h-11 rounded-2xl" style={{ background: 'hsl(156 64% 31% / 0.1)', color: 'hsl(156 64% 31%)' }}>
+                <span className="flex items-center justify-center w-11 h-11 rounded-2xl" style={{ background: 'color-mix(in srgb, var(--color-accent-700) 10%, transparent)', color: 'var(--color-accent-700)' }}>
                   <Building2 size={20} />
                 </span>
                 <p className="text-[13px] font-bold text-foreground">Criar primeira propriedade</p>
                 <p className="text-[11px] text-muted-foreground max-w-[17rem] leading-snug">
                   A propriedade organiza seus lotes, estoque e finanças num só lugar.
                 </p>
-                <span className="mt-1 text-[11px] font-bold px-3 py-1.5 rounded-xl" style={{ background: 'hsl(156 64% 31%)', color: '#fff' }}>
+                <span className="mt-1 text-[11px] font-bold px-3 py-1.5 rounded-xl" style={{ background: 'var(--color-accent-700)', color: '#fff' }}>
                   + Nova Propriedade
                 </span>
               </button>
@@ -226,7 +226,7 @@ export default function PropriedadesPage({ onBack, onSelectPropriedade, onRefres
                 }
                 const met = metricasPorProp[p.id] || { area: 0, culturas: new Set(), prontos: 0, ativos: 0 };
                 const emojis = [...met.culturas].map(cid => CULTURAS[cid]?.emoji).filter(Boolean).slice(0, 5);
-                const corProp = isMember ? 'hsl(217 91% 60%)' : BRAND;
+                const corProp = isMember ? 'var(--color-blue-500)' : BRAND;
                 return (
                   <motion.div key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ delay: i * 0.04, duration: 0.25 }}>
                     <button onClick={() => onSelectPropriedade(p)} className="card-interactive w-full text-left overflow-hidden"
@@ -241,13 +241,13 @@ export default function PropriedadesPage({ onBack, onSelectPropriedade, onRefres
                             <p className="text-[14.5px] font-bold text-foreground leading-tight truncate">{p.nome}</p>
                             {isMember && (
                               <span className="flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full"
-                                style={{ background: 'hsl(217 91% 60% / 0.12)', color: 'hsl(217 91% 45%)' }}>
+                                style={{ background: 'color-mix(in srgb, var(--color-blue-500) 12%, transparent)', color: 'var(--color-blue-700)' }}>
                                 Técnico
                               </span>
                             )}
                             {met.prontos > 0 && (
                               <span className="flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full"
-                                style={{ background: 'hsl(36 92% 50% / 0.16)', color: 'hsl(30 80% 32%)' }}>
+                                style={{ background: 'color-mix(in srgb, var(--color-orange-400) 16%, transparent)', color: 'var(--color-orange-800)' }}>
                                 🌾 {met.prontos} p/ colheita
                               </span>
                             )}
@@ -263,13 +263,13 @@ export default function PropriedadesPage({ onBack, onSelectPropriedade, onRefres
                                 onClick={() => handleDelete(p.id)}
                                 disabled={deletingId === p.id}
                                 className="text-[10px] font-bold px-2 py-1 rounded-lg"
-                                style={{ background: '#fee2e2', color: '#dc2626' }}>
+                                style={{ background: 'var(--color-red-100)', color: 'var(--color-red-600)' }}>
                                 {deletingId === p.id ? '…' : 'Excluir'}
                               </button>
                               <button
                                 onClick={() => setConfirmDeleteId(null)}
                                 className="text-[10px] font-medium px-2 py-1 rounded-lg"
-                                style={{ background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 45%)' }}>
+                                style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                                 Cancelar
                               </button>
                             </div>
@@ -294,13 +294,13 @@ export default function PropriedadesPage({ onBack, onSelectPropriedade, onRefres
                         </div>
                       </div>
                       {/* Métricas */}
-                      <div className="grid grid-cols-3 gap-px mx-4 mb-3 rounded-xl overflow-hidden" style={{ background: 'hsl(150 16% 91%)' }}>
+                      <div className="grid grid-cols-3 gap-px mx-4 mb-3 rounded-xl overflow-hidden" style={{ background: 'var(--color-neutral-200)' }}>
                         {[
                           [count, `lote${count !== 1 ? 's' : ''}`],
                           [met.area > 0 ? `${met.area.toLocaleString('pt-BR')} ha` : '—', 'área'],
                           [met.ativos, `ativo${met.ativos !== 1 ? 's' : ''}`],
                         ].map(([v, l]) => (
-                          <div key={l} className="py-2 text-center" style={{ background: 'hsl(140 20% 97%)' }}>
+                          <div key={l} className="py-2 text-center" style={{ background: 'var(--color-neutral-100)' }}>
                             <p className="text-[13px] font-black text-foreground leading-none tabular-nums">{v}</p>
                             <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground mt-0.5">{l}</p>
                           </div>
@@ -324,7 +324,7 @@ export default function PropriedadesPage({ onBack, onSelectPropriedade, onRefres
                 <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} style={{ overflow: 'hidden' }}>
                   <PropriedadeForm onSave={handleCreate} onCancel={() => { setShowForm(false); setCreateError(null); }} saving={saving} />
                   {createError && (
-                    <p className="text-[12px] font-medium mt-2 px-1" style={{ color: '#dc2626' }}>
+                    <p className="text-[12px] font-medium mt-2 px-1" style={{ color: 'var(--color-red-600)' }}>
                       {createError}
                     </p>
                   )}
@@ -335,7 +335,7 @@ export default function PropriedadesPage({ onBack, onSelectPropriedade, onRefres
             {!showForm && (
               <button onClick={() => { setShowForm(true); setEditingId(null); }}
                 className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl text-[13px] font-semibold transition-all active:scale-[0.98]"
-                style={{ background: 'hsl(156 64% 31% / 0.08)', color: 'hsl(156 64% 31%)', border: '1.5px dashed hsl(156 64% 31% / 0.4)' }}>
+                style={{ background: 'color-mix(in srgb, var(--color-accent-700) 8%, transparent)', color: 'var(--color-accent-700)', border: '1.5px dashed color-mix(in srgb, var(--color-accent-700) 40%, transparent)' }}>
                 <Plus size={15} /> Nova Propriedade
               </button>
             )}

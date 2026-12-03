@@ -29,7 +29,7 @@ const CAMPOS = [
 const TIPOS_SOLO = ['Arenoso', 'Franco-Arenoso', 'Franco', 'Franco-Argiloso', 'Argiloso'];
 const fmt = (n, d = 1) => (n == null || !isFinite(n) ? '—' : n.toFixed(d).replace('.', ','));
 
-export default function AnaliseSoloForm({ cultura, cor = '#16a34a', onChange }) {
+export default function AnaliseSoloForm({ cultura, cor = 'var(--color-accent-600)', onChange }) {
   const [ativo, setAtivo]     = useState(false);
   const [aberto, setAberto]   = useState(false);
   const [tipoSolo, setTipoSolo] = useState('');
@@ -54,15 +54,15 @@ export default function AnaliseSoloForm({ cultura, cor = '#16a34a', onChange }) 
   }, [ativo, analise, cultura]);
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ border: `1.5px solid ${cor}22` }}>
+    <div className="rounded-2xl overflow-hidden" style={{ border: `1.5px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
       {/* Cabeçalho / toggle */}
       <button
         type="button"
         onClick={() => { const n = !ativo; setAtivo(n); setAberto(n); }}
         className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left"
-        style={{ background: `${cor}0a` }}
+        style={{ background: `color-mix(in srgb, ${cor} 4%, transparent)` }}
       >
-        <span className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0" style={{ background: `${cor}18`, color: cor }}>
+        <span className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0" style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}>
           <FlaskConical size={15} />
         </span>
         <div className="flex-1 min-w-0">
@@ -72,7 +72,7 @@ export default function AnaliseSoloForm({ cultura, cor = '#16a34a', onChange }) 
           </p>
         </div>
         <span className="flex items-center gap-1">
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: ativo ? `${cor}1a` : 'hsl(140 14% 92%)', color: ativo ? cor : 'hsl(150 8% 50%)' }}>
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: ativo ? `color-mix(in srgb, ${cor} 10%, transparent)` : 'var(--color-neutral-200)', color: ativo ? cor : 'var(--color-neutral-500)' }}>
             {ativo ? 'Ativa' : 'Desativada'}
           </span>
           {aberto ? <ChevronUp size={15} className="text-muted-foreground" /> : <ChevronDown size={15} className="text-muted-foreground" />}
@@ -93,13 +93,13 @@ export default function AnaliseSoloForm({ cultura, cor = '#16a34a', onChange }) 
                   type="text" value={tipoSolo} onChange={e => setTipoSolo(e.target.value)}
                   placeholder="Ex.: Franco-Arenoso"
                   className="w-full px-3 py-2 rounded-xl text-[13px] outline-none"
-                  style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+                  style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
                 />
                 <div className="flex flex-wrap gap-1 mt-0.5">
                   {TIPOS_SOLO.map(t => (
                     <button key={t} type="button" onClick={() => setTipoSolo(t)}
                       className="text-[10px] font-semibold px-2 py-0.5 rounded-full transition-colors"
-                      style={tipoSolo === t ? { background: cor, color: '#fff' } : { background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 45%)' }}>
+                      style={tipoSolo === t ? { background: cor, color: '#fff' } : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                       {t}
                     </button>
                   ))}
@@ -118,7 +118,7 @@ export default function AnaliseSoloForm({ cultura, cor = '#16a34a', onChange }) 
                       value={analise[c.key] ?? ''} onChange={e => set(c.key, e.target.value)}
                       placeholder={c.opcional ? 'opcional' : '—'}
                       className="px-2.5 py-1.5 rounded-lg text-[13px] font-semibold outline-none"
-                      style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }}
+                      style={{ background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' }}
                     />
                     <span className="text-[9px] text-muted-foreground leading-tight">{c.hint}</span>
                   </div>
@@ -127,7 +127,7 @@ export default function AnaliseSoloForm({ cultura, cor = '#16a34a', onChange }) 
 
               {/* Prévia ao vivo */}
               {preview ? (
-                <div className="rounded-xl p-3 space-y-2" style={{ background: `${cor}0a`, border: `1px solid ${cor}22` }}>
+                <div className="rounded-xl p-3 space-y-2" style={{ background: `color-mix(in srgb, ${cor} 4%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
                   <p className="text-[11px] font-bold" style={{ color: cor }}>Prévia da interpretação</p>
                   <div className="grid grid-cols-4 gap-2 text-center">
                     <Mini label="CTC" value={fmt(preview.interp.indices.ctc, 2)} />

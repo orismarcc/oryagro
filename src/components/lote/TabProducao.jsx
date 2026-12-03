@@ -63,7 +63,7 @@ export default function TabProducao({
     addRegistro, removeRegistro,
   } = useProducaoRegistros(lote.id);
 
-  const cor = cultura?.cor ?? '#16a34a';
+  const cor = cultura?.cor ?? '#009966';
   const [calibrando, setCalibrando] = useState(false);
 
   // ── Meta da safra × colhido real ────────────────────────────────────────────
@@ -188,7 +188,7 @@ export default function TabProducao({
             <span className="text-[12px] font-bold text-foreground">
               Meta da safra {isPerene && anoRelativo != null ? `— ${anoRelativo}º ano` : ''}
             </span>
-            <span className="ml-auto text-[11px] font-black" style={{ color: pctMeta >= 100 ? '#16a34a' : cor }}>
+            <span className="ml-auto text-[11px] font-black" style={{ color: pctMeta >= 100 ? '#009966' : cor }}>
               {pctMeta}%
             </span>
           </div>
@@ -197,7 +197,7 @@ export default function TabProducao({
           <div className="h-3 rounded-full overflow-hidden" style={{ background: `${cor}18` }}>
             <div
               className="h-full rounded-full transition-all"
-              style={{ width: `${Math.min(100, pctMeta)}%`, background: pctMeta >= 100 ? '#16a34a' : cor }}
+              style={{ width: `${Math.min(100, pctMeta)}%`, background: pctMeta >= 100 ? '#009966' : cor }}
             />
           </div>
 
@@ -253,16 +253,16 @@ export default function TabProducao({
                     <stop offset="95%" stopColor={cor} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(140 13% 93%)" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ebebeb" vertical={false} />
                 <XAxis
                   dataKey="data"
-                  tick={{ fontSize: 9, fill: 'hsl(150 8% 55%)' }}
+                  tick={{ fontSize: 9, fill: '#a1a1a1' }}
                   axisLine={false} tickLine={false}
                   tickFormatter={fmtDateShort}
                   interval={6}
                 />
                 <YAxis
-                  tick={{ fontSize: 9, fill: 'hsl(150 8% 55%)' }}
+                  tick={{ fontSize: 9, fill: '#a1a1a1' }}
                   axisLine={false} tickLine={false}
                   tickFormatter={v => v > 0 ? `${v}kg` : ''}
                 />

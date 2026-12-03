@@ -28,7 +28,7 @@ import Logo from './Logo';
 import PendenciasCard from './rateio/PendenciasCard';
 import PropriedadeResumoCard from './PropriedadeResumoCard';
 
-const BRAND = 'hsl(156 64% 31%)';
+const BRAND = 'var(--color-accent-700)';
 
 /** 'YYYY-MM-DD' → 'DD/MM' sem passar por UTC (evita perder um dia). */
 function fmtDiaMes(iso) {
@@ -182,7 +182,7 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
             </motion.button>
             <motion.button whileTap={{ scale: 0.97 }} onClick={() => anotar({ agendado: true })}
               className="flex flex-col items-center justify-center px-4 rounded-2xl text-[11px] font-bold"
-              style={{ background: 'hsl(156 40% 94%)', color: BRAND }}>
+              style={{ background: 'var(--color-accent-50)', color: BRAND }}>
               <CalendarClock size={18} /> Agendar
             </motion.button>
           </div>
@@ -218,7 +218,7 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
                 const ehHoje = a.data_prevista === hoje;
                 return (
                   <div key={a.id} className="flex items-center gap-3 px-4 py-3"
-                    style={{ borderBottom: i < paraFazer.length - 1 ? '1px solid hsl(140 13% 93%)' : 'none' }}>
+                    style={{ borderBottom: i < paraFazer.length - 1 ? '1px solid var(--color-neutral-200)' : 'none' }}>
                     <span className="text-[19px] flex-shrink-0">{c.emoji}</span>
                     <button className="flex-1 min-w-0 text-left" onClick={() => anotar({ editar: a })}>
                       <p className="text-[13px] font-bold text-foreground truncate">{a.etapa}</p>
@@ -227,7 +227,7 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
                         {a.quantidade != null ? ` · ${fmtQ(a.quantidade)} ${a.unidade || ''}` : ''}
                       </p>
                       <p className="text-[10.5px] font-bold mt-0.5"
-                        style={{ color: atrasado ? '#dc2626' : ehHoje ? '#ea580c' : '#2563eb' }}>
+                        style={{ color: atrasado ? 'var(--color-red-600)' : ehHoje ? 'var(--color-orange-600)' : 'var(--color-blue-600)' }}>
                         {atrasado ? `Atrasado · ${fmtDiaMes(a.data_prevista)}` : ehHoje ? 'Hoje' : fmtDiaMes(a.data_prevista)}
                       </p>
                     </button>
@@ -245,12 +245,12 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
             {(estoqueBaixo.length > 0 || parcelas.length > 0) && (
               <div className="grid gap-2 mb-5">
                 {estoqueBaixo.length > 0 && (
-                  <Aviso cor="#b45309" fundo="#fffbeb" borda="#fde68a" Icon={Package} onClick={onGoEstoque}
+                  <Aviso cor="var(--color-orange-700)" fundo="var(--color-amber-50)" borda="var(--color-amber-200)" Icon={Package} onClick={onGoEstoque}
                     titulo={`${estoqueBaixo.length} ${estoqueBaixo.length > 1 ? 'itens' : 'item'} com estoque baixo`}
                     sub={estoqueBaixo.slice(0, 3).map(i => `${i.nome} (${fmtQ(i.quantidade)} ${i.unidade})`).join(' · ')} />
                 )}
                 {parcelas.length > 0 && (
-                  <Aviso cor="#1d4ed8" fundo="#eff6ff" borda="#bfdbfe" Icon={Wallet} onClick={onGoCompradores}
+                  <Aviso cor="var(--color-blue-700)" fundo="var(--color-blue-50)" borda="var(--color-blue-200)" Icon={Wallet} onClick={onGoCompradores}
                     titulo={`${fmtBRL(totalReceber)} a receber`}
                     sub={`${parcelas.length} parcela(s) vencida(s) ou nos próximos 7 dias`} />
                 )}
@@ -293,7 +293,7 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
                   return (
                     <button key={a.id} onClick={() => anotar({ editar: a })}
                       className="w-full flex items-center gap-3 px-4 py-2.5 text-left"
-                      style={{ borderBottom: i < recentes.length - 1 ? '1px solid hsl(140 13% 93%)' : 'none' }}>
+                      style={{ borderBottom: i < recentes.length - 1 ? '1px solid var(--color-neutral-200)' : 'none' }}>
                       <span className="text-[16px] flex-shrink-0">{c.emoji}</span>
                       <div className="flex-1 min-w-0">
                         <p className="text-[12.5px] font-semibold text-foreground truncate">{a.etapa}</p>
@@ -340,7 +340,7 @@ function Secao({ titulo, extra, acao, children, recolhivel = false, resumo = nul
       ) : (
         <button onClick={() => setAberta(true)} className="card w-full flex items-center gap-2 px-4 py-3 text-left">
           <span className={`flex-1 min-w-0 text-[12.5px] truncate ${alerta ? 'font-bold' : 'text-muted-foreground'}`}
-            style={alerta ? { color: 'hsl(4 76% 46%)' } : undefined}>{resumo || 'Toque para ver'}</span>
+            style={alerta ? { color: 'var(--color-red-600)' } : undefined}>{resumo || 'Toque para ver'}</span>
           <ChevronDown size={16} className="text-muted-foreground flex-shrink-0" />
         </button>
       )}
@@ -371,7 +371,7 @@ function LoteLinha({ lote, ultimo, ultima, prop, onClick }) {
   const faseCor = fase ? getFaseColor(lc.faseIndex) : null;
   return (
     <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3 text-left active:bg-black/[0.02]"
-      style={{ borderBottom: ultima ? 'none' : '1px solid hsl(140 13% 93%)', borderLeft: `3px solid ${c.cor}` }}>
+      style={{ borderBottom: ultima ? 'none' : '1px solid var(--color-neutral-200)', borderLeft: `3px solid ${c.cor}` }}>
       <span className="text-[22px] flex-shrink-0">{c.emoji}</span>
       <div className="flex-1 min-w-0">
         <p className="text-[13.5px] font-bold text-foreground truncate">{lote.nome}</p>

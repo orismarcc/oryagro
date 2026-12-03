@@ -231,11 +231,11 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
 
   return (
     <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
-        <Sprout size={14} className="text-green-500" />
-        <span className="text-[13px] font-bold text-gray-700">Produção Estimada — kg/ano</span>
+      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
+        <Sprout size={14} className="text-accent-500" />
+        <span className="text-[13px] font-bold text-neutral-700">Produção Estimada — kg/ano</span>
         {totalKgPico > 0 && (
-          <span className="ml-auto text-[10px] font-bold text-green-600 bg-green-50 rounded-full px-2 py-0.5">
+          <span className="ml-auto text-[10px] font-bold text-accent-600 bg-accent-50 rounded-full px-2 py-0.5">
             Pico: {fmtTon(totalKgPico)}
           </span>
         )}
@@ -258,7 +258,7 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
           return (
             <div key={l.id} className="flex items-center gap-1">
               <div className="w-2 h-2 rounded-sm flex-shrink-0" style={{ backgroundColor: c.cor }} />
-              <span className="text-[10px] text-gray-500">
+              <span className="text-[10px] text-neutral-500">
                 {basisLabel(l)} {l.nome}
               </span>
             </div>
@@ -268,56 +268,56 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
 
       {/* Produtividade real (se houver dados de colheita registrados) */}
       {realKgPlantaInfo && (
-        <div className="mx-4 mt-2 bg-green-50 border border-green-200 rounded-xl px-3 py-2">
+        <div className="mx-4 mt-2 bg-accent-50 border border-accent-200 rounded-xl px-3 py-2">
           <div className="flex items-center gap-1.5 mb-1">
-            <span className="text-[11px] font-bold text-green-700">📊 Real (média dos seus lotes)</span>
-            <span className="text-[10px] text-green-600 bg-green-100 rounded-full px-1.5 py-0.5 font-semibold">
+            <span className="text-[11px] font-bold text-accent-700">📊 Real (média dos seus lotes)</span>
+            <span className="text-[10px] text-accent-600 bg-accent-100 rounded-full px-1.5 py-0.5 font-semibold">
               {realKgPlantaInfo.avg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg/planta
             </span>
             {realKgPlantaInfo.embrapaAvg != null && (() => {
               const pct = ((realKgPlantaInfo.avg - realKgPlantaInfo.embrapaAvg) / realKgPlantaInfo.embrapaAvg) * 100;
               const sign = pct >= 0 ? '+' : '';
-              const color = pct >= 0 ? '#15803d' : '#b45309';
+              const color = pct >= 0 ? 'var(--color-accent-700)' : 'var(--color-orange-700)';
               return (
-                <span className="text-[9px] font-bold rounded-full px-1.5 py-0.5" style={{ color, background: pct >= 0 ? '#dcfce7' : '#fef3c7' }}>
+                <span className="text-[9px] font-bold rounded-full px-1.5 py-0.5" style={{ color, background: pct >= 0 ? 'var(--color-accent-100)' : 'var(--color-amber-100)' }}>
                   {sign}{pct.toFixed(0)}% vs Embrapa
                 </span>
               );
             })()}
           </div>
-          <p className="text-[9px] text-green-600/70">
+          <p className="text-[9px] text-accent-600/70">
             {realKgPlantaInfo.lotesCount} {realKgPlantaInfo.lotesCount === 1 ? 'lote concluído' : 'lotes concluídos'} · {realKgPlantaInfo.totalPlantas.toLocaleString('pt-BR')} plantas
           </p>
           {realKgPlantaInfo.embrapaAvg != null && (
-            <p className="text-[9px] text-gray-400 mt-0.5">
+            <p className="text-[9px] text-neutral-400 mt-0.5">
               📖 Ref. Embrapa: {realKgPlantaInfo.embrapaAvg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg/planta/ano
             </p>
           )}
         </div>
       )}
       {realKgHaInfo && (
-        <div className="mx-4 mt-2 bg-green-50 border border-green-200 rounded-xl px-3 py-2">
+        <div className="mx-4 mt-2 bg-accent-50 border border-accent-200 rounded-xl px-3 py-2">
           <div className="flex items-center gap-1.5 mb-1">
-            <span className="text-[11px] font-bold text-green-700">📊 Real (média dos seus lotes)</span>
-            <span className="text-[10px] text-green-600 bg-green-100 rounded-full px-1.5 py-0.5 font-semibold">
+            <span className="text-[11px] font-bold text-accent-700">📊 Real (média dos seus lotes)</span>
+            <span className="text-[10px] text-accent-600 bg-accent-100 rounded-full px-1.5 py-0.5 font-semibold">
               {Math.round(realKgHaInfo.avg).toLocaleString('pt-BR')} kg/ha
             </span>
             {realKgHaInfo.embrapaAvg != null && (() => {
               const pct = ((realKgHaInfo.avg - realKgHaInfo.embrapaAvg) / realKgHaInfo.embrapaAvg) * 100;
               const sign = pct >= 0 ? '+' : '';
-              const color = pct >= 0 ? '#15803d' : '#b45309';
+              const color = pct >= 0 ? 'var(--color-accent-700)' : 'var(--color-orange-700)';
               return (
-                <span className="text-[9px] font-bold rounded-full px-1.5 py-0.5" style={{ color, background: pct >= 0 ? '#dcfce7' : '#fef3c7' }}>
+                <span className="text-[9px] font-bold rounded-full px-1.5 py-0.5" style={{ color, background: pct >= 0 ? 'var(--color-accent-100)' : 'var(--color-amber-100)' }}>
                   {sign}{pct.toFixed(0)}% vs Embrapa
                 </span>
               );
             })()}
           </div>
-          <p className="text-[9px] text-green-600/70">
+          <p className="text-[9px] text-accent-600/70">
             {realKgHaInfo.lotesCount} {realKgHaInfo.lotesCount === 1 ? 'lote concluído' : 'lotes concluídos'} · {realKgHaInfo.totalHa.toFixed(2)} ha
           </p>
           {realKgHaInfo.embrapaAvg != null && (
-            <p className="text-[9px] text-gray-400 mt-0.5">
+            <p className="text-[9px] text-neutral-400 mt-0.5">
               📖 Ref. Embrapa: {Math.round(realKgHaInfo.embrapaAvg).toLocaleString('pt-BR')} kg/ha/ano
             </p>
           )}
@@ -327,20 +327,20 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
       {/* Item 1: kg/planta/ano estimado (Embrapa) para lotes ativos */}
       {kgPorPlantaInfo && !realKgPlantaInfo && (
         <div className="px-4 pt-1 pb-0">
-          <span className="text-[11px] font-bold text-green-700/80">
+          <span className="text-[11px] font-bold text-accent-700/80">
             📖 Embrapa ~{kgPorPlantaInfo.avg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg/planta/ano
           </span>
-          <span className="text-[10px] text-gray-400 ml-1">
+          <span className="text-[10px] text-neutral-400 ml-1">
             ({currentYear}, média ponderada · {kgPorPlantaInfo.totalPlantas.toLocaleString('pt-BR')} plantas · sem dados reais ainda)
           </span>
         </div>
       )}
       {kgPorPlantaInfo && realKgPlantaInfo && (
         <div className="px-4 pt-1 pb-0">
-          <span className="text-[11px] font-bold text-green-700/80">
+          <span className="text-[11px] font-bold text-accent-700/80">
             🌱 ~{kgPorPlantaInfo.avg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg/planta/ano
           </span>
-          <span className="text-[10px] text-gray-400 ml-1">
+          <span className="text-[10px] text-neutral-400 ml-1">
             ({currentYear}, lotes ativos · {kgPorPlantaInfo.totalPlantas.toLocaleString('pt-BR')} plantas)
           </span>
         </div>
@@ -374,7 +374,7 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
                   top: 0,
                   bottom: 16,
                   width: 1,
-                  borderLeft: '1px dashed #16a34a',
+                  borderLeft: '1px dashed var(--color-accent-600)',
                   pointerEvents: 'none',
                   zIndex: 10,
                 }}
@@ -392,7 +392,7 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
                   whiteSpace: 'nowrap',
                   fontSize: 9,
                   fontWeight: 700,
-                  color: '#16a34a',
+                  color: 'var(--color-accent-600)',
                   lineHeight: 1.4,
                 }}>
                   🌾 Início
@@ -409,7 +409,7 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
             return (
               <div key={yr} className="flex flex-col items-center flex-shrink-0" style={{ width: colWidth }}>
                 {totalKg > 0 && (
-                  <span className="text-[8px] text-gray-400 font-medium mb-0.5 text-center leading-none">
+                  <span className="text-[8px] text-neutral-400 font-medium mb-0.5 text-center leading-none">
                     {fmtTon(totalKg)}
                   </span>
                 )}
@@ -418,7 +418,7 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
                     className="rounded-t"
                     style={{
                       width: 28,
-                      backgroundColor: isCurrent ? '#16a34a' : isPast ? '#86efac' : '#4ade80',
+                      backgroundColor: isCurrent ? 'var(--color-accent-600)' : isPast ? 'var(--color-accent-300)' : 'var(--color-accent-400)',
                     }}
                     initial={{ height: 0 }}
                     animate={{ height: barH || (totalKg > 0 ? 2 : 0) }}
@@ -427,18 +427,18 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
                 </div>
                 <span
                   className="text-[9px] font-bold mt-1 text-center leading-none"
-                  style={{ color: isCurrent ? '#16a34a' : isPast ? '#cbd5e1' : '#94a3b8' }}
+                  style={{ color: isCurrent ? 'var(--color-accent-600)' : isPast ? 'var(--color-blue-200)' : 'var(--color-neutral-400)' }}
                 >
                   {yr}
                 </span>
-                {isCurrent && <div className="w-1 h-1 rounded-full bg-green-400 mt-0.5" />}
+                {isCurrent && <div className="w-1 h-1 rounded-full bg-accent-400 mt-0.5" />}
               </div>
             );
           })}
         </div>
       </div>
 
-      <p className="px-4 pb-3 text-[9px] text-gray-400 leading-relaxed">
+      <p className="px-4 pb-3 text-[9px] text-neutral-400 leading-relaxed">
         {(realKgPlantaInfo || realKgHaInfo)
           ? '* Projeção baseada em estimativas Embrapa. Produtividade real calculada a partir dos seus registros de colheita.'
           : '* Estimativa baseada em benchmarks Embrapa por cultura. Registre colheitas para ver sua produtividade real aqui.'}

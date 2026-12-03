@@ -42,12 +42,12 @@ const RAIO_FECHAMENTO = 12;
 
 /** Ícone de vértice (arrastável), numerado. */
 function iconeVertice(n, destaque = false) {
-  const cor = destaque ? '#f59e0b' : '#22c55e';
+  const cor = destaque ? '#ff8904' : '#00bc7d';
   return L.divIcon({
     className: '',
-    html: `<div style="width:22px;height:22px;border-radius:50%;background:${cor};border:2.5px solid #0f5132;
+    html: `<div style="width:22px;height:22px;border-radius:50%;background:${cor};border:2.5px solid #004f3b;
       box-shadow:0 2px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
-      color:#0f5132;font:700 11px/1 system-ui">${n}</div>`,
+      color:#004f3b;font:700 11px/1 system-ui">${n}</div>`,
     iconSize: [22, 22],
     iconAnchor: [11, 11],
   });
@@ -55,7 +55,7 @@ function iconeVertice(n, destaque = false) {
 
 /** Ícone da posição atual do GPS. */
 function iconeGps(preciso) {
-  const cor = preciso ? '#2563eb' : '#9ca3af';
+  const cor = preciso ? '#155dfc' : '#a1a1a1';
   return L.divIcon({
     className: '',
     html: `<div style="width:16px;height:16px;border-radius:50%;background:${cor};border:3px solid #fff;
@@ -106,9 +106,9 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
     const grp = L.layerGroup();
 
     if (pontos.length >= 3) {
-      L.polygon(pontos.map(p => [p.lat, p.lng]), { color: '#16a34a', weight: 2.5, fillOpacity: 0.22 }).addTo(grp);
+      L.polygon(pontos.map(p => [p.lat, p.lng]), { color: '#009966', weight: 2.5, fillOpacity: 0.22 }).addTo(grp);
     } else if (pontos.length === 2) {
-      L.polyline(pontos.map(p => [p.lat, p.lng]), { color: '#16a34a', weight: 2.5, dashArray: '5' }).addTo(grp);
+      L.polyline(pontos.map(p => [p.lat, p.lng]), { color: '#009966', weight: 2.5, dashArray: '5' }).addTo(grp);
     }
 
     pontos.forEach((p, i) => {
@@ -139,7 +139,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
     const grp = L.layerGroup();
     const preciso = gps.acc <= PRECISAO_OK;
     L.circle([gps.lat, gps.lng], {
-      radius: Math.max(gps.acc, 1), color: preciso ? '#2563eb' : '#9ca3af',
+      radius: Math.max(gps.acc, 1), color: preciso ? '#155dfc' : '#a1a1a1',
       weight: 1, fillOpacity: 0.12, dashArray: '4',
     }).addTo(grp);
     L.marker([gps.lat, gps.lng], { icon: iconeGps(preciso), interactive: false }).addTo(grp);
@@ -348,7 +348,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
           {MODOS.map(({ id, label, Icon }) => (
             <button key={id} onClick={() => setModo(id)}
               className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11.5px] font-bold transition-all"
-              style={modo === id ? { background: 'hsl(156 64% 31%)', color: 'white' } : { color: 'hsl(156 20% 40%)' }}>
+              style={modo === id ? { background: '#007a55', color: 'white' } : { color: '#737373' }}>
               <Icon size={13} /> {label}
             </button>
           ))}
@@ -361,7 +361,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
               <div style={{ position: 'relative', isolation: 'isolate' }}>
                 <div ref={mapDivRef} style={{
                   height: 300, width: '100%', borderRadius: 12, overflow: 'hidden',
-                  border: '1px solid hsl(152 14% 84%)', background: '#dddddd',
+                  border: '1px solid #d4d4d4', background: '#d4d4d4',
                   position: 'relative', zIndex: 0, isolation: 'isolate',
                 }} />
               </div>
@@ -372,21 +372,21 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
                   <button key={f.id} type="button" onClick={() => setFonteId(f.id)}
                     className="flex-shrink-0 px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold transition-all whitespace-nowrap"
                     style={fonteId === f.id
-                      ? { background: 'hsl(156 64% 31%)', color: 'white' }
-                      : { background: 'hsl(156 25% 93%)', color: 'hsl(156 40% 30%)' }}>
+                      ? { background: '#007a55', color: 'white' }
+                      : { background: '#d0fae5', color: '#007a55' }}>
                     {f.tipo === 'satelite' ? <Satellite size={11} className="inline mr-1" /> : '🗺 '}{f.label}
                   </button>
                 ))}
               </div>
 
               <div className="flex items-center gap-2 mt-2 flex-wrap">
-                <button onClick={localizarNoMapa} className="flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-lg" style={{ background: 'hsl(156 30% 92%)', color: 'hsl(156 45% 28%)' }}>
+                <button onClick={localizarNoMapa} className="flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-lg" style={{ background: '#d0fae5', color: '#006045' }}>
                   <Crosshair size={13} /> Centralizar em mim
                 </button>
-                <button onClick={desfazer} disabled={!pontos.length} className="flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-lg disabled:opacity-40" style={{ background: 'hsl(38 60% 92%)', color: '#b45309' }}>
+                <button onClick={desfazer} disabled={!pontos.length} className="flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-lg disabled:opacity-40" style={{ background: '#fef3c6', color: '#ca3500' }}>
                   <Undo2 size={13} /> Desfazer
                 </button>
-                <button onClick={limpar} disabled={!pontos.length} className="flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-lg disabled:opacity-40" style={{ background: 'hsl(4 60% 94%)', color: '#dc2626' }}>
+                <button onClick={limpar} disabled={!pontos.length} className="flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-lg disabled:opacity-40" style={{ background: '#ffe2e2', color: '#e7000b' }}>
                   <Trash2 size={13} /> Limpar
                 </button>
               </div>
@@ -401,13 +401,13 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
 
           {/* ── CAMINHAR: painel de GPS + marcação manual ── */}
           {modo === 'caminhar' && (
-            <div className="mt-3 rounded-2xl p-3.5" style={{ background: 'hsl(156 30% 96%)', border: '1px solid hsl(156 30% 86%)' }}>
+            <div className="mt-3 rounded-2xl p-3.5" style={{ background: '#ecfdf5', border: '1px solid #a4f4cf' }}>
               {/* Estado do GPS */}
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                  style={{ background: precisoOk ? 'hsl(142 60% 88%)' : 'hsl(38 80% 90%)' }}>
+                  style={{ background: precisoOk ? '#d0fae5' : '#fef3c6' }}>
                   <Satellite size={16} className={rastreando && !precisoOk ? 'animate-pulse' : ''}
-                    style={{ color: precisoOk ? '#15803d' : '#b45309' }} />
+                    style={{ color: precisoOk ? '#007a55' : '#ca3500' }} />
                 </div>
                 <div className="flex-1 min-w-0">
                   {!gps ? (
@@ -418,8 +418,8 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
                         Precisão ±{gps.acc} m
                         <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full"
                           style={precisoOk
-                            ? { background: 'hsl(142 60% 88%)', color: '#15803d' }
-                            : { background: 'hsl(38 80% 90%)', color: '#b45309' }}>
+                            ? { background: '#d0fae5', color: '#007a55' }
+                            : { background: '#fef3c6', color: '#ca3500' }}>
                           {precisoOk ? 'pronto' : `aguarde ±${PRECISAO_OK} m`}
                         </span>
                       </p>
@@ -434,7 +434,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
               {/* Marcar canto */}
               <button onClick={marcarPonto} disabled={!precisoOk}
                 className="w-full mt-3 py-3 rounded-xl font-bold text-[14px] text-white flex items-center justify-center gap-2 disabled:opacity-40"
-                style={{ background: 'hsl(156 64% 31%)' }}>
+                style={{ background: '#007a55' }}>
                 <MapPin size={16} />
                 {pontos.length === 0 ? 'Marcar 1º canto (aqui)' : `Marcar canto ${pontos.length + 1}`}
               </button>
@@ -443,9 +443,9 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
               {podeFechar && (
                 <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
                   className="mt-2 rounded-xl p-2.5 flex items-center gap-2"
-                  style={{ background: 'hsl(142 55% 92%)', border: '1px solid hsl(142 50% 78%)' }}>
-                  <CheckCircle2 size={15} style={{ color: '#15803d' }} />
-                  <p className="text-[11px] flex-1" style={{ color: '#166534' }}>
+                  style={{ background: '#d0fae5', border: '1px solid #a4f4cf' }}>
+                  <CheckCircle2 size={15} style={{ color: '#007a55' }} />
+                  <p className="text-[11px] flex-1" style={{ color: '#006045' }}>
                     Você está a {Math.round(distAoPrimeiro)} m do 1º canto — a área já pode ser fechada.
                   </p>
                 </motion.div>
@@ -454,7 +454,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
               <div className="flex items-center justify-between mt-2.5 text-[11px] text-muted-foreground">
                 <span>Cantos marcados: <strong className="text-foreground">{pontos.length}</strong></span>
                 {pontos.length > 0 && (
-                  <button onClick={desfazer} className="font-bold flex items-center gap-1" style={{ color: '#b45309' }}>
+                  <button onClick={desfazer} className="font-bold flex items-center gap-1" style={{ color: '#ca3500' }}>
                     <Undo2 size={12} /> Desfazer último
                   </button>
                 )}
@@ -474,19 +474,19 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
                 Marque apenas a coordenada central do talhão. Útil para ativar a previsão do tempo sem desenhar a área.
               </p>
               <button onClick={usarGpsPonto}
-                className="flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-[12px] text-white" style={{ background: 'hsl(156 64% 31%)' }}>
+                className="flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-[12px] text-white" style={{ background: '#007a55' }}>
                 <Crosshair size={14} /> Usar meu GPS agora
               </button>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Latitude</label>
                   <input value={latManual} onChange={e => setLatManual(e.target.value)} placeholder="-15.7942"
-                    className="w-full mt-1 rounded-xl border px-3 py-2 text-sm bg-background" style={{ borderColor: 'hsl(156 30% 80%)' }} />
+                    className="w-full mt-1 rounded-xl border px-3 py-2 text-sm bg-background" style={{ borderColor: '#a4f4cf' }} />
                 </div>
                 <div>
                   <label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Longitude</label>
                   <input value={lngManual} onChange={e => setLngManual(e.target.value)} placeholder="-47.8825"
-                    className="w-full mt-1 rounded-xl border px-3 py-2 text-sm bg-background" style={{ borderColor: 'hsl(156 30% 80%)' }} />
+                    className="w-full mt-1 rounded-xl border px-3 py-2 text-sm bg-background" style={{ borderColor: '#a4f4cf' }} />
                 </div>
               </div>
             </div>
@@ -494,17 +494,17 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
 
           {/* Resumo da área */}
           {comMapa && pontos.length >= 3 && (
-            <div className="mt-3 rounded-xl p-3 flex items-center justify-around" style={{ background: 'hsl(156 40% 95%)', border: '1px solid hsl(156 40% 85%)' }}>
+            <div className="mt-3 rounded-xl p-3 flex items-center justify-around" style={{ background: '#ecfdf5', border: '1px solid #a4f4cf' }}>
               <div className="text-center">
-                <p className="text-[17px] font-black leading-none" style={{ color: 'hsl(156 64% 28%)' }}>{area.toLocaleString('pt-BR', { maximumFractionDigits: 3 })}</p>
+                <p className="text-[17px] font-black leading-none" style={{ color: '#007a55' }}>{area.toLocaleString('pt-BR', { maximumFractionDigits: 3 })}</p>
                 <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground mt-0.5">hectares</p>
               </div>
               <div className="text-center">
-                <p className="text-[17px] font-black leading-none" style={{ color: 'hsl(156 64% 28%)' }}>{Math.round(perimetro)}</p>
+                <p className="text-[17px] font-black leading-none" style={{ color: '#007a55' }}>{Math.round(perimetro)}</p>
                 <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground mt-0.5">metros (perímetro)</p>
               </div>
               <div className="text-center">
-                <p className="text-[17px] font-black leading-none" style={{ color: 'hsl(156 64% 28%)' }}>{pontos.length}</p>
+                <p className="text-[17px] font-black leading-none" style={{ color: '#007a55' }}>{pontos.length}</p>
                 <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground mt-0.5">vértices</p>
               </div>
             </div>
@@ -515,7 +515,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
         <div className="p-3 border-t border-border flex-shrink-0" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }}>
           <button onClick={salvar} disabled={!podeSalvar || salvando}
             className="w-full py-3 rounded-xl font-bold text-[14px] text-white flex items-center justify-center gap-2 disabled:opacity-40"
-            style={{ background: podeFechar ? '#15803d' : 'hsl(156 64% 31%)' }}>
+            style={{ background: podeFechar ? '#007a55' : '#007a55' }}>
             {salvando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
             {salvando ? 'Salvando…'
               : modo === 'ponto' ? 'Salvar localização'

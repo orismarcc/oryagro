@@ -64,7 +64,7 @@ function svgParaPng(svgEl, filename) {
   });
 }
 
-export default function CroquiGenerator({ pontos, culturaNome = 'Cultura', cor = '#16a34a', onClose }) {
+export default function CroquiGenerator({ pontos, culturaNome = 'Cultura', cor = '#009966', onClose }) {
   const toast = useToast();
   const svgRef = useRef(null);
   const [dx, setDx] = useState('4');
@@ -132,7 +132,7 @@ export default function CroquiGenerator({ pontos, culturaNome = 'Cultura', cor =
         <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
           {/* Preview — proporção real do talhão (não corta) */}
           {svg && (
-            <div className="rounded-xl overflow-hidden border" style={{ borderColor: 'hsl(152 14% 84%)', background: '#f3f5f1' }}>
+            <div className="rounded-xl overflow-hidden border" style={{ borderColor: '#d4d4d4', background: '#f7f7f7' }}>
               <svg ref={svgRef} viewBox={`0 0 ${svg.W} ${svg.H}`}
                 preserveAspectRatio="xMidYMid meet"
                 style={{ width: '100%', height: 'auto', maxHeight: '48vh', display: 'block' }}>
@@ -141,14 +141,14 @@ export default function CroquiGenerator({ pontos, culturaNome = 'Cultura', cor =
                 {cercaIdx.map(i => {
                   const a = svg.V[i], b = svg.V[(i + 1) % svg.V.length];
                   return <line key={i} x1={svg.sx(a.x)} y1={svg.sy(a.y)} x2={svg.sx(b.x)} y2={svg.sy(b.y)}
-                    stroke="#1f6feb" strokeWidth={1.1} strokeLinecap="round" />;
+                    stroke="#155dfc" strokeWidth={1.1} strokeLinecap="round" />;
                 })}
                 {cro.covas.map((p, i) => <circle key={'p' + i} cx={svg.sx(p.x).toFixed(2)} cy={svg.sy(p.y).toFixed(2)} r={0.7} fill={cor} />)}
                 {/* barra de escala 10 m */}
-                <line x1={4} y1={svg.H - 4} x2={4 + escalaPx} y2={svg.H - 4} stroke="#334036" strokeWidth={0.5} />
-                <line x1={4} y1={svg.H - 5.4} x2={4} y2={svg.H - 2.6} stroke="#334036" strokeWidth={0.5} />
-                <line x1={4 + escalaPx} y1={svg.H - 5.4} x2={4 + escalaPx} y2={svg.H - 2.6} stroke="#334036" strokeWidth={0.5} />
-                <text x={4 + escalaPx / 2} y={svg.H - 6} fontSize={2.6} textAnchor="middle" fill="#5c6b60">10 m</text>
+                <line x1={4} y1={svg.H - 4} x2={4 + escalaPx} y2={svg.H - 4} stroke="#404040" strokeWidth={0.5} />
+                <line x1={4} y1={svg.H - 5.4} x2={4} y2={svg.H - 2.6} stroke="#404040" strokeWidth={0.5} />
+                <line x1={4 + escalaPx} y1={svg.H - 5.4} x2={4 + escalaPx} y2={svg.H - 2.6} stroke="#404040" strokeWidth={0.5} />
+                <text x={4 + escalaPx / 2} y={svg.H - 6} fontSize={2.6} textAnchor="middle" fill="#737373">10 m</text>
               </svg>
             </div>
           )}
@@ -184,8 +184,8 @@ export default function CroquiGenerator({ pontos, culturaNome = 'Cultura', cor =
                 <button key={e.i} type="button" onClick={() => toggleCerca(e.i)}
                   className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all"
                   style={cercaIdx.includes(e.i)
-                    ? { background: '#1f6feb', color: 'white' }
-                    : { background: 'hsl(210 30% 93%)', color: '#1f6feb' }}>
+                    ? { background: '#155dfc', color: 'white' }
+                    : { background: '#dbeafe', color: '#155dfc' }}>
                   Lado {e.i + 1} · {Math.round(e.len)} m
                 </button>
               ))}
@@ -208,7 +208,7 @@ export default function CroquiGenerator({ pontos, culturaNome = 'Cultura', cor =
         <div className="p-3 border-t border-border flex-shrink-0 flex gap-2" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }}>
           <button onClick={baixarGps} disabled={!cro.covas.length}
             className="px-3 py-3 rounded-xl font-bold text-[12px] flex items-center justify-center gap-1.5 disabled:opacity-40"
-            style={{ background: 'hsl(210 30% 93%)', color: '#1f6feb' }}>
+            style={{ background: '#dbeafe', color: '#155dfc' }}>
             <MapPin size={14} /> GPS
           </button>
           <button onClick={baixarPng} disabled={baixando || !cro.covas.length}

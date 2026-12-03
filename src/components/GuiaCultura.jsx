@@ -18,13 +18,13 @@ import { useAnotar } from '../context/AnotarContext';
 import { somaDias, totalNoLote, categoriaDaEtapa } from '../lib/guia';
 
 const TIPO_META = {
-  plantio:   { color: '#059669', emoji: '🌱', label: 'Plantio' },
-  adubo:     { color: '#d97706', emoji: '🧪', label: 'Adubação' },
-  foliar:    { color: '#2563eb', emoji: '🌿', label: 'Foliar' },
-  colheita:  { color: '#dc2626', emoji: '🌾', label: 'Colheita' },
-  manejo:    { color: '#7c3aed', emoji: '🔧', label: 'Manejo' },
-  especial:  { color: '#db2777', emoji: '⭐', label: 'Especial' },
-  aplicacao: { color: '#7c3aed', emoji: '🛡️', label: 'Aplicação' },
+  plantio:   { color: 'var(--color-accent-600)', emoji: '🌱', label: 'Plantio' },
+  adubo:     { color: 'var(--color-orange-500)', emoji: '🧪', label: 'Adubação' },
+  foliar:    { color: 'var(--color-blue-600)', emoji: '🌿', label: 'Foliar' },
+  colheita:  { color: 'var(--color-red-600)', emoji: '🌾', label: 'Colheita' },
+  manejo:    { color: 'var(--color-violet-600)', emoji: '🔧', label: 'Manejo' },
+  especial:  { color: 'var(--color-pink-600)', emoji: '⭐', label: 'Especial' },
+  aplicacao: { color: 'var(--color-violet-600)', emoji: '🛡️', label: 'Aplicação' },
 };
 
 const fmtBR = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
@@ -98,7 +98,7 @@ export default function GuiaCultura({ cultura, lotes = [] }) {
 
   return (
     <div className="px-4 pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 110px)' }}>
-      <div className="flex items-start gap-2.5 px-3.5 py-3 rounded-2xl mb-4" style={{ background: `${cor}0d`, border: `1px solid ${cor}26` }}>
+      <div className="flex items-start gap-2.5 px-3.5 py-3 rounded-2xl mb-4" style={{ background: `color-mix(in srgb, ${cor} 5%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 15%, transparent)` }}>
         <BookOpen size={16} style={{ color: cor }} className="flex-shrink-0 mt-0.5" />
         <p className="text-[12px] text-foreground/80 leading-snug">
           <strong>Guia de referência.</strong> Nada aqui é registrado. Use <strong>Agendar</strong> ou <strong>Já fiz</strong> em
@@ -143,7 +143,7 @@ export default function GuiaCultura({ cultura, lotes = [] }) {
               const tot = e.soloLote ? null : total(e.dose);  // o plano da análise já vem calculado p/ o lote
               const expandida = aberta === chave;
               return (
-                <div key={chave} style={{ borderBottom: i < g.itens.length - 1 ? '1px solid hsl(140 13% 93%)' : 'none' }}>
+                <div key={chave} style={{ borderBottom: i < g.itens.length - 1 ? '1px solid var(--color-neutral-200)' : 'none' }}>
                   <button onClick={() => setAberta(expandida ? null : chave)}
                     className="w-full flex items-start gap-3 px-3.5 py-3 text-left">
                     <span className="text-[17px] leading-none mt-0.5">{meta.emoji}</span>
@@ -199,7 +199,7 @@ function Chip({ on, cor, onClick, children }) {
   return (
     <button onClick={onClick}
       className="flex-shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-bold border whitespace-nowrap"
-      style={on ? { background: cor, borderColor: cor, color: '#fff' } : { background: '#fff', borderColor: 'hsl(140 13% 87%)', color: 'hsl(150 8% 35%)' }}>
+      style={on ? { background: cor, borderColor: cor, color: '#fff' } : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
       {children}
     </button>
   );
@@ -213,9 +213,9 @@ function PlanoAduboCard({ plano, lote, cor }) {
   const a = lote.analise_solo || {};
 
   return (
-    <div className="mb-4 rounded-2xl overflow-hidden" style={{ border: `1.5px solid ${cor}33` }}>
+    <div className="mb-4 rounded-2xl overflow-hidden" style={{ border: `1.5px solid color-mix(in srgb, ${cor} 20%, transparent)` }}>
       <button onClick={() => setAberto(v => !v)} className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left"
-        style={{ background: `${cor}10` }}>
+        style={{ background: `color-mix(in srgb, ${cor} 6%, transparent)` }}>
         <span className="text-[16px] leading-none">🧪</span>
         <div className="flex-1 min-w-0">
           <p className="text-[12px] font-bold text-foreground leading-tight">Plano de adubação — sua análise de solo</p>
@@ -236,7 +236,7 @@ function PlanoAduboCard({ plano, lote, cor }) {
               ['Sat. Al', fmt(idx.m) + '%'],
               ['Calagem', plano.precisaCalagem ? `${fmt(plano.calagem.adotada)} t/ha` : '—'],
             ].map(([l, v]) => (
-              <div key={l} className="rounded-xl py-1.5" style={{ background: `${cor}0c` }}>
+              <div key={l} className="rounded-xl py-1.5" style={{ background: `color-mix(in srgb, ${cor} 5%, transparent)` }}>
                 <p className="text-[9px] text-muted-foreground uppercase tracking-wider leading-none">{l}</p>
                 <p className="text-[12px] font-bold text-foreground leading-tight mt-0.5">{v}</p>
               </div>
@@ -257,14 +257,14 @@ function PlanoAduboCard({ plano, lote, cor }) {
           {plano.resumo?.length > 0 && (
             <div className="space-y-1">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Resumo de insumos</p>
-              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid hsl(140 13% 90%)' }}>
+              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--color-neutral-200)' }}>
                 {plano.resumo.map((r, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px]"
-                    style={{ background: i % 2 ? 'transparent' : 'hsl(140 14% 97%)' }}>
+                    style={{ background: i % 2 ? 'transparent' : 'var(--color-neutral-100)' }}>
                     <span className="font-semibold text-foreground truncate">{r.produto}</span>
                     <span className="text-muted-foreground flex-shrink-0">{r.total}</span>
                     <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0"
-                      style={{ background: `${cor}14`, color: cor }}>{r.momento}</span>
+                      style={{ background: `color-mix(in srgb, ${cor} 8%, transparent)`, color: cor }}>{r.momento}</span>
                   </div>
                 ))}
               </div>

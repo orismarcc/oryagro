@@ -16,7 +16,7 @@ const ABAS = [
 ];
 
 // Mesma cor do início do .gradient-hero: a faixa emenda com o topo de cada aba.
-const TOPO = 'hsl(158 76% 8%)';
+const TOPO = 'var(--color-accent-950)';
 
 export default function PlanejarPage({ onBack, abaInicial = 'simular' }) {
   const [aba, setAba] = useState(abaInicial);
@@ -36,7 +36,7 @@ export default function PlanejarPage({ onBack, abaInicial = 'simular' }) {
           {ABAS.map(({ v, lbl, Icon }) => (
             <button key={v} onClick={() => setAba(v)}
               className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-bold transition-colors"
-              style={aba === v ? { background: 'rgba(255,255,255,0.95)', color: 'hsl(156 64% 31%)' } : { color: 'rgba(255,255,255,0.75)' }}>
+              style={aba === v ? { background: 'rgba(255,255,255,0.95)', color: 'var(--color-accent-700)' } : { color: 'rgba(255,255,255,0.75)' }}>
               <Icon size={13} /> {lbl}
             </button>
           ))}

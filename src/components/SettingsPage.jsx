@@ -18,7 +18,7 @@ function Toggle({ label, description }) {
       </div>
       <div
         className="w-10 h-6 rounded-full flex-shrink-0 relative opacity-40 cursor-not-allowed"
-        style={{ background: 'hsl(140 13% 88%)' }}
+        style={{ background: 'var(--color-neutral-200)' }}
       >
         <div
           className="absolute top-1 left-1 w-4 h-4 rounded-full"
@@ -41,14 +41,14 @@ function InlineMsg({ msg }) {
       exit={{ opacity: 0, height: 0 }}
       className="flex items-center gap-2 px-3 py-2.5 rounded-xl"
       style={{
-        background: isSuccess ? 'hsl(152 60% 95%)' : 'hsl(4 80% 96%)',
-        border: `1px solid ${isSuccess ? '#6ee7b7' : '#fca5a5'}`,
+        background: isSuccess ? 'var(--color-accent-50)' : 'var(--color-red-50)',
+        border: `1px solid ${isSuccess ? 'var(--color-accent-300)' : 'var(--color-red-300)'}`,
       }}
     >
       {isSuccess
-        ? <CheckCircle2 size={13} style={{ color: '#059669' }} className="flex-shrink-0" />
-        : <AlertCircle  size={13} style={{ color: '#dc2626' }} className="flex-shrink-0" />}
-      <p className="text-[12px] font-medium" style={{ color: isSuccess ? '#059669' : '#dc2626' }}>
+        ? <CheckCircle2 size={13} style={{ color: 'var(--color-accent-600)' }} className="flex-shrink-0" />
+        : <AlertCircle  size={13} style={{ color: 'var(--color-red-600)' }} className="flex-shrink-0" />}
+      <p className="text-[12px] font-medium" style={{ color: isSuccess ? 'var(--color-accent-600)' : 'var(--color-red-600)' }}>
         {msg.text}
       </p>
     </motion.div>
@@ -157,7 +157,7 @@ function PerfilSection() {
       {/* ── Nome ── */}
       <div className="card p-5">
         <div className="flex items-center gap-2 mb-4">
-          <User size={15} style={{ color: 'hsl(156 64% 31%)' }} />
+          <User size={15} style={{ color: 'var(--color-accent-700)' }} />
           <p className="text-[14px] font-bold text-foreground">Nome</p>
         </div>
         <form onSubmit={handleSaveName} className="space-y-3">
@@ -173,9 +173,9 @@ function PerfilSection() {
               minLength={2}
               className="w-full px-3 py-3 rounded-xl text-[14px] outline-none"
               style={{
-                background: 'hsl(140 14% 96%)',
-                border: '1.5px solid hsl(140 13% 88%)',
-                color: 'hsl(215 20% 16%)',
+                background: 'var(--color-neutral-100)',
+                border: '1.5px solid var(--color-neutral-200)',
+                color: 'var(--color-neutral-800)',
               }}
             />
           </div>
@@ -189,7 +189,7 @@ function PerfilSection() {
             type="submit"
             disabled={nameLoading || !nameValid}
             className="w-full py-3 rounded-2xl text-[13px] font-bold text-white transition-all active:scale-[0.98] disabled:opacity-50"
-            style={{ background: 'hsl(156 64% 31%)' }}
+            style={{ background: 'var(--color-accent-700)' }}
           >
             {nameLoading ? 'Salvando…' : 'Salvar nome'}
           </button>
@@ -199,7 +199,7 @@ function PerfilSection() {
       {/* ── Senha ── */}
       <div className="card p-5">
         <div className="flex items-center gap-2 mb-4">
-          <Lock size={15} style={{ color: 'hsl(156 64% 31%)' }} />
+          <Lock size={15} style={{ color: 'var(--color-accent-700)' }} />
           <p className="text-[14px] font-bold text-foreground">Alterar Senha</p>
         </div>
         <form onSubmit={handleChangePass} className="space-y-3">
@@ -221,9 +221,9 @@ function PerfilSection() {
                   required
                   className="w-full pl-3 pr-9 py-3 rounded-xl text-[14px] outline-none"
                   style={{
-                    background: 'hsl(140 14% 96%)',
-                    border: '1.5px solid hsl(140 13% 88%)',
-                    color: 'hsl(215 20% 16%)',
+                    background: 'var(--color-neutral-100)',
+                    border: '1.5px solid var(--color-neutral-200)',
+                    color: 'var(--color-neutral-800)',
                   }}
                 />
                 {label === 'Senha atual' && (
@@ -244,7 +244,7 @@ function PerfilSection() {
             type="submit"
             disabled={passLoading || !currentPass || !newPass || !confirmPass}
             className="w-full py-3 rounded-2xl text-[13px] font-bold text-white transition-all active:scale-[0.98] disabled:opacity-50"
-            style={{ background: 'hsl(156 64% 31%)' }}
+            style={{ background: 'var(--color-accent-700)' }}
           >
             {passLoading ? 'Alterando…' : 'Alterar senha'}
           </button>
@@ -260,8 +260,8 @@ function PerfilSection() {
 function LinhaAcao({ Icon, titulo, sub, onClick }) {
   return (
     <button onClick={onClick} className="w-full flex items-center gap-3 py-3 text-left">
-      <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(156 40% 94%)' }}>
-        <Icon size={16} style={{ color: 'hsl(156 64% 31%)' }} />
+      <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'var(--color-accent-50)' }}>
+        <Icon size={16} style={{ color: 'var(--color-accent-700)' }} />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-[13px] font-bold text-foreground truncate">{titulo}</p>
@@ -279,7 +279,7 @@ function DadosFazendaSection({ propriedades }) {
   return (
     <div className="card p-5 mt-5">
       <div className="flex items-center gap-2 mb-1">
-        <Database size={15} style={{ color: 'hsl(156 64% 31%)' }} />
+        <Database size={15} style={{ color: 'var(--color-accent-700)' }} />
         <p className="text-[14px] font-bold text-foreground">Dados da fazenda</p>
       </div>
       <div className="divide-y divide-border">

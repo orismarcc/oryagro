@@ -45,7 +45,7 @@ export default function NetworkStatusBanner() {
           exit={{   y: -50, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 28 }}
           className="fixed top-0 left-0 right-0 z-[60] flex items-center justify-center gap-2 px-4 py-2.5 text-[12px] font-semibold text-amber-900"
-          style={{ background: '#fef3c7', borderBottom: '1px solid #fde68a' }}
+          style={{ background: 'var(--color-amber-100)', borderBottom: '1px solid var(--color-amber-200)' }}
         >
           <WifiOff size={14} />
           {pendentes > 0
@@ -60,8 +60,8 @@ export default function NetworkStatusBanner() {
           animate={{ y: 0,   opacity: 1 }}
           exit={{   y: -50, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-          className="fixed top-0 left-0 right-0 z-[60] flex items-center justify-center gap-2 px-4 py-2.5 text-[12px] font-semibold text-emerald-900"
-          style={{ background: '#d1fae5', borderBottom: '1px solid #a7f3d0' }}
+          className="fixed top-0 left-0 right-0 z-[60] flex items-center justify-center gap-2 px-4 py-2.5 text-[12px] font-semibold text-accent-900"
+          style={{ background: 'var(--color-accent-100)', borderBottom: '1px solid var(--color-accent-200)' }}
         >
           <Wifi size={14} />
           Conexão restaurada!

@@ -71,7 +71,7 @@ function Section({ icon: Icon, title, accent, defaultOpen = false, children }) {
     <div className="card overflow-hidden">
       <button className="w-full flex items-center justify-between px-4 py-3.5 text-left" onClick={() => setOpen(o => !o)}>
         <div className="flex items-center gap-3">
-          <div className="icon-circle w-8 h-8" style={{ background: `${accent}15`, color: accent }}>
+          <div className="icon-circle w-8 h-8" style={{ background: `color-mix(in srgb, ${accent} 8%, transparent)`, color: accent }}>
             <Icon size={14} />
           </div>
           <span className="text-[13px] font-semibold text-foreground">{title}</span>
@@ -87,7 +87,7 @@ function Section({ icon: Icon, title, accent, defaultOpen = false, children }) {
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             style={{ overflow: 'hidden' }}
           >
-            <div style={{ borderTop: '1px solid hsl(140 13% 88%)', padding: '0 1rem 1rem' }}>
+            <div style={{ borderTop: '1px solid var(--color-neutral-200)', padding: '0 1rem 1rem' }}>
               {children}
             </div>
           </motion.div>
@@ -99,7 +99,7 @@ function Section({ icon: Icon, title, accent, defaultOpen = false, children }) {
 
 function InfoRow({ label, value, highlight }) {
   return (
-    <div className="flex justify-between items-start py-2.5" style={{ borderBottom: '1px solid hsl(140 13% 93%)' }}>
+    <div className="flex justify-between items-start py-2.5" style={{ borderBottom: '1px solid var(--color-neutral-200)' }}>
       <span className="text-[12px] text-muted-foreground">{label}</span>
       <span className={`text-[12px] font-semibold text-right max-w-[55%] leading-relaxed ${highlight ? '' : 'text-foreground'}`}
         style={highlight ? { color: highlight } : {}}>
@@ -122,14 +122,14 @@ function ProgramaNutricional({ programa, accent }) {
           <p className="text-[11.5px] font-bold text-foreground">{bloco.titulo}</p>
           {bloco.nota && (
             <p className="text-[10.5px] mt-1 rounded-lg px-2.5 py-1.5 leading-snug"
-              style={{ background: 'hsl(38 90% 96%)', color: '#92400e', border: '1px solid hsl(38 85% 88%)' }}>
+              style={{ background: 'var(--color-orange-50)', color: 'var(--color-orange-800)', border: '1px solid var(--color-amber-100)' }}>
               {bloco.nota}
             </p>
           )}
           <div className="mt-2 space-y-2">
             {bloco.itens.map((item) => (
               <div key={item.produto} className="rounded-xl p-2.5"
-                style={{ background: `${accent}0a`, border: `1px solid ${accent}20` }}>
+                style={{ background: `color-mix(in srgb, ${accent} 4%, transparent)`, border: `1px solid color-mix(in srgb, ${accent} 13%, transparent)` }}>
                 <div className="flex items-baseline justify-between gap-2 flex-wrap">
                   <span className="text-[12px] font-bold text-foreground">{item.produto}</span>
                   <span className="text-[11px] font-semibold" style={{ color: accent }}>{item.dose}</span>
@@ -181,7 +181,7 @@ export default function ManejoAdubacao({ cultura, calc }) {
       {/* Scale notice */}
       {isScaled && (
         <div className="rounded-xl px-4 py-2.5 flex items-center gap-2"
-          style={{ background: `${cor}10`, border: `1px solid ${cor}25` }}>
+          style={{ background: `color-mix(in srgb, ${cor} 6%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 15%, transparent)` }}>
           <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: cor }} />
           <p className="text-[11px] font-semibold" style={{ color: cor }}>
             Doses ajustadas para {isCampo ? `${calc.area} ha` : `${calc.comprimento}×${calc.largura} m`}
@@ -226,14 +226,14 @@ export default function ManejoAdubacao({ cultura, calc }) {
             value={`${scale(ins.ureia.padrao, 0)} ${ins.ureia.unidade}`}
             highlight={isScaled ? cor : null} />
           {ins.ureia.parcelamento?.length > 0 && (
-            <div className="mt-3 overflow-hidden rounded-xl" style={{ border: '1px solid hsl(140 13% 88%)' }}>
+            <div className="mt-3 overflow-hidden rounded-xl" style={{ border: '1px solid var(--color-neutral-200)' }}>
               <div className="grid grid-cols-3 px-3 py-2"
-                style={{ background: `${cor}12`, color: cor, fontSize: '0.625rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                style={{ background: `color-mix(in srgb, ${cor} 7%, transparent)`, color: cor, fontSize: '0.625rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 <span>Aplicação</span><span>Dia</span><span>Dose</span>
               </div>
               {ins.ureia.parcelamento.map((p, i) => (
                 <div key={i} className="grid grid-cols-3 px-3 py-2 text-[12px]"
-                  style={{ background: i % 2 === 0 ? 'white' : 'hsl(140 14% 98%)', borderTop: '1px solid hsl(140 13% 93%)' }}>
+                  style={{ background: i % 2 === 0 ? 'white' : 'var(--color-neutral-50)', borderTop: '1px solid var(--color-neutral-200)' }}>
                   <span className="font-medium">{i + 1}ª cobertura</span>
                   <span className="text-muted-foreground">D{p.dia}{p.nota ? ` (${p.nota})` : ''}</span>
                   <span className="font-semibold" style={isScaled ? { color: cor } : {}}>
@@ -264,7 +264,7 @@ export default function ManejoAdubacao({ cultura, calc }) {
         <div className="pt-3 space-y-2.5">
           {pragas.map((p, i) => (
             <div key={i} className="rounded-xl p-3"
-              style={{ background: 'hsl(140 14% 98%)', border: '1px solid hsl(140 13% 90%)' }}>
+              style={{ background: 'var(--color-neutral-50)', border: '1px solid var(--color-neutral-200)' }}>
               <div className="flex items-center gap-2 mb-1">
                 <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: cor }} />
                 <span className="text-[12px] font-bold text-foreground">{p.praga}</span>
@@ -275,7 +275,7 @@ export default function ManejoAdubacao({ cultura, calc }) {
           ))}
           {/* Uso de agrotóxico é regulado (Lei 7.802/1989) — o app não substitui receituário. */}
           <p className="text-[10px] leading-snug rounded-lg px-2.5 py-2"
-            style={{ background: 'hsl(38 90% 96%)', color: '#92400e', border: '1px solid hsl(38 85% 88%)' }}>
+            style={{ background: 'var(--color-orange-50)', color: 'var(--color-orange-800)', border: '1px solid var(--color-amber-100)' }}>
             Produtos citados são referência técnica, não prescrição. A aplicação de agrotóxico exige
             <strong> receituário agronômico</strong>: confirme dose, alvo, carência e EPI no rótulo do
             produto e registre cada aplicação no Caderno de Campo.

@@ -18,7 +18,7 @@ export default function CobertoPorSelect({ membroId, cobertoPor = [], socios = [
   return (
     <select value={valor} onChange={e => escolher(e.target.value)} aria-label="Quem pagou esta parte"
       className={`rounded-lg border px-2 py-1 text-[11px] font-semibold bg-white ${className}`}
-      style={{ borderColor: 'hsl(140 13% 86%)', color: 'hsl(150 8% 30%)' }}>
+      style={{ borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
       <option value="">{pagadorNome ? `Pago por: ${pagadorNome} (pagou a despesa)` : 'Pago por: ninguém ainda'}</option>
       {outros.map(s => <option key={s.id} value={s.id}>Pago por: {s.nome}</option>)}
       {outros.length > 1 && <option value={TODOS}>Pago por: os outros, dividido igual</option>}

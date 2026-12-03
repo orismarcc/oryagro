@@ -23,7 +23,7 @@ import { CATEGORIAS_DESPESA, getUnidade, registrarCompra } from '../hooks/useDes
 import { loadEstoque } from '../hooks/useGestao';
 import * as safeStorage from '../lib/safeStorage';
 
-const BRAND = 'hsl(156 64% 31%)';
+const BRAND = 'var(--color-accent-700)';
 const UNIDADES_DOSE    = ['g', 'kg', 'mL', 'L', 'un'];
 const UNIDADES_COLHEITA = ['kg', 'cx', 'un', 't'];
 const UNIDADES_COMPRA  = ['kg', 'g', 'L', 'mL', 'un', 'sc', 't'];
@@ -38,8 +38,8 @@ const MODOS = [
 
 const LBL = 'text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1.5';
 const INP = 'w-full rounded-xl border px-3 py-2.5 text-[14px] focus:outline-none focus:ring-2';
-const INP_STYLE = { background: 'hsl(140 14% 97%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': BRAND };
-const CAIXA = { background: 'hsl(140 14% 97%)', border: '1px solid hsl(140 13% 91%)' };
+const INP_STYLE = { background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': BRAND };
+const CAIXA = { background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' };
 
 const ontemISO = () => {
   const d = new Date(); d.setDate(d.getDate() - 1);
@@ -302,24 +302,24 @@ export default function AnotarSheet({
             role="dialog" aria-label={editando ? 'Editar registro' : 'Anotar'}>
 
             {/* Cabeçalho */}
-            <div className="px-5 pt-4 pb-3 border-b" style={{ borderColor: 'hsl(140 13% 92%)' }}>
+            <div className="px-5 pt-4 pb-3 border-b" style={{ borderColor: 'var(--color-neutral-200)' }}>
               <div className="flex items-center justify-between">
                 <p className="text-[17px] font-extrabold text-foreground leading-tight">
                   {editando ? 'Editar registro' : 'Anotar'}
                 </p>
                 <button onClick={() => !saving && onClose?.()} aria-label="Fechar"
-                  className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'hsl(140 14% 94%)' }}>
+                  className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--color-neutral-200)' }}>
                   <X size={17} />
                 </button>
               </div>
               {!editando && (
-                <div className="flex gap-1 p-1 mt-2.5 rounded-xl" style={{ background: 'hsl(140 14% 94%)' }}>
+                <div className="flex gap-1 p-1 mt-2.5 rounded-xl" style={{ background: 'var(--color-neutral-200)' }}>
                   {MODOS.map(m => (
                     <button key={m.v} type="button" onClick={() => trocarModo(m.v)}
                       className="flex-1 py-2 rounded-lg text-[12.5px] font-bold transition-all"
                       style={modo === m.v
                         ? { background: '#fff', color: BRAND, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' }
-                        : { color: 'hsl(150 8% 40%)' }}>
+                        : { color: 'var(--color-neutral-500)' }}>
                       {m.lbl}
                     </button>
                   ))}
@@ -343,7 +343,7 @@ export default function AnotarSheet({
                       className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[12.5px] font-bold border transition-all"
                       style={on
                         ? { background: cor, borderColor: cor, color: '#fff' }
-                        : { background: '#fff', borderColor: 'hsl(140 13% 86%)', color: 'hsl(150 8% 30%)' }}>
+                        : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
                       <span>{c?.emoji || '🌱'}</span>
                       <span className="max-w-[230px] truncate">{l.nome}</span>
                       {on && !editando && <Check size={13} />}
@@ -364,7 +364,7 @@ export default function AnotarSheet({
                       className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-bold transition-all"
                       style={form.agendado === o.v
                         ? { background: BRAND, color: '#fff' }
-                        : { background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}>
+                        : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                       <o.Icon size={15} /> {o.lbl}
                     </button>
                   ))}
@@ -378,8 +378,8 @@ export default function AnotarSheet({
                   <button key={lbl} type="button" onClick={() => set({ data: iso })}
                     className="px-3 rounded-xl text-[12.5px] font-bold border"
                     style={form.data === iso
-                      ? { background: `${BRAND}14`, borderColor: BRAND, color: BRAND }
-                      : { background: '#fff', borderColor: 'hsl(140 13% 86%)', color: 'hsl(150 8% 35%)' }}>
+                      ? { background: `color-mix(in srgb, ${BRAND} 8%, transparent)`, borderColor: BRAND, color: BRAND }
+                      : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
                     {lbl}
                   </button>
                 ))}
@@ -398,10 +398,10 @@ export default function AnotarSheet({
                         <button key={c.value} type="button" onClick={() => set({ categoria: c.value })}
                           className="flex flex-col items-center justify-center gap-0.5 px-1 py-2 rounded-xl border text-center transition-all"
                           style={on
-                            ? { background: `${BRAND}12`, borderColor: BRAND }
-                            : { background: '#fff', borderColor: 'hsl(140 13% 89%)' }}>
+                            ? { background: `color-mix(in srgb, ${BRAND} 7%, transparent)`, borderColor: BRAND }
+                            : { background: '#fff', borderColor: 'var(--color-neutral-200)' }}>
                           <span className="text-[18px] leading-none">{c.emoji}</span>
-                          <span className="text-[10px] font-bold leading-tight" style={{ color: on ? BRAND : 'hsl(150 8% 35%)' }}>
+                          <span className="text-[10px] font-bold leading-tight" style={{ color: on ? BRAND : 'var(--color-neutral-600)' }}>
                             {c.label.replace(/ \/.*$/, '').replace(' (solo)', '')}
                           </span>
                         </button>
@@ -498,7 +498,7 @@ export default function AnotarSheet({
                           className="px-2.5 py-2 rounded-lg text-[12px] font-bold border"
                           style={form.unidade === u
                             ? { background: BRAND, borderColor: BRAND, color: '#fff' }
-                            : { background: '#fff', borderColor: 'hsl(140 13% 86%)', color: 'hsl(150 8% 35%)' }}>
+                            : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
                           {u}
                         </button>
                       ))}
@@ -508,7 +508,7 @@ export default function AnotarSheet({
                     <p className="text-[11px] mt-2 text-muted-foreground">Entra na produção do lote (aba Colheita) automaticamente.</p>
                   )}
                   {!ehColheita && insumo && form.quantidade && (
-                    <p className="text-[11px] mt-2 font-semibold" style={{ color: incompativel ? '#b45309' : BRAND }}>
+                    <p className="text-[11px] mt-2 font-semibold" style={{ color: incompativel ? 'var(--color-orange-700)' : BRAND }}>
                       {incompativel
                         ? `⚠ ${form.unidade} não converte para ${insumo.unidade}: ${ehCompra ? 'escolha uma unidade compatível.' : 'não haverá baixa no estoque.'}`
                         : ehCompra
@@ -559,9 +559,9 @@ export default function AnotarSheet({
                 <div className="mb-4">
                   <button type="button" onClick={() => setRepetir(r => ({ ...r, ativo: !r.ativo }))}
                     className="flex items-center gap-2 text-[12.5px] font-bold"
-                    style={{ color: repetir.ativo ? BRAND : 'hsl(150 8% 40%)' }}>
+                    style={{ color: repetir.ativo ? BRAND : 'var(--color-neutral-500)' }}>
                     <span className="w-9 h-5 rounded-full relative transition-colors"
-                      style={{ background: repetir.ativo ? BRAND : 'hsl(140 10% 82%)' }}>
+                      style={{ background: repetir.ativo ? BRAND : 'var(--color-neutral-300)' }}>
                       <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all"
                         style={{ left: repetir.ativo ? 18 : 2 }} />
                     </span>
@@ -602,7 +602,7 @@ export default function AnotarSheet({
                 <>
                   <button type="button" onClick={() => fileRef.current?.click()}
                     className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-[12.5px] font-bold border border-dashed"
-                    style={{ background: `${BRAND}08`, borderColor: `${BRAND}55`, color: BRAND }}>
+                    style={{ background: `color-mix(in srgb, ${BRAND} 3%, transparent)`, borderColor: `color-mix(in srgb, ${BRAND} 33%, transparent)`, color: BRAND }}>
                     <ImagePlus size={16} />
                     {arquivos.length ? `${arquivos.length} foto(s) — trocar` : editando ? 'Adicionar mais fotos' : 'Adicionar fotos'}
                   </button>
@@ -613,7 +613,7 @@ export default function AnotarSheet({
             </div>
 
             {/* Rodapé fixo */}
-            <div className="px-5 pt-3 border-t" style={{ borderColor: 'hsl(140 13% 92%)', paddingBottom: 'max(env(safe-area-inset-bottom), 14px)' }}>
+            <div className="px-5 pt-3 border-t" style={{ borderColor: 'var(--color-neutral-200)', paddingBottom: 'max(env(safe-area-inset-bottom), 14px)' }}>
               <motion.button whileTap={{ scale: 0.98 }} onClick={salvar}
                 disabled={saving || (!ehCompra && !lotesSel.length) || (ehCompra && incompativel)}
                 className="w-full py-3.5 rounded-2xl text-[14px] font-extrabold text-white flex items-center justify-center gap-2 disabled:opacity-40"

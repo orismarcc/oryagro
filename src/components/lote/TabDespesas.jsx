@@ -272,7 +272,7 @@ function TabDespesas({ lote, cor, canDelete }) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="card p-4 mb-5"
-          style={{ borderColor: `${cor}30` }}
+          style={{ borderColor: `color-mix(in srgb, ${cor} 19%, transparent)` }}
         >
           <p className="section-label mb-1">Total Despesas</p>
           <p className="text-[22px] font-black" style={{ color: cor }}>{fmtBRL(totalDespesas)}</p>
@@ -280,7 +280,7 @@ function TabDespesas({ lote, cor, canDelete }) {
 
           {/* Category breakdown */}
           {Object.entries(porCategoria).length > 1 && (
-            <div className="mt-3 space-y-1 border-t pt-3" style={{ borderColor: `${cor}20` }}>
+            <div className="mt-3 space-y-1 border-t pt-3" style={{ borderColor: `color-mix(in srgb, ${cor} 13%, transparent)` }}>
               {Object.entries(porCategoria).map(([cat, val]) => (
                 <div key={cat} className="flex justify-between items-center">
                   <span className="text-[11px] text-muted-foreground truncate flex-1 mr-2">{cat}</span>
@@ -297,10 +297,10 @@ function TabDespesas({ lote, cor, canDelete }) {
 
       {/* Form */}
       <p className="section-label mb-3">{editId ? 'Editar Despesa' : 'Registrar Despesa'}</p>
-      <div className="card p-4 mb-5" style={editId ? { boxShadow: `0 0 0 2px ${cor}55` } : undefined}>
+      <div className="card p-4 mb-5" style={editId ? { boxShadow: `0 0 0 2px color-mix(in srgb, ${cor} 33%, transparent)` } : undefined}>
         {editId && (
           <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-lg text-[12px] font-semibold"
-            style={{ background: `${cor}12`, color: cor }}>
+            style={{ background: `color-mix(in srgb, ${cor} 7%, transparent)`, color: cor }}>
             <Pencil size={13} /> Editando uma despesa já registrada — altere e clique em “Salvar alterações”.
           </div>
         )}
@@ -312,7 +312,7 @@ function TabDespesas({ lote, cor, canDelete }) {
               value={form.data}
               onChange={e => setForm(f => ({ ...f, data: e.target.value }))}
               className="w-full rounded-xl border px-3 py-2.5 text-[13px] font-semibold focus:outline-none focus:ring-2"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor }}
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
             />
           </div>
           <div>
@@ -325,7 +325,7 @@ function TabDespesas({ lote, cor, canDelete }) {
               value={form.valor}
               onChange={e => setForm(f => ({ ...f, valor: e.target.value }))}
               className="w-full rounded-xl border px-3 py-2.5 text-[13px] font-semibold focus:outline-none focus:ring-2"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor }}
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
             />
           </div>
         </div>
@@ -336,7 +336,7 @@ function TabDespesas({ lote, cor, canDelete }) {
             value={form.categoria}
             onChange={e => setForm(f => ({ ...f, categoria: e.target.value, subcategoria: '' }))}
             className="w-full rounded-xl border px-3 py-2.5 text-[13px] font-semibold focus:outline-none focus:ring-2"
-            style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor }}
+            style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
           >
             {CATEGORIAS_DESPESA.map(c => (
               <option key={c.label} value={c.label}>{c.label}</option>
@@ -351,7 +351,7 @@ function TabDespesas({ lote, cor, canDelete }) {
               value={form.subcategoria}
               onChange={e => setForm(f => ({ ...f, subcategoria: e.target.value }))}
               className="w-full rounded-xl border px-3 py-2.5 text-[13px] font-semibold focus:outline-none focus:ring-2"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor }}
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
             >
               <option value="">Selecionar…</option>
               {subcats.map(s => (
@@ -373,7 +373,7 @@ function TabDespesas({ lote, cor, canDelete }) {
             value={form.produto}
             onChange={e => setForm(f => ({ ...f, produto: e.target.value }))}
             className="w-full rounded-xl border px-3 py-2.5 text-[13px] font-semibold focus:outline-none focus:ring-2"
-            style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor }}
+            style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
           />
           <p className="text-[10.5px] text-muted-foreground mt-1">
             É o nome que aparece no lançamento e no estoque. Deixe em branco para usar a categoria.
@@ -394,14 +394,14 @@ function TabDespesas({ lote, cor, canDelete }) {
               value={form.quantidade}
               onChange={e => setForm(f => ({ ...f, quantidade: e.target.value }))}
               className="flex-1 rounded-xl border px-3 py-2.5 text-[13px] font-semibold focus:outline-none focus:ring-2"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor }}
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
             />
             <input
               type="text"
               value={form.unidade}
               onChange={e => setForm(f => ({ ...f, unidade: e.target.value }))}
               className="w-[64px] rounded-xl border px-3 py-2.5 text-[13px] font-bold text-center focus:outline-none focus:ring-2"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor, color: cor }}
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor, color: cor }}
               placeholder="un"
             />
           </div>
@@ -416,7 +416,7 @@ function TabDespesas({ lote, cor, canDelete }) {
               value={form.descricao}
               onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))}
               className="w-full rounded-xl border px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor }}
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
             />
           </div>
           <div>
@@ -427,7 +427,7 @@ function TabDespesas({ lote, cor, canDelete }) {
               value={form.prestador}
               onChange={e => setForm(f => ({ ...f, prestador: e.target.value }))}
               className="w-full rounded-xl border px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2"
-              style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor }}
+              style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
             />
           </div>
         </div>
@@ -438,7 +438,7 @@ function TabDespesas({ lote, cor, canDelete }) {
         {/* Comprovante de pagamento (foto ou PDF) */}
         <div className="mb-3">
           <label className="flex items-center gap-2 w-full rounded-xl border border-dashed px-3 py-2.5 text-[13px] font-semibold cursor-pointer"
-            style={{ borderColor: `${cor}60`, color: cor }}>
+            style={{ borderColor: `color-mix(in srgb, ${cor} 38%, transparent)`, color: cor }}>
             <Paperclip size={15} />
             {arquivos.length ? `${arquivos.length} comprovante(s) escolhido(s)` : 'Anexar comprovante (foto ou PDF)'}
             <input type="file" accept="image/*,application/pdf" multiple hidden
@@ -455,16 +455,16 @@ function TabDespesas({ lote, cor, canDelete }) {
               onClick={() => setEstoqueForm(e => ({ ...e, enabled: !e.enabled }))}
               className="flex items-center gap-2 w-full rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition-colors"
               style={{
-                borderColor: estoqueForm.enabled ? cor : 'hsl(var(--border))',
-                background:  estoqueForm.enabled ? `${cor}12` : 'transparent',
-                color:       estoqueForm.enabled ? cor : 'hsl(var(--muted-foreground))',
+                borderColor: estoqueForm.enabled ? cor : 'var(--color-neutral-200)',
+                background:  estoqueForm.enabled ? `color-mix(in srgb, ${cor} 7%, transparent)` : 'transparent',
+                color:       estoqueForm.enabled ? cor : 'var(--color-text-secondary)',
               }}
             >
               <PackagePlus size={15} />
               Adicionar ao estoque?
               <span
                 className="ml-auto w-9 h-5 rounded-full flex items-center transition-colors flex-shrink-0"
-                style={{ background: estoqueForm.enabled ? cor : 'hsl(var(--border))' }}
+                style={{ background: estoqueForm.enabled ? cor : 'var(--color-neutral-200)' }}
               >
                 <span
                   className="w-4 h-4 bg-white rounded-full shadow transition-transform mx-0.5"
@@ -481,7 +481,7 @@ function TabDespesas({ lote, cor, canDelete }) {
                   exit={{ opacity: 0, height: 0 }}
                   className="overflow-hidden"
                 >
-                  <div className="mt-3 p-3 rounded-xl space-y-3" style={{ background: `${cor}08`, border: `1px solid ${cor}20` }}>
+                  <div className="mt-3 p-3 rounded-xl space-y-3" style={{ background: `color-mix(in srgb, ${cor} 3%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
                     <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: cor }}>
                       Dados do Estoque
                     </p>
@@ -494,7 +494,7 @@ function TabDespesas({ lote, cor, canDelete }) {
                         value={estoqueForm.nomeInsumo}
                         onChange={e => setEstoqueForm(f => ({ ...f, nomeInsumo: e.target.value }))}
                         className="w-full rounded-xl border px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2"
-                        style={{ background: 'hsl(140 14% 96%)', borderColor: 'hsl(140 13% 88%)', '--tw-ring-color': cor }}
+                        style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
                       />
                       <p className="text-[10px] text-muted-foreground mt-0.5">Se já existir no estoque com esse nome, a entrada será adicionada ao mesmo item.</p>
                     </div>
@@ -510,7 +510,7 @@ function TabDespesas({ lote, cor, canDelete }) {
                       const precoUnit = (qtd > 0 && val > 0) ? val / qtd : null;
                       return (
                         <div className="flex items-center justify-between rounded-xl px-3 py-2"
-                          style={{ background: `${cor}10`, border: `1px solid ${cor}25` }}>
+                          style={{ background: `color-mix(in srgb, ${cor} 6%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 15%, transparent)` }}>
                           <span className="text-[11px] font-semibold" style={{ color: cor }}>Preço unitário (automático)</span>
                           <span className="text-[13px] font-bold" style={{ color: cor }}>
                             {precoUnit !== null
@@ -548,7 +548,7 @@ function TabDespesas({ lote, cor, canDelete }) {
               onClick={cancelEdit}
               disabled={saving}
               className="px-4 py-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-40"
-              style={{ background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}
+              style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}
             >
               <X size={15} /> Cancelar
             </motion.button>
@@ -594,13 +594,13 @@ function TabDespesas({ lote, cor, canDelete }) {
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span
                       className="text-[11px] font-bold px-2 py-0.5 rounded-full"
-                      style={{ background: `${cor}18`, color: cor }}
+                      style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}
                     >
                       {formatDatePtBR(r.data)}
                     </span>
                     <span
                       className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                      style={{ background: 'hsl(140 14% 94%)', color: 'hsl(150 8% 40%)' }}
+                      style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}
                     >
                       {r.categoria}
                     </span>
@@ -609,7 +609,7 @@ function TabDespesas({ lote, cor, canDelete }) {
                     )}
                     {r.despesa_origem_id && (
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
-                        style={{ background: 'hsl(210 60% 94%)', color: 'hsl(210 55% 35%)' }}>
+                        style={{ background: 'var(--color-blue-50)', color: 'var(--color-blue-800)' }}>
                         <Home size={10} /> Parte da compra da propriedade
                       </span>
                     )}
@@ -646,7 +646,7 @@ function TabDespesas({ lote, cor, canDelete }) {
                       </button>
                       <button
                         onClick={() => setConfirmDeleteId(null)}
-                        className="text-[11px] font-bold px-2 py-1 rounded-lg bg-gray-100 text-gray-500"
+                        className="text-[11px] font-bold px-2 py-1 rounded-lg bg-neutral-100 text-neutral-500"
                       >
                         Cancelar
                       </button>

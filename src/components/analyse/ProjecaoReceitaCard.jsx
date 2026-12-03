@@ -154,9 +154,9 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
 
   return (
     <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
-        <DollarSign size={14} className="text-green-500" />
-        <span className="text-[13px] font-bold text-gray-700">Projeção de Receita — {fmtAnos}</span>
+      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
+        <DollarSign size={14} className="text-accent-500" />
+        <span className="text-[13px] font-bold text-neutral-700">Projeção de Receita — {fmtAnos}</span>
       </div>
 
       <div className="px-4 pt-2">
@@ -173,17 +173,17 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
         {Object.values(culturaGroups).map(({ cultura }) => (
           <div key={cultura.id} className="flex items-center gap-1.5">
             <span className="text-[12px]">{cultura.emoji}</span>
-            <span className="text-[10px] text-gray-500 font-medium">{cultura.nome}:</span>
-            <span className="text-[10px] text-gray-400">R$</span>
+            <span className="text-[10px] text-neutral-500 font-medium">{cultura.nome}:</span>
+            <span className="text-[10px] text-neutral-400">R$</span>
             <input
               type="number"
               min="0"
               step="0.10"
               value={prices[cultura.id] ?? ''}
               onChange={e => setPrices(prev => ({ ...prev, [cultura.id]: parseFloat(e.target.value) || 0 }))}
-              className="w-14 text-[11px] font-bold text-green-700 bg-green-50 rounded-lg px-2 py-1 border-0 outline-none text-right"
+              className="w-14 text-[11px] font-bold text-accent-700 bg-accent-50 rounded-lg px-2 py-1 border-0 outline-none text-right"
             />
-            <span className="text-[10px] text-gray-400">/kg</span>
+            <span className="text-[10px] text-neutral-400">/kg</span>
           </div>
         ))}
       </div>
@@ -198,8 +198,8 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
               key={cultura.id}
               className="rounded-xl border p-3"
               style={{
-                background: isPolpa ? '#f0fdf4' : '#f8fafc',
-                borderColor: isPolpa ? '#86efac' : '#e2e8f0',
+                background: isPolpa ? 'var(--color-accent-50)' : 'var(--color-blue-50)',
+                borderColor: isPolpa ? 'var(--color-accent-300)' : 'var(--color-blue-100)',
               }}
             >
               {/* Cultura header + toggle */}
@@ -208,13 +208,13 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                   <span className="text-[13px]">{cultura.emoji}</span>
                   <span className="text-[12px] font-bold text-foreground">{cultura.nome}</span>
                 </div>
-                <div className="flex rounded-lg overflow-hidden border border-gray-200 text-[10px] font-bold">
+                <div className="flex rounded-lg overflow-hidden border border-neutral-200 text-[10px] font-bold">
                   <button
                     onClick={() => setModoProjecao(p => ({ ...p, [cultura.id]: 'inNatura' }))}
                     className="px-2.5 py-1 transition-colors"
                     style={{
-                      background: !isPolpa ? '#16a34a' : '#fff',
-                      color: !isPolpa ? '#fff' : '#6b7280',
+                      background: !isPolpa ? 'var(--color-accent-600)' : '#fff',
+                      color: !isPolpa ? '#fff' : 'var(--color-neutral-500)',
                     }}
                   >
                     {cultura.emoji} In-natura
@@ -223,8 +223,8 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                     onClick={() => setModoProjecao(p => ({ ...p, [cultura.id]: 'polpa' }))}
                     className="px-2.5 py-1 transition-colors"
                     style={{
-                      background: isPolpa ? '#16a34a' : '#fff',
-                      color: isPolpa ? '#fff' : '#6b7280',
+                      background: isPolpa ? 'var(--color-accent-600)' : '#fff',
+                      color: isPolpa ? '#fff' : 'var(--color-neutral-500)',
                     }}
                   >
                     🧃 Polpa
@@ -236,14 +236,14 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
               {!isPolpa && (
                 <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
                   <span>Preço fruta in-natura:</span>
-                  <span className="text-gray-400">R$</span>
+                  <span className="text-neutral-400">R$</span>
                   <input
                     type="number" min="0" step="0.10"
                     value={prices[cultura.id] ?? ''}
                     onChange={e => setPrices(p => ({ ...p, [cultura.id]: parseFloat(e.target.value) || 0 }))}
-                    className="w-16 text-[11px] font-bold text-green-700 bg-white rounded-lg px-2 py-1 border border-gray-200 outline-none text-right"
+                    className="w-16 text-[11px] font-bold text-accent-700 bg-white rounded-lg px-2 py-1 border border-neutral-200 outline-none text-right"
                   />
-                  <span className="text-gray-400">/kg</span>
+                  <span className="text-neutral-400">/kg</span>
                 </div>
               )}
 
@@ -258,10 +258,10 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                         type="number" min="1" max="100" step="1"
                         value={getRendimento(cultura.id)}
                         onChange={e => setRendimentos(p => ({ ...p, [cultura.id]: parseFloat(e.target.value) || 70 }))}
-                        className="w-12 text-[11px] font-bold text-green-700 bg-white rounded-lg px-2 py-1 border border-gray-200 outline-none text-center"
+                        className="w-12 text-[11px] font-bold text-accent-700 bg-white rounded-lg px-2 py-1 border border-neutral-200 outline-none text-center"
                       />
                       <span className="text-muted-foreground">%</span>
-                      <span className="text-[10px] text-gray-400 ml-1">
+                      <span className="text-[10px] text-neutral-400 ml-1">
                         (1 kg fruta → {(getRendimento(cultura.id) / 100).toFixed(2)} kg polpa)
                       </span>
                     </div>
@@ -272,21 +272,21 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                         type="number" min="0" step="0.10"
                         value={precosPolpa[cultura.id] ?? getPrecoPolpa(cultura.id)}
                         onChange={e => setPrecosPolpa(p => ({ ...p, [cultura.id]: parseFloat(e.target.value) || 0 }))}
-                        className="w-16 text-[11px] font-bold text-green-700 bg-white rounded-lg px-2 py-1 border border-gray-200 outline-none text-right"
+                        className="w-16 text-[11px] font-bold text-accent-700 bg-white rounded-lg px-2 py-1 border border-neutral-200 outline-none text-right"
                       />
                     </div>
                   </div>
                   {/* Referência in-natura (não entra nos gráficos) */}
                   <div
                     className="flex items-center gap-2 text-[10px] rounded-lg px-2 py-1.5"
-                    style={{ background: '#f1f5f9', color: '#64748b' }}
+                    style={{ background: 'var(--color-blue-50)', color: 'var(--color-neutral-500)' }}
                   >
                     <span>📊 Ref. in-natura (preço:</span>
                     <input
                       type="number" min="0" step="0.10"
                       value={prices[cultura.id] ?? ''}
                       onChange={e => setPrices(p => ({ ...p, [cultura.id]: parseFloat(e.target.value) || 0 }))}
-                      className="w-14 text-[10px] font-bold bg-white rounded px-1.5 py-0.5 border border-gray-200 outline-none text-right text-gray-600"
+                      className="w-14 text-[10px] font-bold bg-white rounded px-1.5 py-0.5 border border-neutral-200 outline-none text-right text-neutral-600"
                     />
                     <span>/kg) — referência apenas, não entra nos gráficos</span>
                   </div>
@@ -299,20 +299,20 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
 
       {/* ── Comparativo polpa × in-natura (quando polpa ativo) ───────────────── */}
       {anyPolpaModo && (
-        <div className="mx-4 mb-2 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5">
-          <p className="text-[10px] font-bold text-green-700 uppercase tracking-wide mb-1.5">
+        <div className="mx-4 mb-2 rounded-xl border border-accent-200 bg-accent-50 px-3 py-2.5">
+          <p className="text-[10px] font-bold text-accent-700 uppercase tracking-wide mb-1.5">
             Comparativo de projeção — {years.length === 1 ? years[0] : `próximos ${years.length} anos`}
           </p>
           <div className="flex gap-4 flex-wrap">
             <div>
-              <p className="text-[9px] text-green-600/70 font-medium">🧃 Polpa (modo ativo)</p>
-              <p className="text-[15px] font-black text-green-700">
+              <p className="text-[9px] text-accent-600/70 font-medium">🧃 Polpa (modo ativo)</p>
+              <p className="text-[15px] font-black text-accent-700">
                 {fmtBRL(years.reduce((s, y) => s + (projPolpaByYear[y] || 0), 0))}
               </p>
             </div>
             <div>
-              <p className="text-[9px] text-gray-500 font-medium">{emojiFruta} In-natura (referência)</p>
-              <p className="text-[15px] font-bold text-gray-600">
+              <p className="text-[9px] text-neutral-500 font-medium">{emojiFruta} In-natura (referência)</p>
+              <p className="text-[15px] font-bold text-neutral-600">
                 {fmtBRL(years.reduce((s, y) => s + (projInNaturaByYear[y] || 0), 0))}
               </p>
             </div>
@@ -334,21 +334,21 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
       {/* Total projection chip */}
       {totalProjAll > 0 && (
         <div className="px-4 pt-2 flex items-center gap-3 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 bg-green-50 rounded-xl px-3 py-1.5">
-            <div className="w-2.5 h-2.5 rounded-sm bg-green-400" />
+          <div className="inline-flex items-center gap-1.5 bg-accent-50 rounded-xl px-3 py-1.5">
+            <div className="w-2.5 h-2.5 rounded-sm bg-accent-400" />
             <div>
-              <p className="text-[9px] text-green-600/70 font-medium leading-none">
+              <p className="text-[9px] text-accent-600/70 font-medium leading-none">
                 {anyPolpaModo ? '🧃 Projeção com polpa' : `${emojiFruta} Projeção in-natura`} — {fmtAnos}
               </p>
-              <p className="text-[14px] font-bold text-green-700 leading-tight">{fmtBRL(totalProjAll)}</p>
+              <p className="text-[14px] font-bold text-accent-700 leading-tight">{fmtBRL(totalProjAll)}</p>
             </div>
           </div>
           {anyPolpaModo && (
-            <div className="inline-flex items-center gap-1.5 bg-gray-50 rounded-xl px-3 py-1.5 border border-gray-200">
-              <div className="w-2.5 h-2.5 rounded-sm bg-gray-400" />
+            <div className="inline-flex items-center gap-1.5 bg-neutral-50 rounded-xl px-3 py-1.5 border border-neutral-200">
+              <div className="w-2.5 h-2.5 rounded-sm bg-neutral-400" />
               <div>
-                <p className="text-[9px] text-gray-500 font-medium leading-none">{emojiFruta} Ref. in-natura</p>
-                <p className="text-[14px] font-bold text-gray-600 leading-tight">
+                <p className="text-[9px] text-neutral-500 font-medium leading-none">{emojiFruta} Ref. in-natura</p>
+                <p className="text-[14px] font-bold text-neutral-600 leading-tight">
                   {fmtBRL(years.reduce((s, y) => s + (projInNaturaByYear[y] || 0), 0))}
                 </p>
               </div>
@@ -372,7 +372,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                   top: 0,
                   bottom: 16,
                   width: 1,
-                  borderLeft: '1px dashed #16a34a',
+                  borderLeft: '1px dashed var(--color-accent-600)',
                   pointerEvents: 'none',
                   zIndex: 10,
                 }}
@@ -390,7 +390,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                   whiteSpace: 'nowrap',
                   fontSize: 9,
                   fontWeight: 700,
-                  color: '#16a34a',
+                  color: 'var(--color-accent-600)',
                   lineHeight: 1.4,
                 }}>
                   🌾 Início
@@ -411,7 +411,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
               <div key={yr} className="flex flex-col items-center flex-shrink-0" style={{ width: receitaColWidth }}>
                 {/* Value on top */}
                 {hasData && (
-                  <span className="text-[8px] text-gray-400 font-medium mb-0.5 text-center leading-none">
+                  <span className="text-[8px] text-neutral-400 font-medium mb-0.5 text-center leading-none">
                     {proj >= 1000 ? `${Math.round(proj / 1000)}k` : proj > 0 ? `${Math.round(proj)}` : ''}
                   </span>
                 )}
@@ -422,7 +422,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                     style={{
                       width: actual > 0 ? 16 : 28,
                       backgroundColor: proj > 0
-                        ? (isCurrent ? '#16a34a' : isPast ? '#86efac' : '#4ade80')
+                        ? (isCurrent ? 'var(--color-accent-600)' : isPast ? 'var(--color-accent-300)' : 'var(--color-accent-400)')
                         : 'transparent',
                     }}
                     initial={{ height: 0 }}
@@ -433,7 +433,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                   {actual > 0 && (
                     <motion.div
                       className="rounded-t flex-shrink-0"
-                      style={{ width: 16, backgroundColor: '#60a5fa' }}
+                      style={{ width: 16, backgroundColor: 'var(--color-blue-400)' }}
                       initial={{ height: 0 }}
                       animate={{ height: actualH || 2 }}
                       transition={{ duration: 0.7, ease: 'easeOut', delay: 0.1 }}
@@ -442,10 +442,10 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                 </div>
                 {/* Year label */}
                 <span className="text-[9px] font-bold mt-1 text-center leading-none"
-                  style={{ color: isCurrent ? '#16a34a' : isPast ? '#cbd5e1' : '#94a3b8' }}>
+                  style={{ color: isCurrent ? 'var(--color-accent-600)' : isPast ? 'var(--color-blue-200)' : 'var(--color-neutral-400)' }}>
                   {yr}
                 </span>
-                {isCurrent && <div className="w-1 h-1 rounded-full bg-green-400 mt-0.5" />}
+                {isCurrent && <div className="w-1 h-1 rounded-full bg-accent-400 mt-0.5" />}
               </div>
             );
           })}
@@ -453,18 +453,18 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
         {/* Legend */}
         <div className="flex items-center gap-4 mt-2 px-1">
           <div className="flex items-center gap-1">
-            <div className="w-2.5 h-2.5 rounded-sm bg-green-400" />
-            <span className="text-[9px] text-gray-400">Projetada</span>
+            <div className="w-2.5 h-2.5 rounded-sm bg-accent-400" />
+            <span className="text-[9px] text-neutral-400">Projetada</span>
           </div>
           <div className="flex items-center gap-1">
             <div className="w-2.5 h-2.5 rounded-sm bg-blue-400" />
-            <span className="text-[9px] text-gray-400">Realizada</span>
+            <span className="text-[9px] text-neutral-400">Realizada</span>
           </div>
         </div>
       </div>
 
       {/* Disclaimer */}
-      <p className="px-4 pb-3 text-[9px] text-gray-400 leading-relaxed">
+      <p className="px-4 pb-3 text-[9px] text-neutral-400 leading-relaxed">
         * Projeção baseada na curva média de produção por cultura. Resultados reais podem variar conforme manejo, clima e variedade.
       </p>
     </Card>
