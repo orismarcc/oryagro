@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, CalendarDays, Sprout, TrendingUp,
   Cloud, CheckCircle2, AlertTriangle,
-  ClipboardList, Wallet, Info, BookOpen, ChevronRight,
+  ClipboardList, Wallet, Info, BookOpen, ChevronRight, ChevronDown,
 } from 'lucide-react';
 import TabRegistros from './lote/TabRegistros';
 import CurvaProducaoChart from './CurvaProducaoChart';
@@ -151,6 +151,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
   const [concluindo, setConcluindo] = useState(false);
   const [showKitForm, setShowKitForm] = useState(false);
   const [showCroqui, setShowCroqui] = useState(false);
+  const [maisDetalhes, setMaisDetalhes] = useState(false); // mapa, irrigação e curva
   // sistema de irrigação instalado neste lote (cópia local p/ refletir após salvar)
   const [kitIrrigacao, setKitIrrigacao] = useState({
     irrigacao_tipo: lote.irrigacao_tipo,
@@ -535,6 +536,17 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
                 </button>
               )}
 
+              {/* Mais detalhes — mapa, irrigação e curva ficam recolhidos */}
+              <button onClick={() => setMaisDetalhes(v => !v)} aria-expanded={maisDetalhes}
+                className="card px-4 py-3 flex items-center gap-3 text-left">
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13.5px] font-bold text-foreground">Mais detalhes</p>
+                  <p className="text-[11.5px] text-muted-foreground">Mapa da área, irrigação e curva de produção</p>
+                </div>
+                <ChevronDown size={18} className={`text-muted-foreground transition-transform ${maisDetalhes ? 'rotate-180' : ''}`} />
+              </button>
+
+              {maisDetalhes && (<>
               {/* Recorte da área demarcada do lote (se houver) */}
               {geojsonToPoints(lote.geojson).length >= 3 && (
                 <TalhaoMapPreview geojson={lote.geojson} areaHa={lote.area_gps_ha} cor={cor}
@@ -558,6 +570,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
                 producaoPlena={producaoPlena}
                 totalPlantas={lote.total_plantas}
               />
+              </>)}
             </div>
           )}
         </motion.div>

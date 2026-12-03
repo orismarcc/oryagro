@@ -2,26 +2,15 @@
  * MaisPage.jsx — tudo o que não é do dia a dia, num lugar só.
  * Substitui o menu hambúrguer e a aba "Propriedades" da barra inferior.
  */
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
-  Building2, Wallet, Users, BarChart2, TrendingUp, Calculator, Settings, LogOut, ChevronRight, Scale,
+  Building2, Wallet, TrendingUp, Settings, LogOut, ChevronRight,
 } from 'lucide-react';
 import Logo from './Logo';
-import { supabase } from '../lib/supabase';
 
 const BRAND = 'hsl(156 64% 31%)';
 
 export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, userName }) {
-  // "Compradores e vendas" só aparece depois da primeira venda registrada.
-  const [temVendas, setTemVendas] = useState(false);
-  useEffect(() => {
-    let cancel = false;
-    supabase.from('vendas').select('id', { count: 'exact', head: true })
-      .then(({ count }) => { if (!cancel) setTemVendas((count || 0) > 0); })
-      .catch(() => { /* offline: mantém escondido */ });
-    return () => { cancel = true; };
-  }, []);
-
   const grupos = [
     {
       titulo: 'Fazenda',
@@ -32,23 +21,19 @@ export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, 
     {
       titulo: 'Dinheiro',
       itens: [
-        isGlobalAdmin && { id: 'financeiro', Icon: Wallet, lbl: 'Financeiro', sub: 'Receitas, despesas e relatórios' },
-        isGlobalAdmin && temVendas && { id: 'compradores', Icon: Users, lbl: 'Compradores e vendas', sub: 'Vendas e parcelas a receber' },
-        isGlobalAdmin && { id: 'analise', Icon: BarChart2, lbl: 'Análise', sub: 'Desempenho dos lotes' },
+        isGlobalAdmin && { id: 'financeiro', Icon: Wallet, lbl: 'Dinheiro', sub: 'Resumo, projeções, sócios e relatórios' },
       ].filter(Boolean),
     },
     {
       titulo: 'Planejar',
       itens: [
-        { id: 'simulador', Icon: TrendingUp, lbl: 'Simulador', sub: 'Quanto custa e quanto rende uma cultura' },
-        { id: 'comparacao', Icon: Scale, lbl: 'Comparar culturas', sub: 'Lado a lado' },
-        { id: 'calculadora', Icon: Calculator, lbl: 'Calculadora de insumos', sub: 'Doses por área e por planta' },
+        { id: 'planejar', Icon: TrendingUp, lbl: 'Planejar cultura', sub: 'Simular, comparar culturas e calcular doses' },
       ],
     },
     {
       titulo: 'Conta',
       itens: [
-        { id: 'configuracoes', Icon: Settings, lbl: 'Configurações', sub: 'Perfil e senha' },
+        { id: 'configuracoes', Icon: Settings, lbl: 'Configurações', sub: 'Perfil, senha e backup' },
       ],
     },
   ].filter(g => g.itens.length);

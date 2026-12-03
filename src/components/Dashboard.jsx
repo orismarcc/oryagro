@@ -12,7 +12,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Plus, CalendarClock, CheckCircle2, Loader2, Package, ChevronRight, Wallet, PencilLine,
+  Plus, CalendarClock, CheckCircle2, Loader2, Package, ChevronRight, ChevronDown, Wallet, PencilLine,
 } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
 import { loadTodosLotes, loadPropriedades } from '../hooks/useSupabaseSync';
@@ -108,6 +108,15 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
     .filter(a => a.status === STATUS.AGENDADO && a.data_prevista && a.data_prevista <= limiteSemana && lotePorId[a.plantio_id])
     .sort((a, b) => a.data_prevista.localeCompare(b.data_prevista)), [atividades, limiteSemana, lotePorId]);
 
+  // Resumo do "Para fazer" quando recolhido: atrasados e de hoje primeiro
+  const nAtrasados = paraFazer.filter(a => a.data_prevista < hoje).length;
+  const nHoje = paraFazer.filter(a => a.data_prevista === hoje).length;
+  const resumoParaFazer = paraFazer.length === 0
+    ? 'Nada agendado para os próximos dias'
+    : [nAtrasados && `${nAtrasados} atrasado${nAtrasados > 1 ? 's' : ''}`, nHoje && `${nHoje} para hoje`,
+       (paraFazer.length - nAtrasados - nHoje) && `${paraFazer.length - nAtrasados - nHoje} na semana`]
+      .filter(Boolean).join(' · ');
+
   const recentes = useMemo(() => atividades
     .filter(a => a.status === STATUS.REALIZADO && lotePorId[a.plantio_id])
     .sort((a, b) => (dataDoLancamento(b) || '').localeCompare(dataDoLancamento(a) || '')
@@ -197,7 +206,7 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
           <>
             {/* ── 2. Para fazer ── */}
             <Secao titulo="Para fazer" extra={paraFazer.length ? `${paraFazer.length}` : null}
-              acao={{ lbl: 'Agenda', onClick: onGoAgenda }}>
+              acao={{ lbl: 'Agenda', onClick: onGoAgenda }} recolhivel resumo={resumoParaFazer} alerta={nAtrasados > 0}>
               {paraFazer.length === 0 ? (
                 <p className="px-4 py-4 text-[12.5px] text-muted-foreground text-center">
                   Nada agendado para os próximos dias. Use <strong>Agendar</strong> para lembrar do que vem.
@@ -276,7 +285,8 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
 
             {/* ── 5. Últimos registros ── */}
             {recentes.length > 0 && (
-              <Secao titulo="Últimos registros">
+              <Secao titulo="Últimos registros" recolhivel
+                resumo={`${recentes.length} registro${recentes.length === 1 ? '' : 's'} recente${recentes.length === 1 ? '' : 's'} · último: ${recentes[0]?.etapa || '—'}`}>
                 {recentes.map((a, i) => {
                   const l = lotePorId[a.plantio_id];
                   const c = getCategoria(a.categoria);
@@ -307,16 +317,33 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
 
 // ── Peças ────────────────────────────────────────────────────────────────────
 
-function Secao({ titulo, extra, acao, children }) {
+/** Seção do Início. `recolhivel`: começa fechada; o título abre/fecha e `resumo` aparece fechado. */
+function Secao({ titulo, extra, acao, children, recolhivel = false, resumo = null, alerta = false }) {
+  const [aberta, setAberta] = useState(!recolhivel);
   return (
     <div className="mb-5">
       <div className="flex items-center justify-between mb-2 px-1">
-        <p className="section-label">{titulo}{extra ? ` · ${extra}` : ''}</p>
+        {recolhivel ? (
+          <button onClick={() => setAberta(a => !a)} aria-expanded={aberta} className="flex items-center gap-1">
+            <p className="section-label">{titulo}{extra ? ` · ${extra}` : ''}</p>
+            <ChevronDown size={14} className={`text-muted-foreground transition-transform ${aberta ? 'rotate-180' : ''}`} />
+          </button>
+        ) : (
+          <p className="section-label">{titulo}{extra ? ` · ${extra}` : ''}</p>
+        )}
         {acao?.onClick && (
           <button onClick={acao.onClick} className="text-[11.5px] font-bold" style={{ color: BRAND }}>{acao.lbl}</button>
         )}
       </div>
-      <div className="card overflow-hidden">{children}</div>
+      {aberta ? (
+        <div className="card overflow-hidden">{children}</div>
+      ) : (
+        <button onClick={() => setAberta(true)} className="card w-full flex items-center gap-2 px-4 py-3 text-left">
+          <span className={`flex-1 min-w-0 text-[12.5px] truncate ${alerta ? 'font-bold' : 'text-muted-foreground'}`}
+            style={alerta ? { color: 'hsl(4 76% 46%)' } : undefined}>{resumo || 'Toque para ver'}</span>
+          <ChevronDown size={16} className="text-muted-foreground flex-shrink-0" />
+        </button>
+      )}
     </div>
   );
 }

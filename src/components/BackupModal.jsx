@@ -326,7 +326,7 @@ export default function BackupModal({ propriedade, onClose }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex flex-col items-center justify-end sm:justify-center px-0 sm:px-4"
+        className="fixed inset-0 z-[70] flex flex-col items-center justify-end sm:justify-center px-0 sm:px-4"
         style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)' }}
         onClick={handleBackdrop}
       >

@@ -425,15 +425,17 @@ export default function CalculadoraPage({ onBack }) {
         </div>
 
         <div className="relative z-10 px-5 pb-5" style={{ paddingTop: 'var(--hero-pad-top)' }}>
-          <div className="flex items-center justify-between mb-4">
-            <button
-              onClick={onBack}
-              className="flex items-center gap-1.5 text-white/60 text-[12px] font-medium hover:text-white transition-colors"
-            >
-              <ArrowLeft size={14} />
-              Voltar
-            </button>
-          </div>
+          {onBack && (
+            <div className="flex items-center justify-between mb-4">
+              <button
+                onClick={onBack}
+                className="flex items-center gap-1.5 text-white/60 text-[12px] font-medium hover:text-white transition-colors"
+              >
+                <ArrowLeft size={14} />
+                Voltar
+              </button>
+            </div>
+          )}
 
           <motion.div
             initial={{ opacity: 0, y: -8 }}

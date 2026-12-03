@@ -89,8 +89,18 @@ Regras não óbvias:
 - Linguagem simples de produtor, em português do Brasil; números no formato pt-BR.
 
 ## Decisões já tomadas (03/11/2026)
-- Histórico de migrations alinhado (42 arquivos = 42 linhas em `supabase_migrations.schema_migrations`).
+- Histórico de migrations alinhado (43 arquivos = 43 linhas em `supabase_migrations.schema_migrations`).
 - Tabelas legadas (`plantio_eventos`, `diario_campo`, `aplicacoes_campo`, `receitas`) removidas.
 - Sem APK/Capacitor: o produto é só o PWA web.
-- Simplificação (fase 1, 02/12/2026): Financeiro só com DRE (Comparativo e Ranking removidos); Análise com abas Projeções (kg e R$) · Operação · Histórico; sem WhatsApp nas Configurações (tabelas `whatsapp_*` seguem no banco, sem uso); "Compradores e vendas" só aparece no Mais depois da 1ª venda; a tela da cultura não lista lotes (só "Novo lote" ao cadastrar + Manejo + Guia).
+- Simplificação (fase 1, 02/12/2026): Financeiro só com DRE (Comparativo e Ranking removidos); sem WhatsApp nas Configurações (tabelas `whatsapp_*` seguem no banco, sem uso); "Compradores e vendas" só aparece no Mais depois da 1ª venda; a tela da cultura não lista lotes (só "Novo lote" ao cadastrar + Manejo + Guia).
+- Simplificação (fase 2, 03/12/2026):
+  - **Agenda** e cronograma do lote (Registros → Calendário/Lista) usam o mesmo calendário mensal (`components/agenda/CalendarioMes.jsx`, lógica pura em `lib/calendario.js`): bolinhas por estado (atrasado · agendado · financeiro · feito), toque no dia mostra o que tem nele.
+  - **Dinheiro** (`DinheiroPage`, Mais → Dinheiro, só admin): abas Resumo (DRE + atalho de Compradores quando há venda) · Projeções (kg e R$; `dinheiro/ProjecoesPainel`) · Sócios (pendências + quem pagou o quê por lote). Relatório financeiro e Crédito rural (PDF) no topo. Substitui Financeiro + Análise.
+  - **Planejar cultura** (`PlanejarPage`): Simular · Comparar · Doses numa tela só (substitui Simulador, Comparar culturas e Calculadora no Mais).
+  - Backup e Histórico de alterações saíram da página da propriedade e foram para **Configurações → Dados da fazenda** (só para quem administra a propriedade).
+  - Aba Lote: mapa, irrigação e curva de produção ficam em **"Mais detalhes"**, recolhido.
+  - Modais de tela cheia usam `z-[70]` (a barra inferior é `z-50`).
+  - **Compra da propriedade "Entre as pessoas"** (padrão; `lib/rateio.js` → `pessoasDosLotes`/`ratearEntrePessoas`): o valor é dividido igual entre as pessoas escolhidas, mesmo de lotes diferentes (a mesma pessoa é reconhecida pelo e-mail); quem está em 2 lotes tem a parte dividida entre eles; cada lote recebe a soma das partes com o rateio já gravado e a descrição "Rateio entre N pessoa(s)…". O modo "Valor por lote" continua. Quem pagou pode ser de outro lote (`pagador_membro_id` aponta para o membro dele lá; política `lote_membros_ler_credor`).
+  - **Projeções:** período de 1 a 5 anos (padrão 1), começando no 1º ano com produção; emojis da cultura filtrada.
+  - **Início:** "Para fazer" e "Últimos registros" começam recolhidos (resumo em vermelho se houver atrasados).
 - Supabase no plano gratuito **pausa após ~7 dias sem uso** (status `INACTIVE`). Se o app não carregar dados, verifique e reative (painel do Supabase → Restore, ou `POST /v1/projects/yjwwbynuqnfqkjdoexhm/restore`).

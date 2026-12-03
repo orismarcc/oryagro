@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Package2, Plus, Building2, Leaf, CheckCircle2, AlertTriangle, CalendarDays, AlertCircle, Clock, ArrowRight, Users, UserPlus, Shield, Trash2, ChevronDown, Database, Loader2, History, Sprout, MapPin, Ruler, X, TreeDeciduous, Zap } from 'lucide-react';
+import { ArrowLeft, Package2, Plus, Building2, Leaf, CheckCircle2, AlertTriangle, CalendarDays, AlertCircle, Clock, ArrowRight, Users, UserPlus, Shield, Trash2, ChevronDown, Loader2, Sprout, MapPin, Ruler, X, TreeDeciduous, Zap } from 'lucide-react';
 import { loadLotesByPropriedade, deleteLoteCompleto, loadTalhoesPorPropriedade, criarTalhao, criarSafraDeTalhao, deleteTalhaoComSeguranca } from '../hooks/useSupabaseSync';
 import { resumoAgendados, loadAtividadesPorLotes } from '../hooks/useAtividades';
 import { useAnotar } from '../context/AnotarContext';
@@ -14,8 +14,6 @@ import { supabase } from '../lib/supabase';
 import { can, FARM_ACTIONS } from '../lib/permissions';
 import { useToast } from '../context/ToastContext';
 import PropagacaoSelector from './PropagacaoSelector';
-import BackupModal from './BackupModal';
-import AuditLogModal from './AuditLogModal';
 import PropriedadeLocalCard from './PropriedadeLocalCard';
 import TalhaoMapEditor from './TalhaoMapEditor';
 import TalhaoMapPreview from './TalhaoMapPreview';
@@ -896,8 +894,6 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
   const [talhoes, setTalhoes]     = useState([]);
   const [alertas, setAlertas]     = useState(0);
   const [loading, setLoading]     = useState(true);
-  const [showBackup, setShowBackup] = useState(false);
-  const [showHistorico, setShowHistorico] = useState(false);
   const [showNovoTalhao, setShowNovoTalhao] = useState(false);
   const [showNovoCultivo, setShowNovoCultivo] = useState(false);
   const [talhaoCulturaInicial, setTalhaoCulturaInicial] = useState('');
@@ -1032,7 +1028,7 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
                     </span>
                   )}
                 </p>
-                <p className="text-[11px] text-muted-foreground truncate">Novo cultivo · estoque · histórico · backup</p>
+                <p className="text-[11px] text-muted-foreground truncate">Novo cultivo · estoque</p>
               </div>
               <motion.div animate={{ y: [0, 3, 0] }} transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}>
                 <ChevronDown size={20} style={{ color: BRAND }} />
@@ -1052,12 +1048,6 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
                   <ActionTile icon={Plus}      label="Novo cultivo" sub="Perene ou anual" onClick={() => setShowNovoCultivo(true)} primary />
                   <ActionTile icon={Package2}  label="Estoque"     sub="Insumos"         onClick={onGoEstoque}              badge={alertas} />
-                  {canDeleteLote
-                    ? <ActionTile icon={History} label="Histórico" sub="Auditoria" onClick={() => setShowHistorico(true)} />
-                    : <div className="hidden sm:block" />}
-                  {canDeleteLote && (
-                    <ActionTile icon={Database} label="Backup" sub="Exportar dados" onClick={() => setShowBackup(true)} />
-                  )}
                 </div>
               </motion.div>
             </>
@@ -1173,14 +1163,6 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
 
         <FarmMembersSection propriedade={propriedade} userRole={userRole} lotes={todosLotes} />
       </div>
-
-      {showBackup && (
-        <BackupModal propriedade={propriedade} onClose={() => setShowBackup(false)} />
-      )}
-
-      {showHistorico && (
-        <AuditLogModal onClose={() => setShowHistorico(false)} />
-      )}
 
       <AnimatePresence>
         {showNovoCultivo && (

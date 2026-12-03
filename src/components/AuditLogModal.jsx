@@ -86,7 +86,7 @@ export default function AuditLogModal({ onClose }) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <motion.div
         className="relative bg-background rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[85svh] flex flex-col overflow-hidden shadow-2xl"

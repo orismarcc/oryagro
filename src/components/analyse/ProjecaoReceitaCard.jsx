@@ -7,7 +7,7 @@ import { Card } from './ui';
 import CalcNote from '../CalcNote';
 import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils';
 
-function ProjecaoReceitaCard({ lotes, eventosColheita }) {
+function ProjecaoReceitaCard({ lotes, eventosColheita, anos = null }) {
   const now = new Date();
   const currentYear = now.getFullYear();
 
@@ -53,7 +53,8 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
   // Build year range: min plant year → min plant year + 6 (or current + 5, whichever is later)
   const startYear = minPlantYear;
   const endYear = Math.max(currentYear + 4, minPlantYear + 6);
-  const years = Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i);
+  // `anos` (período escolhido no painel, 1 a 5 anos) manda; sem ele, plantio → +6 anos.
+  const years = anos?.length ? anos : Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i);
 
   // ── Compute projected revenue per year — modo polpa vs in-natura ─────────
   // projByYear = projeção PRINCIPAL (polpa se ativado, in-natura caso contrário)
@@ -117,6 +118,10 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
   );
   const totalProjAll = years.reduce((s, y) => s + (projByYear[y] || 0), 0);
   const hasCulturas = Object.keys(culturaGroups).length > 0;
+  const fmtAnos = years.length === 1 ? `${years[0]}` : `${years[0]}–${years[years.length - 1]}`;
+  // Emoji da fruta in-natura: o da cultura filtrada (ou genérico se houver várias)
+  const gruposArr = Object.values(culturaGroups);
+  const emojiFruta = gruposArr.length === 1 ? (gruposArr[0].cultura.emoji || '🌱') : '🌱';
 
   // --- Item 3: first harvest year indicator ---
   let receitaPrimeiraProducaoYear = null;
@@ -151,7 +156,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
     <Card>
       <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
         <DollarSign size={14} className="text-green-500" />
-        <span className="text-[13px] font-bold text-gray-700">Projeção de Receita — {startYear}–{endYear}</span>
+        <span className="text-[13px] font-bold text-gray-700">Projeção de Receita — {fmtAnos}</span>
       </div>
 
       <div className="px-4 pt-2">
@@ -212,7 +217,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
                       color: !isPolpa ? '#fff' : '#6b7280',
                     }}
                   >
-                    🍒 In-natura
+                    {cultura.emoji} In-natura
                   </button>
                   <button
                     onClick={() => setModoProjecao(p => ({ ...p, [cultura.id]: 'polpa' }))}
@@ -296,7 +301,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
       {anyPolpaModo && (
         <div className="mx-4 mb-2 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5">
           <p className="text-[10px] font-bold text-green-700 uppercase tracking-wide mb-1.5">
-            Comparativo de projeção — próximos {years.length} anos
+            Comparativo de projeção — {years.length === 1 ? years[0] : `próximos ${years.length} anos`}
           </p>
           <div className="flex gap-4 flex-wrap">
             <div>
@@ -306,7 +311,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
               </p>
             </div>
             <div>
-              <p className="text-[9px] text-gray-500 font-medium">🍒 In-natura (referência)</p>
+              <p className="text-[9px] text-gray-500 font-medium">{emojiFruta} In-natura (referência)</p>
               <p className="text-[15px] font-bold text-gray-600">
                 {fmtBRL(years.reduce((s, y) => s + (projInNaturaByYear[y] || 0), 0))}
               </p>
@@ -333,7 +338,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
             <div className="w-2.5 h-2.5 rounded-sm bg-green-400" />
             <div>
               <p className="text-[9px] text-green-600/70 font-medium leading-none">
-                {anyPolpaModo ? '🧃 Projeção com polpa' : '🍒 Projeção in-natura'} — {years[0]}–{years[years.length - 1]}
+                {anyPolpaModo ? '🧃 Projeção com polpa' : `${emojiFruta} Projeção in-natura`} — {fmtAnos}
               </p>
               <p className="text-[14px] font-bold text-green-700 leading-tight">{fmtBRL(totalProjAll)}</p>
             </div>
@@ -342,7 +347,7 @@ import { fmtBRL, getCultura, safeResolveLifecycle, getRampFactor } from './utils
             <div className="inline-flex items-center gap-1.5 bg-gray-50 rounded-xl px-3 py-1.5 border border-gray-200">
               <div className="w-2.5 h-2.5 rounded-sm bg-gray-400" />
               <div>
-                <p className="text-[9px] text-gray-500 font-medium leading-none">🍒 Ref. in-natura</p>
+                <p className="text-[9px] text-gray-500 font-medium leading-none">{emojiFruta} Ref. in-natura</p>
                 <p className="text-[14px] font-bold text-gray-600 leading-tight">
                   {fmtBRL(years.reduce((s, y) => s + (projInNaturaByYear[y] || 0), 0))}
                 </p>

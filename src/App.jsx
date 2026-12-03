@@ -10,18 +10,16 @@ import PropriedadePage from './components/PropriedadePage';
 import TalhaoPage from './components/TalhaoPage';
 import MigrationWizard from './components/MigrationWizard';
 import SettingsPage from './components/SettingsPage';
+import { can, FARM_ACTIONS } from './lib/permissions';
 import NetworkStatusBanner from './components/NetworkStatus';
 import MaisPage from './components/MaisPage';
 
 // ── Páginas pesadas: carregadas sob demanda (code-splitting) ──────────────────
 // Reduz o bundle inicial — recharts/jspdf e estas telas só baixam quando abertas.
-const SimuladorPage     = lazy(() => import('./components/SimuladorPage'));
-const ComparacaoCulturas = lazy(() => import('./components/ComparacaoCulturas'));
-const AnalysePage       = lazy(() => import('./components/AnalysePage'));
+const PlanejarPage      = lazy(() => import('./components/PlanejarPage'));
 const CalendarioPage    = lazy(() => import('./components/CalendarioPage'));
 const EstoquePage       = lazy(() => import('./components/EstoquePage'));
-const CalculadoraPage   = lazy(() => import('./components/CalculadoraPage'));
-const FinanceiroPage    = lazy(() => import('./components/FinanceiroPage'));
+const DinheiroPage      = lazy(() => import('./components/DinheiroPage'));
 const CompradoresPage   = lazy(() => import('./components/CompradoresPage'));
 import InstallPWA from './components/InstallPWA';
 import { CULTURAS } from './data/culturas';
@@ -127,8 +125,8 @@ function AppInner({ session, displayName, signOut }) {
   // ── Navegação ──────────────────────────────────────────────────────────────
   // Barra inferior: Início · Agenda · [Anotar] · Estoque · Mais.
   // mainView: 'dashboard' | 'calendario' | 'estoque' | 'mais' | 'lote' | 'cultura-picker' | 'cultura'
-  //         | 'propriedades' | 'propriedade' | 'talhao' | 'financeiro' | 'compradores' | 'analise'
-  //         | 'simulador' | 'comparacao' | 'calculadora' | 'configuracoes'
+  //         | 'propriedades' | 'propriedade' | 'talhao' | 'financeiro' (Dinheiro) | 'compradores'
+  //         | 'planejar' (Simulador + Comparar + Doses) | 'configuracoes'
   const [mainView, setMainView]             = useState('dashboard');
   const [culturaId, setCulturaId]           = useState(null);
   const [culturaTab, setCulturaTab]         = useState('lotes');
@@ -137,6 +135,7 @@ function AppInner({ session, displayName, signOut }) {
   const [selectedPropriedade, setSelectedPropriedade] = useState(null);
   const [selectedTalhao, setSelectedTalhao] = useState(null);
   const [showMigrationWizard, setShowMigrationWizard] = useState(false);
+  const [compradoresFrom, setCompradoresFrom] = useState('mais'); // de onde abriu Compradores (para o Voltar)
   const [propriedades, setPropriedades] = useState([]);
   const [allLotes, setAllLotes] = useState([]);
   const refreshPropriedadesRef = useRef(null);
@@ -198,7 +197,7 @@ function AppInner({ session, displayName, signOut }) {
   };
   const handleBackFromLote = () => {
     setSelectedLote(null);
-    setMainView(['talhao', 'propriedade'].includes(loteOpenedFrom) ? loteOpenedFrom : 'dashboard');
+    setMainView(['talhao', 'propriedade', 'financeiro'].includes(loteOpenedFrom) ? loteOpenedFrom : 'dashboard');
     refreshDados();
   };
 
@@ -262,7 +261,7 @@ function AppInner({ session, displayName, signOut }) {
   const userRole = getUserRole(selectedPropriedade?.id);
 
   // Telas restritas a administradores
-  const ADMIN_ONLY_VIEWS = ['analise', 'financeiro', 'compradores'];
+  const ADMIN_ONLY_VIEWS = ['financeiro', 'compradores'];
   const navegarMais = (view) => {
     if (ADMIN_ONLY_VIEWS.includes(view) && !isGlobalAdmin) return;
     if (view === 'propriedades') setSelectedPropriedade(null);
@@ -272,12 +271,12 @@ function AppInner({ session, displayName, signOut }) {
 
   // Qual aba da barra fica acesa
   const VIEWS_MAIS = ['mais', 'propriedades', 'propriedade', 'talhao', 'financeiro', 'compradores',
-    'analise', 'simulador', 'comparacao', 'calculadora', 'configuracoes'];
+    'planejar', 'configuracoes'];
   const abaAtiva =
     mainView === 'calendario' ? 'calendario'
     : mainView === 'estoque' ? 'estoque'
     : VIEWS_MAIS.includes(mainView) ? 'mais'
-    : (mainView === 'lote' && ['propriedade', 'talhao'].includes(loteOpenedFrom)) ? 'mais'
+    : (mainView === 'lote' && ['propriedade', 'talhao', 'financeiro'].includes(loteOpenedFrom)) ? 'mais'
     : 'dashboard';
   const corAtiva = mainView === 'lote' && selectedLote && CULTURAS[selectedLote.cultura_id]
     ? CULTURAS[selectedLote.cultura_id].cor : BRAND;
@@ -326,7 +325,7 @@ function AppInner({ session, displayName, signOut }) {
                   onSelectPropriedade={(p) => handleSelectPropriedade(p, 'dashboard')}
                   onGoEstoque={() => abrirEstoque(null)}
                   onGoAgenda={() => irPara('calendario')}
-                  onGoCompradores={isGlobalAdmin ? () => irPara('compradores') : null}
+                  onGoCompradores={isGlobalAdmin ? () => { setCompradoresFrom('dashboard'); irPara('compradores'); } : null}
                   userName={displayName}
                 />
               )}
@@ -369,17 +368,19 @@ function AppInner({ session, displayName, signOut }) {
                   onAbrirGuia={abrirGuia}
                 />
               )}
-              {mainView === 'simulador'  && <ComVoltar onBack={voltarMais}><SimuladorPage onComparar={() => irPara('comparacao')} /></ComVoltar>}
-              {mainView === 'comparacao' && <ComVoltar onBack={voltarMais}><ComparacaoCulturas /></ComVoltar>}
-              {mainView === 'analise'    && isGlobalAdmin && (
-                <ComVoltar onBack={voltarMais}>
-                  <AnalysePage userName={displayName} propriedades={propriedades} userRole={userRole} />
-                </ComVoltar>
+              {mainView === 'planejar'   && <PlanejarPage onBack={voltarMais} />}
+              {mainView === 'configuracoes' && (
+                <SettingsPage onBack={voltarMais}
+                  propriedadesAdmin={propriedades.filter(p => can(getUserRole(p.id), FARM_ACTIONS.DELETE_ANY))} />
               )}
-              {mainView === 'configuracoes' && <SettingsPage onBack={voltarMais} />}
-              {mainView === 'calculadora'   && <CalculadoraPage onBack={voltarMais} />}
-              {mainView === 'financeiro'    && isGlobalAdmin && <FinanceiroPage onBack={voltarMais} propriedades={propriedades} />}
-              {mainView === 'compradores'   && isGlobalAdmin && <CompradoresPage onBack={voltarMais} />}
+              {mainView === 'financeiro'    && isGlobalAdmin && (
+                <DinheiroPage onBack={voltarMais} propriedades={propriedades}
+                  onAbrirVendas={() => { setCompradoresFrom('financeiro'); irPara('compradores'); }}
+                  onAbrirLote={(l) => abrirLote(l, 'financeiro')} />
+              )}
+              {mainView === 'compradores'   && isGlobalAdmin && (
+                <CompradoresPage onBack={() => irPara(compradoresFrom || 'mais')} />
+              )}
               {mainView === 'propriedades' && (
                 <PropriedadesPage
                   onBack={voltarMais}
@@ -506,26 +507,5 @@ function BarraInferior({ aba, cor, onNav }) {
         </div>
       </div>
     </nav>
-  );
-}
-
-/** Botão "Voltar" para telas que não têm um próprio (abertas pelo Mais). */
-function ComVoltar({ onBack, children }) {
-  return (
-    <div className="relative">
-      <button
-        onClick={onBack}
-        aria-label="Voltar"
-        className="fixed z-40 flex items-center gap-1 px-3 h-9 rounded-xl text-[12px] font-bold"
-        style={{
-          top: 'calc(var(--safe-top) + 8px)', right: 12,
-          background: 'rgba(255,255,255,0.92)', color: BRAND,
-          border: '1px solid hsl(140 13% 88%)', boxShadow: '0 4px 14px -2px rgb(0 0 0 / 0.12)',
-        }}
-      >
-        <ArrowLeft size={14} /> Mais
-      </button>
-      {children}
-    </div>
   );
 }

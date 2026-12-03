@@ -197,3 +197,59 @@ export function resumoPorSocio(despesas = [], rateiosPorDespesa = {}, membros = 
     })),
   };
 }
+
+// ── Compra da propriedade dividida entre PESSOAS de lotes diferentes ────────
+
+/** A mesma pessoa aparece como um membro em cada lote: identifica pelo e-mail. */
+export const chavePessoa = (m) =>
+  (m.email || '').trim().toLowerCase() || m.user_id || (m.nome || '').trim().toLowerCase();
+
+/**
+ * Sócios dos lotes escolhidos, sem repetir pessoa:
+ * [{ chave, nome, membros: { [loteId]: membroId } }] na ordem em que aparecem.
+ */
+export function pessoasDosLotes(loteIds = [], membrosPorLote = {}) {
+  const porChave = new Map();
+  loteIds.forEach(loteId => {
+    soSocios(membrosPorLote[loteId] || []).forEach(m => {
+      const chave = chavePessoa(m);
+      if (!chave) return;
+      if (!porChave.has(chave)) porChave.set(chave, { chave, nome: m.nome || m.email || 'Sócio', membros: {} });
+      porChave.get(chave).membros[loteId] = m.id;
+    });
+  });
+  return [...porChave.values()];
+}
+
+/**
+ * Divide `total` em partes iguais entre `pessoas` e leva cada parte para os
+ * lotes da pessoa (quem está em 2 lotes tem a parte dividida igual entre eles).
+ * O valor de cada lote é a soma das partes que caíram nele.
+ * `pagadorChave` = quem pagou a compra: a parte dele fica "pago", as outras
+ * "pendente" (sem pagador, todas "pago" — cada um já pagou a sua).
+ * Retorna { porPessoa: [{ chave, nome, valor }], porLote: { [loteId]: { valor, linhas, pagadorMembroId } } }.
+ */
+export function ratearEntrePessoas({ total, pessoas = [], pagadorChave = null, todasPessoas = null }) {
+  const partes = dividirIgual(total, pessoas.length);
+  const pagador = (todasPessoas || pessoas).find(p => p.chave === pagadorChave) || null;
+  const pagadorQualquer = pagador ? Object.values(pagador.membros)[0] : null;
+  const porLote = {};
+  const porPessoa = pessoas.map((p, i) => {
+    const lotes = Object.keys(p.membros);
+    const fatias = dividirIgual(partes[i], lotes.length);
+    lotes.forEach((loteId, j) => {
+      const l = (porLote[loteId] = porLote[loteId] || { valor: 0, linhas: [], pagadorMembroId: null });
+      l.valor = (cents(l.valor) + cents(fatias[j])) / 100;
+      l.linhas.push({
+        membroId: p.membros[loteId], nome: p.nome, valor: fatias[j],
+        status: !pagador || pagador.chave === p.chave ? 'pago' : 'pendente',
+      });
+    });
+    return { chave: p.chave, nome: p.nome, valor: partes[i] };
+  });
+  // Quem pagou: o membro dele no próprio lote; se não for sócio do lote, o de outro lote.
+  Object.keys(porLote).forEach(loteId => {
+    porLote[loteId].pagadorMembroId = pagador ? (pagador.membros[loteId] || pagadorQualquer) : null;
+  });
+  return { porPessoa, porLote };
+}

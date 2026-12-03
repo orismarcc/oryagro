@@ -12,7 +12,7 @@ import { useToast } from '../../context/ToastContext';
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtDiaMes = (iso) => { const [, m, d] = String(iso || '').split('-'); return d && m ? `${d}/${m}` : '—'; };
 
-export default function PendenciasCard({ lotePorId = {}, versao }) {
+export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
   const toast = useToast();
   const [itens, setItens] = useState([]);
   const [aberto, setAberto] = useState(false);
@@ -39,6 +39,7 @@ export default function PendenciasCard({ lotePorId = {}, versao }) {
     if (!ok) { toast.error('Não foi possível quitar.'); return; }
     toast.success(`Quitado: ${r.membro?.nome || ''} ✓`);
     carregar();
+    onMudou?.();
   };
 
   return (

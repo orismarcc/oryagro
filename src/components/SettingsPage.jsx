@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, User, Lock, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, User, Lock, CheckCircle2, AlertCircle, Eye, EyeOff, Database, History, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import BackupModal from './BackupModal';
+import AuditLogModal from './AuditLogModal';
 
 // ── Toggle (disabled placeholder) ────────────────────────────────────────────
 
@@ -252,9 +254,51 @@ function PerfilSection() {
   );
 }
 
+// ── Dados da fazenda (backup e histórico) ───────────────────────────────────
+// Só aparece para quem administra ao menos uma propriedade.
+
+function LinhaAcao({ Icon, titulo, sub, onClick }) {
+  return (
+    <button onClick={onClick} className="w-full flex items-center gap-3 py-3 text-left">
+      <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(156 40% 94%)' }}>
+        <Icon size={16} style={{ color: 'hsl(156 64% 31%)' }} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[13px] font-bold text-foreground truncate">{titulo}</p>
+        <p className="text-[11px] text-muted-foreground truncate">{sub}</p>
+      </div>
+      <ChevronRight size={16} className="text-muted-foreground flex-shrink-0" />
+    </button>
+  );
+}
+
+function DadosFazendaSection({ propriedades }) {
+  const [backupDe, setBackupDe] = useState(null);
+  const [historico, setHistorico] = useState(false);
+  if (!propriedades.length) return null;
+  return (
+    <div className="card p-5 mt-5">
+      <div className="flex items-center gap-2 mb-1">
+        <Database size={15} style={{ color: 'hsl(156 64% 31%)' }} />
+        <p className="text-[14px] font-bold text-foreground">Dados da fazenda</p>
+      </div>
+      <div className="divide-y divide-border">
+        {propriedades.map(p => (
+          <LinhaAcao key={p.id} Icon={Database} titulo={`Backup — ${p.nome}`}
+            sub="Exportar ou importar os dados desta propriedade" onClick={() => setBackupDe(p)} />
+        ))}
+        <LinhaAcao Icon={History} titulo="Histórico de alterações" sub="Quem mudou o quê e quando (auditoria)"
+          onClick={() => setHistorico(true)} />
+      </div>
+      {backupDe && <BackupModal propriedade={backupDe} onClose={() => setBackupDe(null)} />}
+      {historico && <AuditLogModal onClose={() => setHistorico(false)} />}
+    </div>
+  );
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 
-export default function SettingsPage({ onBack }) {
+export default function SettingsPage({ onBack, propriedadesAdmin = [] }) {
   return (
     <div className="min-h-screen bg-background">
       {/* ── Header ── */}
@@ -268,12 +312,13 @@ export default function SettingsPage({ onBack }) {
         <h1 className="font-display text-white text-2xl font-extrabold leading-tight">
           Configurações
         </h1>
-        <p className="text-white/50 text-[12px] mt-1">Perfil e senha da conta</p>
+        <p className="text-white/50 text-[12px] mt-1">Perfil, senha e dados da fazenda</p>
       </div>
 
       {/* ── Content ── */}
       <div className="page-body pt-5 pb-32">
         <PerfilSection />
+        <DadosFazendaSection propriedades={propriedadesAdmin} />
       </div>
     </div>
   );

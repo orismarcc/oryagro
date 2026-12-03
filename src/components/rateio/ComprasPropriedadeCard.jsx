@@ -71,6 +71,9 @@ export default function ComprasPropriedadeCard({ propriedade, lotes = [], podeLa
               <p className="text-[11px] text-muted-foreground">
                 {fmtData(c.data)}{c.quantidade != null ? ` · ${fmtQ(c.quantidade)} ${c.unidade || ''}` : ''}
               </p>
+              {c.produto && c.descricao && (
+                <p className="text-[11px] mt-1" style={{ color: 'hsl(210 55% 35%)' }}>{c.descricao}</p>
+              )}
               {c.destinos.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {c.destinos.map(d => (

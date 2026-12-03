@@ -1,8 +1,9 @@
 /**
  * TabRegistros.jsx — tudo o que foi feito (e o que está agendado) no lote.
  *
- * Substitui as antigas abas Cronograma, Caderno e Diário: é uma lista só,
- * filtrável por tipo, com:
+ * Substitui as antigas abas Cronograma, Caderno e Diário. Abre no calendário
+ * do mês (o que foi feito e o que vem pela frente); a lista continua como opção.
+ * Filtrável por tipo, com:
  *  - agendados no topo e "✓ Feito" em um toque (o banco dá a baixa no estoque);
  *  - histórico agrupado por mês, compacto, com fotos;
  *  - Caderno de campo em PDF gerado a partir dos próprios registros.
@@ -11,8 +12,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Loader2, Plus, CheckCircle2, MoreHorizontal, Pencil, Trash2, RotateCcw, FileDown, X,
+  Loader2, Plus, CheckCircle2, MoreHorizontal, Pencil, Trash2, RotateCcw, FileDown, X, CalendarDays, List,
 } from 'lucide-react';
+import CalendarioMes, { CabecalhoDia } from '../agenda/CalendarioMes';
+import {
+  inicioDoMes, chaveMes, estadoDoLancamento, agruparPorDia, diasDoMesComEventos, rotuloDia,
+} from '../../lib/calendario';
 import { useToast } from '../../context/ToastContext';
 import { useAnotar } from '../../context/AnotarContext';
 import {
@@ -43,6 +48,9 @@ export default function TabRegistros({ lote, cultura, propriedade = null, cor, c
   const [menuId, setMenuId]     = useState(null);
   const [ocupado, setOcupado]   = useState(null);
   const [gerando, setGerando]   = useState(false);
+  const [vista, setVista]       = useState('calendario');
+  const [mes, setMes]           = useState(() => inicioDoMes(new Date()));
+  const [dia, setDia]           = useState(null);
   const hoje = hojeLocalISO();
 
   const carregar = useCallback(async () => {
@@ -81,6 +89,15 @@ export default function TabRegistros({ lote, cultura, propriedade = null, cor, c
     });
     return g;
   }, [feitos]);
+
+  // Calendário: cada registro no dia em que foi feito (ou para o qual está agendado)
+  const porDia = useMemo(() => agruparPorDia(visiveis.map(a => {
+    const agendado = a.status === STATUS.AGENDADO;
+    const data = dataDoLancamento(a);
+    return { ...a, data, estado: estadoDoLancamento({ agendado, data }, hoje) };
+  })), [visiveis, hoje]);
+  const diaAberto = dia && dia.slice(0, 7) === chaveMes(mes) ? dia : null;
+  const listaDias = diaAberto ? [{ iso: diaAberto, eventos: porDia[diaAberto] || [] }] : diasDoMesComEventos(porDia, mes);
 
   const acao = async (a, fn, okMsg) => {
     setOcupado(a.id);
@@ -162,6 +179,19 @@ export default function TabRegistros({ lote, cultura, propriedade = null, cor, c
         </button>
       </div>
 
+      {/* Calendário ou lista */}
+      <div className="flex p-1 rounded-xl mb-3" style={{ background: 'hsl(140 14% 93%)' }}>
+        {[{ v: 'calendario', lbl: 'Calendário', Icon: CalendarDays }, { v: 'lista', lbl: 'Lista', Icon: List }].map(({ v, lbl, Icon }) => (
+          <button key={v} onClick={() => setVista(v)}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12.5px] font-bold transition-colors"
+            style={vista === v
+              ? { background: '#fff', color: cor, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' }
+              : { color: 'hsl(150 8% 40%)' }}>
+            <Icon size={14} /> {lbl}
+          </button>
+        ))}
+      </div>
+
       {/* Filtros */}
       <div className="flex gap-1.5 overflow-x-auto pb-1 mb-4" style={{ scrollbarWidth: 'none' }}>
         {FILTROS.map(f => {
@@ -190,6 +220,53 @@ export default function TabRegistros({ lote, cultura, propriedade = null, cor, c
             Toque em <strong>Anotar</strong> para registrar uma adubação, aplicação, poda… ou agendar o que vai fazer.
           </p>
         </div>
+      ) : vista === 'calendario' ? (
+        <>
+          <CalendarioMes mes={mes} onMudarMes={(m) => { setMes(m); setDia(null); }} porDia={porDia}
+            hoje={hoje} diaSelecionado={diaAberto} onSelecionarDia={setDia} cor={cor} />
+
+          <div className="flex items-center justify-between mt-5 mb-2">
+            <p className="section-label">{diaAberto ? 'Dia selecionado' : 'Neste mês'}</p>
+            {diaAberto && (
+              <button onClick={() => setDia(null)} className="text-[11.5px] font-bold" style={{ color: cor }}>Ver o mês todo</button>
+            )}
+          </div>
+          {diaAberto && (
+            <button onClick={() => anotar({ loteId: lote.id, data: diaAberto, agendado: diaAberto > hoje })}
+              className="w-full mb-3 py-2.5 rounded-xl text-[12px] font-bold border border-dashed"
+              style={{ borderColor: `color-mix(in srgb, ${cor} 50%, transparent)`, color: cor, background: `color-mix(in srgb, ${cor} 5%, transparent)` }}>
+              {diaAberto > hoje ? '+ Agendar neste dia' : '+ Anotar neste dia'}
+            </button>
+          )}
+          {listaDias.every(d => !d.eventos.length) ? (
+            <p className="text-[12px] text-muted-foreground text-center py-6">
+              {diaAberto ? 'Nada registrado neste dia.' : 'Nada registrado ou agendado neste mês.'}
+            </p>
+          ) : (
+            <div className="ml-1.5 pl-4" style={{ borderLeft: '2px solid hsl(140 13% 88%)' }}>
+              {listaDias.map(d => (
+                <div key={d.iso} className="mb-4">
+                  <CabecalhoDia rotulo={rotuloDia(d.iso)} eHoje={d.iso === hoje} passado={d.iso < hoje} cor={cor}
+                    total={`${d.eventos.length} ${d.eventos.length === 1 ? 'item' : 'itens'}`} />
+                  <div className="card overflow-hidden">
+                    {d.eventos.map((a, i) => {
+                      const agendado = a.status === STATUS.AGENDADO;
+                      return (
+                        <Linha key={a.id} a={a} cor={cor} hoje={hoje} ultima={i === d.eventos.length - 1}
+                          fotos={fotosPor[a.id]} ocupado={ocupado === a.id} canDelete={canDelete}
+                          menuAberto={menuId === a.id} onMenu={() => setMenuId(menuId === a.id ? null : a.id)}
+                          onConcluir={agendado ? () => concluir(a) : undefined}
+                          onReabrir={agendado ? undefined : () => reabrir(a)}
+                          onEditar={() => { setMenuId(null); anotar({ editar: a }); }}
+                          onExcluir={() => excluir(a)} onRemoverFoto={(f) => removerFoto(a.id, f)} />
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       ) : (
         <>
           {/* Agendados */}

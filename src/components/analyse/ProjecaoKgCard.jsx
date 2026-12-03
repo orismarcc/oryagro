@@ -7,7 +7,7 @@ import { Card } from './ui';
 import CalcNote from '../CalcNote';
 import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
 
-function ProjecaoKgCard({ lotes, eventosColheita = [], allLotes = [] }) {
+function ProjecaoKgCard({ lotes, eventosColheita = [], allLotes = [], anos = null }) {
   const now = new Date();
   const currentYear = now.getFullYear();
 
@@ -19,7 +19,8 @@ import { getCultura, safeResolveLifecycle, getRampFactor } from './utils';
   });
   const startYear = minPlantYear;
   const endYear = Math.max(currentYear + 4, minPlantYear + 6);
-  const years = Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i);
+  // `anos` (período escolhido no painel, 1 a 5 anos) manda; sem ele, plantio → +6 anos.
+  const years = anos?.length ? anos : Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i);
 
   // Group by cultura for stacked display
   const culturaGroups = {};

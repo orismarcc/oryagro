@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  numero, dividirIgual, valorProporcional, somar, diferenca, rateioInicial, redistribuir, alternarMembro, pendenciasPorPessoa, resumoPorSocio, credoresDaParte,
+  numero, dividirIgual, valorProporcional, somar, diferenca, rateioInicial, redistribuir, alternarMembro, pendenciasPorPessoa, resumoPorSocio, credoresDaParte, pessoasDosLotes, ratearEntrePessoas,
 } from './rateio';
 
 describe('numero', () => {
@@ -161,5 +161,47 @@ describe('parte paga por outro sócio', () => {
     const rateios = { a: [{ membro_id: 'h', valor: 50, status: 'pago' }, { membro_id: 'm', valor: 50, status: 'pendente' }] };
     const r = resumoPorSocio([{ id: 'a', valor: 100, pagador_membro_id: 'h' }], rateios, membros).socios;
     expect(r.find(s => s.membroId === 'h').desembolso).toBe(100);
+  });
+});
+
+describe('compra da propriedade dividida entre pessoas', () => {
+  const membros = {
+    A: [{ id: 'a-ori', nome: 'Orismar', email: 'orismar@x.com' }, { id: 'a-sam', nome: 'Samuel', email: 'samuel@x.com' }],
+    B: [
+      { id: 'b-ori', nome: 'Orismar', email: 'ORISMAR@x.com' }, { id: 'b-her', nome: 'Heriel', email: 'heriel@x.com' },
+      { id: 'b-om', nome: 'Ori Medeiros', email: 'om@x.com' }, { id: 'b-func', nome: 'Func', email: 'f@x.com', participa_rateio: false },
+    ],
+  };
+
+  it('junta a mesma pessoa de lotes diferentes e ignora quem só tem acesso', () => {
+    const ps = pessoasDosLotes(['A', 'B'], membros);
+    expect(ps.map(p => p.nome)).toEqual(['Orismar', 'Samuel', 'Heriel', 'Ori Medeiros']);
+    expect(ps[0].membros).toEqual({ A: 'a-ori', B: 'b-ori' });
+  });
+
+  it('divide igual entre as pessoas e leva cada parte para os lotes dela', () => {
+    const ps = pessoasDosLotes(['A', 'B'], membros);
+    const r = ratearEntrePessoas({ total: 1000, pessoas: ps });
+    expect(r.porPessoa.map(p => p.valor)).toEqual([250, 250, 250, 250]);
+    expect(r.porLote.A.valor).toBe(375); // Samuel 250 + metade do Orismar
+    expect(r.porLote.B.valor).toBe(625); // Heriel 250 + Ori M. 250 + metade do Orismar
+    expect(r.porLote.A.valor + r.porLote.B.valor).toBe(1000);
+    expect(r.porLote.A.linhas.every(l => l.status === 'pago')).toBe(true);
+  });
+
+  it('quem pagou fica pago e é o credor também no lote em que não é sócio', () => {
+    const ps = pessoasDosLotes(['A', 'B'], membros);
+    const r = ratearEntrePessoas({ total: 100, pessoas: ps, pagadorChave: 'samuel@x.com' });
+    expect(r.porLote.A.pagadorMembroId).toBe('a-sam');
+    expect(r.porLote.B.pagadorMembroId).toBe('a-sam');
+    expect(r.porLote.A.linhas.find(l => l.membroId === 'a-sam').status).toBe('pago');
+    expect(r.porLote.B.linhas.every(l => l.status === 'pendente')).toBe(true);
+  });
+
+  it('centavos fecham com o total', () => {
+    const ps = pessoasDosLotes(['A', 'B'], membros);
+    const r = ratearEntrePessoas({ total: 100, pessoas: ps.slice(0, 3) });
+    const soma = Object.values(r.porLote).reduce((s, l) => s + Math.round(l.valor * 100), 0);
+    expect(soma).toBe(10000);
   });
 });

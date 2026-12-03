@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, CalendarDays, X, DollarSign, CheckCircle2, AlertCircle, Wheat, TrendingUp } from 'lucide-react';
+import { CalendarDays, X, DollarSign, CheckCircle2, AlertCircle, Wheat, TrendingUp } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
 import { loadTodosLotes } from '../hooks/useSupabaseSync';
 import { loadColheitas } from '../hooks/useProducaoRegistros';
@@ -10,25 +10,13 @@ import { updateParcela } from '../hooks/useCompradores';
 import { STATUS, getCategoria, loadAtividadesPorLotes, concluirLancamento, hojeLocalISO } from '../hooks/useAtividades';
 import { useAnotar } from '../context/AnotarContext';
 import { useToast } from '../context/ToastContext';
-
-const DIAS_PT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-const MESES_PT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-const MESES_PT_FULL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+import CalendarioMes, { CabecalhoDia } from './agenda/CalendarioMes';
+import {
+  inicioDoMes, chaveMes, estadoDoLancamento, agruparPorDia, contarEstados, diasDoMesComEventos, rotuloDia,
+} from '../lib/calendario';
 
 function isoDate(d) {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
-
-function addDays(d, n) {
-  const r = new Date(d); r.setDate(r.getDate() + n); return r;
-}
-
-function startOfWeek(d) {
-  const r = new Date(d); r.setDate(r.getDate() - r.getDay()); r.setHours(0,0,0,0); return r;
-}
-
-function startOfMonth(d) {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
 }
 
 function formatDatePtBR(iso) {
@@ -141,7 +129,13 @@ function AtividadeCard({ ativ, isHoje, onClick }) {
               ✓ realizado
             </span>
           )}
-          {ativ.agendado && (
+          {ativ.estado === 'atrasado' && (
+            <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full"
+              style={{ background: '#fee2e2', color: '#dc2626' }}>
+              atrasado
+            </span>
+          )}
+          {ativ.estado === 'agendado' && (
             <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full"
               style={{ background: '#eff6ff', color: '#2563eb' }}>
               agendado
@@ -412,186 +406,12 @@ function SumarioMensal({ monthStart, atividadesPorDia, today, colheitaEventos, l
   );
 }
 
-/** Month grid view */
-function MonthView({ monthStart, atividadesPorDia, today, selectedDay, setSelectedDay, onAtivClick, colheitaEventos, lotes, onAgendarDia }) {
-  const month = monthStart.getMonth();
-
-  // Build all cell dates: leading days from prev month + current month + trailing days to fill 6 rows
-  const firstCell = startOfWeek(startOfMonth(monthStart));
-  // Always render 6 rows (42 cells) for stable grid height
-  const cells = Array.from({ length: 42 }, (_, i) => addDays(firstCell, i));
-
-  const selectedAtivs = selectedDay ? (atividadesPorDia[selectedDay] || []) : [];
-
-  return (
-    <div>
-      {/* Day-of-week header */}
-      <div className="grid grid-cols-7 mb-1">
-        {DIAS_PT.map(d => (
-          <div key={d} className="text-center text-[10px] font-bold text-muted-foreground py-1.5">
-            {d}
-          </div>
-        ))}
-      </div>
-
-      {/* Calendar grid */}
-      <div className="grid grid-cols-7 gap-px rounded-xl overflow-hidden"
-        style={{ background: 'hsl(140 13% 88%)' }}>
-        {cells.map(cell => {
-          const iso = isoDate(cell);
-          const inMonth = cell.getMonth() === month;
-          const isToday = iso === today;
-          const isSelected = iso === selectedDay;
-          const ativs = atividadesPorDia[iso] || [];
-          const dots = ativs.slice(0, 3);
-          const extra = ativs.length - 3;
-
-          return (
-            <button
-              key={iso}
-              onClick={() => setSelectedDay(isSelected ? null : iso)}
-              className="relative flex flex-col items-start p-1 min-h-[72px] transition-colors"
-              style={{
-                background: isSelected
-                  ? 'hsl(160 84% 95%)'
-                  : isToday
-                  ? 'hsl(160 84% 97%)'
-                  : 'white',
-                opacity: inMonth ? 1 : 1,
-              }}
-            >
-              {/* Day number */}
-              <span
-                className="text-[11px] font-bold leading-none mb-1 w-5 h-5 flex items-center justify-center rounded-full flex-shrink-0"
-                style={
-                  isToday
-                    ? { background: '#16a34a', color: 'white' }
-                    : {
-                        color: inMonth
-                          ? (isSelected ? '#16a34a' : 'hsl(215 20% 25%)')
-                          : 'hsl(150 8% 70%)',
-                        opacity: inMonth ? 1 : 0.4,
-                      }
-                }
-              >
-                {cell.getDate()}
-              </span>
-
-              {/* Activity pills with label — each pill is clickable to open popup */}
-              <div className="flex flex-col gap-[2px] w-full">
-                {dots.map((a, idx) => {
-                  const bg = a.done ? '#dcfce7' : (TIPO_COLOR[a.tipo] || '#6b7280');
-                  const fg = a.done ? '#15803d' : 'white';
-                  return (
-                    <span
-                      key={idx}
-                      role="button"
-                      onClick={e => { e.stopPropagation(); onAtivClick(a); }}
-                      className="block w-full rounded truncate cursor-pointer"
-                      style={{
-                        background: bg,
-                        color: fg,
-                        opacity: inMonth ? 1 : 0.35,
-                        fontSize: '8px',
-                        fontWeight: 700,
-                        lineHeight: '13px',
-                        padding: '0 2px',
-                        letterSpacing: '-0.01em',
-                      }}
-                    >
-                      {a.etapa}
-                    </span>
-                  );
-                })}
-                {extra > 0 && (
-                  <span
-                    className="text-[8px] font-bold leading-none"
-                    style={{ color: inMonth ? 'hsl(215 20% 45%)' : 'hsl(150 8% 70%)', opacity: inMonth ? 1 : 0.4 }}
-                  >
-                    +{extra}
-                  </span>
-                )}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Day activity panel */}
-      <AnimatePresence>
-        {selectedDay && (
-          <motion.div
-            key={selectedDay}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            className="mt-4"
-          >
-            <div className="flex items-center gap-2 mb-3">
-              <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-[12px] font-extrabold flex-shrink-0"
-                style={
-                  selectedDay === today
-                    ? { background: 'hsl(156 64% 31%)', color: 'white' }
-                    : { background: 'hsl(140 14% 92%)', color: 'hsl(215 20% 20%)' }
-                }
-              >
-                {new Date(selectedDay + 'T12:00:00').getDate()}
-              </div>
-              <div>
-                <p className="text-[12px] font-bold text-foreground leading-none">
-                  {selectedDay === today
-                    ? 'Hoje'
-                    : (() => {
-                        const sd = new Date(selectedDay + 'T12:00:00');
-                        return `${DIAS_PT[sd.getDay()]}, ${sd.getDate()} ${MESES_PT[sd.getMonth()]} ${sd.getFullYear()}`;
-                      })()}
-                </p>
-                {selectedAtivs.length > 0 && (
-                  <p className="text-[10px] text-muted-foreground">
-                    {selectedAtivs.length} atividade{selectedAtivs.length !== 1 ? 's' : ''}
-                  </p>
-                )}
-              </div>
-            </div>
-            {onAgendarDia && (
-              <button onClick={() => onAgendarDia(selectedDay)}
-                className="w-full mb-2 py-2.5 rounded-xl text-[12px] font-bold border border-dashed"
-                style={{ borderColor: 'hsl(156 64% 31% / 0.5)', color: 'hsl(156 64% 31%)', background: 'hsl(156 64% 31% / 0.05)' }}>
-                {selectedDay > today ? '+ Agendar neste dia' : '+ Anotar neste dia'}
-              </button>
-            )}
-            {selectedAtivs.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground px-2 py-1">Nada registrado neste dia</p>
-            ) : (
-              selectedAtivs.map(a => (
-                <AtividadeCard key={a.id} ativ={a} isHoje={selectedDay === today} onClick={() => onAtivClick(a)} />
-              ))
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Monthly summary card */}
-      <SumarioMensal
-        monthStart={monthStart}
-        atividadesPorDia={atividadesPorDia}
-        today={today}
-        colheitaEventos={colheitaEventos}
-        lotes={lotes}
-      />
-    </div>
-  );
-}
-
 export default function CalendarioPage() {
   const { anotar, versao, avisarMudanca } = useAnotar();
   const toast = useToast();
   const [atividadesPorLote, setAtividadesPorLote] = useState({});
   const [concluindo, setConcluindo] = useState(false);
-  const [calView, setCalView] = useState('month');
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
-  const [monthStart, setMonthStart] = useState(() => startOfMonth(new Date()));
+  const [monthStart, setMonthStart] = useState(() => inicioDoMes(new Date()));
   const [selectedDay, setSelectedDay] = useState(null);
   const [popupAtiv, setPopupAtiv] = useState(null);
   const [popupParcela, setPopupParcela] = useState(null);
@@ -626,7 +446,7 @@ export default function CalendarioPage() {
         if (!cached) setLoading(false);
       });
 
-    // 3. Load harvest events for monthly summary
+    // 3. Colheitas para o resumo do mês
     loadColheitas().then(evs => setColheitaEventos(evs)).catch(() => {});
   }, []);
 
@@ -658,16 +478,14 @@ export default function CalendarioPage() {
     }
   };
   const editarAtiv = (ativ) => { setPopupAtiv(null); anotar({ editar: ativ.raw }); };
-  const agendarDia = (iso) => anotar({ data: iso, agendado: iso > hojeLocalISO() });
+  const agendarDia = (dia) => anotar({ data: dia, agendado: dia > hojeLocalISO() });
 
-  // Load parcelas pendentes do mês/semana visível
+  // Parcelas a receber do mês visível (com folga de um mês para cada lado)
   const loadParcelas = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    // Calcula intervalo do mês/semana visível (com folga de 1 mês para ambas as views)
-    const refDate = calView === 'month' ? monthStart : weekStart;
-    const inicio = new Date(refDate.getFullYear(), refDate.getMonth() - 1, 1);
-    const fim    = new Date(refDate.getFullYear(), refDate.getMonth() + 2, 0);
+    const inicio = new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1);
+    const fim    = new Date(monthStart.getFullYear(), monthStart.getMonth() + 2, 0);
     const { data } = await supabase
       .from('venda_parcelas')
       .select('*, venda:vendas(plantio_id, comprador:compradores(nome))')
@@ -677,7 +495,7 @@ export default function CalendarioPage() {
       .lte('data_vencimento', isoDate(fim))
       .order('data_vencimento', { ascending: true });
     setParcelas(data || []);
-  }, [calView, monthStart, weekStart]);
+  }, [monthStart]);
 
   useEffect(() => { loadParcelas(); }, [loadParcelas]);
 
@@ -692,59 +510,41 @@ export default function CalendarioPage() {
 
   const today = isoDate(new Date());
 
-  // Build activity map: { 'YYYY-MM-DD': [ativ, ...] }
-  const atividadesPorDia = {};
-  lotes.forEach(lote => {
-    const cultura = CULTURAS[lote.cultura_id];
-    if (!cultura) return;
-    // Linhas cruas do Supabase — nunca lê do localStorage aqui
-    getAtividadesLote(lote, cultura, atividadesPorLote[lote.id]).forEach(a => {
-      if (!atividadesPorDia[a.data]) atividadesPorDia[a.data] = [];
-      atividadesPorDia[a.data].push(a);
+  // Eventos do calendário: lançamentos dos lotes + parcelas a receber
+  const atividadesPorDia = useMemo(() => {
+    const eventos = [];
+    lotes.forEach(lote => {
+      const cultura = CULTURAS[lote.cultura_id];
+      if (!cultura) return;
+      getAtividadesLote(lote, cultura, atividadesPorLote[lote.id])
+        .forEach(a => eventos.push({ ...a, estado: estadoDoLancamento(a, today) }));
     });
-  });
-  // Adicionar parcelas pendentes como eventos financeiros (tipo 'financeiro')
-  parcelas.forEach(p => {
-    const dia = p.data_vencimento;
-    if (!atividadesPorDia[dia]) atividadesPorDia[dia] = [];
-    const compradorNome = p.venda?.comprador?.nome || 'Comprador';
-    atividadesPorDia[dia].push({
-      id:         `parcela-${p.id}`,
-      tipo:       'financeiro',
-      etapa:      `Parcela ${p.numero_parcela} — ${compradorNome}`,
-      data:       dia,
-      dataPlanejada: dia,
-      done:       false,
-      isParcela:  true,
-      parcelaObj: p,
-      valor:      p.valor,
-      compradorNome,
+    parcelas.forEach(p => {
+      const compradorNome = p.venda?.comprador?.nome || 'Comprador';
+      eventos.push({
+        id:            `parcela-${p.id}`,
+        tipo:          'financeiro',
+        estado:        'financeiro',
+        etapa:         `Parcela ${p.numero_parcela} — ${compradorNome}`,
+        data:          p.data_vencimento,
+        dataPlanejada: p.data_vencimento,
+        done:          false,
+        isParcela:     true,
+        parcelaObj:    p,
+        valor:         p.valor,
+        compradorNome,
+      });
     });
-  });
+    return agruparPorDia(eventos);
+  }, [lotes, atividadesPorLote, parcelas, today]);
 
-  // Week view helpers
-  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const weekLabel = (() => {
-    const s = weekDays[0]; const e = weekDays[6];
-    return `${s.getDate()} ${MESES_PT[s.getMonth()]} – ${e.getDate()} ${MESES_PT[e.getMonth()]} ${e.getFullYear()}`;
-  })();
-  const totalWeek = weekDays.reduce((n, d) => n + (atividadesPorDia[isoDate(d)]?.length || 0), 0);
+  const diasDoMes = diasDoMesComEventos(atividadesPorDia, monthStart);
+  const resumo = contarEstados(diasDoMes.flatMap(d => d.eventos));
+  const diaAberto = selectedDay && selectedDay.slice(0, 7) === chaveMes(monthStart) ? selectedDay : null;
+  const listaDias = diaAberto ? [{ iso: diaAberto, eventos: atividadesPorDia[diaAberto] || [] }] : diasDoMes;
 
-  // Month view helpers
-  const monthLabel = `${MESES_PT_FULL[monthStart.getMonth()]} ${monthStart.getFullYear()}`;
-  const totalMonth = (() => {
-    const m = monthStart.getMonth();
-    const y = monthStart.getFullYear();
-    return Object.entries(atividadesPorDia).reduce((n, [iso, arr]) => {
-      const d = new Date(iso + 'T12:00:00');
-      return d.getMonth() === m && d.getFullYear() === y ? n + arr.length : n;
-    }, 0);
-  })();
-
-  const heroCount = calView === 'month' ? totalMonth : totalWeek;
-  const heroLabel = calView === 'month'
-    ? `${heroCount} atividade${heroCount !== 1 ? 's' : ''} este mês`
-    : `${heroCount} atividade${heroCount !== 1 ? 's' : ''} esta semana`;
+  const mudarMes = (m) => { setMonthStart(m); setSelectedDay(null); };
+  const abrir = (a) => (a.isParcela ? setPopupParcela(a.parcelaObj) : setPopupAtiv(a));
 
   const cacheAge = cacheTimestamp ? Date.now() - cacheTimestamp : null;
   const isDadosCache = cacheAge !== null && cacheAge > 60 * 60 * 1000; // > 1h
@@ -755,86 +555,27 @@ export default function CalendarioPage() {
       <div className="gradient-hero px-5 pb-5" style={{ paddingTop: 'var(--hero-pad-top)' }}>
         <p className="text-white/55 text-xs font-semibold uppercase tracking-widest mb-1">Agenda</p>
         <h1 className="font-display text-white text-2xl font-extrabold leading-tight">Calendário</h1>
-        <p className="text-white/50 text-[11px] mt-1">{heroLabel}</p>
+        <div className="flex items-center gap-3 mt-2 text-[11.5px] font-semibold">
+          {resumo.atrasado > 0 && <span style={{ color: '#fca5a5' }}>{resumo.atrasado} atrasado{resumo.atrasado !== 1 ? 's' : ''}</span>}
+          <span className="text-white/75">{resumo.agendado} agendado{resumo.agendado !== 1 ? 's' : ''}</span>
+          <span className="text-white/55">{resumo.feito} feito{resumo.feito !== 1 ? 's' : ''} no mês</span>
+        </div>
         {isDadosCache && (
           <div
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold mb-3"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold mt-3 w-fit"
             style={{ background: 'hsl(43 90% 93%)', color: 'hsl(38 70% 32%)', border: '1px solid hsl(38 92% 46% / 0.25)' }}
           >
             <span>⏱</span>
             Dados do cache · atualizado {Math.round(cacheAge / 3600000)}h atrás
           </div>
         )}
-
-        {/* View toggle */}
-        <div className="flex items-center gap-1 mt-3 w-fit rounded-xl p-0.5"
-          style={{ background: 'rgba(255,255,255,0.12)' }}>
-          {['month', 'week'].map(v => (
-            <button
-              key={v}
-              onClick={() => setCalView(v)}
-              className="px-4 py-1.5 rounded-[10px] text-[12px] font-bold transition-all"
-              style={calView === v
-                ? { background: 'white', color: 'hsl(156 64% 31%)' }
-                : { background: 'transparent', color: 'rgba(255,255,255,0.7)' }}
-            >
-              {v === 'month' ? 'Mês' : 'Semana'}
-            </button>
-          ))}
-        </div>
-
-        {/* Navigation */}
-        <div className="flex items-center gap-3 mt-3">
-          <button
-            onClick={() => calView === 'month'
-              ? setMonthStart(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))
-              : setWeekStart(w => addDays(w, -7))}
-            className="w-8 h-8 rounded-xl flex items-center justify-center"
-            style={{ background: 'rgba(255,255,255,0.15)' }}>
-            <ChevronLeft size={16} color="white" />
-          </button>
-          <span className="flex-1 text-center text-[12px] font-semibold text-white/80">
-            {calView === 'month' ? monthLabel : weekLabel}
-          </span>
-          <button
-            onClick={() => calView === 'month'
-              ? setMonthStart(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))
-              : setWeekStart(w => addDays(w, 7))}
-            className="w-8 h-8 rounded-xl flex items-center justify-center"
-            style={{ background: 'rgba(255,255,255,0.15)' }}>
-            <ChevronRight size={16} color="white" />
-          </button>
-        </div>
-
-        {/* Week day strip (week view only) */}
-        {calView === 'week' && (
-          <div className="flex gap-1 mt-3">
-            {weekDays.map(d => {
-              const iso = isoDate(d);
-              const count = atividadesPorDia[iso]?.length || 0;
-              const isToday = iso === today;
-              return (
-                <button key={iso} onClick={() => {
-                  const el = document.getElementById(`day-${iso}`);
-                  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                  className="flex-1 flex flex-col items-center py-1.5 rounded-xl transition-all"
-                  style={{ background: isToday ? 'rgba(255,255,255,0.28)' : count > 0 ? 'rgba(255,255,255,0.10)' : 'transparent' }}>
-                  <span className="text-[9px] text-white/60 font-semibold">{DIAS_PT[d.getDay()]}</span>
-                  <span className="text-[14px] font-bold text-white leading-tight">{d.getDate()}</span>
-                  {count > 0 && <span className="w-1.5 h-1.5 rounded-full mt-0.5" style={{ background: isToday ? 'white' : 'rgba(255,255,255,0.5)' }} />}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
-      {/* Content */}
+      {/* Conteúdo */}
       <div className="page-body pt-4 pb-32">
         {loading ? (
           <div className="space-y-3 mt-2">
-            {[1,2,3].map(i => <div key={i} className="h-16 rounded-xl bg-muted animate-pulse" />)}
+            {[1, 2, 3].map(i => <div key={i} className="h-16 rounded-xl bg-muted animate-pulse" />)}
           </div>
         ) : lotes.length === 0 ? (
           <div className="text-center py-16">
@@ -842,56 +583,62 @@ export default function CalendarioPage() {
             <p className="text-[13px] text-muted-foreground">Nenhum lote cadastrado ainda.</p>
             <p className="text-[11px] text-muted-foreground mt-1">Adicione um lote na tela Início para ver o calendário.</p>
           </div>
-        ) : calView === 'month' ? (
-          <MonthView
-            monthStart={monthStart}
-            atividadesPorDia={atividadesPorDia}
-            today={today}
-            selectedDay={selectedDay}
-            setSelectedDay={setSelectedDay}
-            onAtivClick={a => a.isParcela ? setPopupParcela(a.parcelaObj) : setPopupAtiv(a)}
-            onAgendarDia={agendarDia}
-            colheitaEventos={colheitaEventos}
-            lotes={lotes}
-          />
         ) : (
-          weekDays.map(d => {
-            const iso = isoDate(d);
-            const ativs = atividadesPorDia[iso] || [];
-            const isToday = iso === today;
-            const isPast = iso < today;
-            return (
-              <div key={iso} id={`day-${iso}`} className="mb-5">
-                <div className="flex items-center gap-2 mb-2 sticky top-14 z-10 py-1"
-                  style={{ background: 'hsl(140 14% 97%)' }}>
-                  <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-[12px] font-extrabold"
-                    style={isToday
-                      ? { background: 'hsl(156 64% 31%)', color: 'white' }
-                      : { background: 'hsl(140 14% 92%)', color: isPast ? 'hsl(150 8% 60%)' : 'hsl(215 20% 20%)' }}>
-                    {d.getDate()}
+          <>
+            <CalendarioMes
+              mes={monthStart}
+              onMudarMes={mudarMes}
+              porDia={atividadesPorDia}
+              hoje={today}
+              diaSelecionado={diaAberto}
+              onSelecionarDia={setSelectedDay}
+              legenda={parcelas.length ? ['atrasado', 'agendado', 'financeiro', 'feito'] : ['atrasado', 'agendado', 'feito']}
+            />
+
+            {/* Lista: o dia tocado, ou o mês inteiro agrupado por dia */}
+            <div className="flex items-center justify-between mt-5 mb-2">
+              <p className="section-label">{diaAberto ? 'Dia selecionado' : 'Neste mês'}</p>
+              {diaAberto && (
+                <button onClick={() => setSelectedDay(null)} className="text-[11.5px] font-bold" style={{ color: 'hsl(156 64% 31%)' }}>
+                  Ver o mês todo
+                </button>
+              )}
+            </div>
+
+            {diaAberto && (
+              <button onClick={() => agendarDia(diaAberto)}
+                className="w-full mb-3 py-2.5 rounded-xl text-[12px] font-bold border border-dashed"
+                style={{ borderColor: 'hsl(156 64% 31% / 0.5)', color: 'hsl(156 64% 31%)', background: 'hsl(156 64% 31% / 0.05)' }}>
+                {diaAberto > today ? '+ Agendar neste dia' : '+ Anotar neste dia'}
+              </button>
+            )}
+
+            {listaDias.every(d => !d.eventos.length) ? (
+              <p className="text-[12px] text-muted-foreground text-center py-6">
+                {diaAberto ? 'Nada registrado neste dia.' : 'Nada registrado ou agendado neste mês.'}
+              </p>
+            ) : (
+              <div className="ml-1.5 pl-4" style={{ borderLeft: '2px solid hsl(140 13% 88%)' }}>
+                {listaDias.map(d => (
+                  <div key={d.iso} className="mb-4">
+                    <CabecalhoDia rotulo={rotuloDia(d.iso)} eHoje={d.iso === today} passado={d.iso < today}
+                      total={`${d.eventos.length} ${d.eventos.length === 1 ? 'item' : 'itens'}`} />
+                    {d.eventos.map(a => (
+                      <AtividadeCard key={a.id} ativ={a} isHoje={d.iso === today} onClick={() => abrir(a)} />
+                    ))}
                   </div>
-                  <div>
-                    <p className="text-[12px] font-bold text-foreground leading-none">
-                      {isToday ? 'Hoje' : `${DIAS_PT[d.getDay()]}, ${d.getDate()} ${MESES_PT[d.getMonth()]}`}
-                    </p>
-                    {ativs.length > 0 && (
-                      <p className="text-[10px] text-muted-foreground">{ativs.length} atividade{ativs.length !== 1 ? 's' : ''}</p>
-                    )}
-                  </div>
-                </div>
-                {ativs.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground px-2 py-1">Sem atividades previstas</p>
-                ) : (
-                  ativs.map(a => (
-                    <AtividadeCard
-                      key={a.id} ativ={a} isHoje={isToday}
-                      onClick={() => a.isParcela ? setPopupParcela(a.parcelaObj) : setPopupAtiv(a)}
-                    />
-                  ))
-                )}
+                ))}
               </div>
-            );
-          })
+            )}
+
+            <SumarioMensal
+              monthStart={monthStart}
+              atividadesPorDia={atividadesPorDia}
+              today={today}
+              colheitaEventos={colheitaEventos}
+              lotes={lotes}
+            />
+          </>
         )}
       </div>
 

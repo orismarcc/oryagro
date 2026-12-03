@@ -1,16 +1,20 @@
 /**
  * CompraPropriedadeSheet — o dono da propriedade lança o gasto UMA vez e diz
- * para onde foi: ao digitar a quantidade de cada lote o valor sai proporcional
- * ao valor cheio (editável). Cada lote pode dividir a sua parte entre os sócios.
+ * para onde foi. Dois jeitos de dividir:
+ *  - Entre as pessoas: escolhe os lotes que usaram e quem paga; o valor é
+ *    dividido igual entre essas pessoas, mesmo sendo de lotes diferentes, e
+ *    cada lote recebe a soma das partes dos seus sócios (com o rateio pronto);
+ *  - Por lote: digita a quantidade/valor de cada lote (proporcional ao total)
+ *    e cada lote divide a sua parte entre os seus sócios.
  */
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Loader2, Check, Paperclip, Divide } from 'lucide-react';
+import { X, Loader2, Check, Paperclip, Divide, Users, Layers } from 'lucide-react';
 import { CATEGORIAS_DESPESA, getUnidade } from '../../hooks/useDespesas';
 import { loadLotesByPropriedade } from '../../hooks/useSupabaseSync';
 import { loadMembrosPorLotes, registrarCompraPropriedade, uploadComprovante } from '../../hooks/useRateio';
 import { hojeLocalISO } from '../../hooks/useAtividades';
-import { numero, valorProporcional, dividirIgual, diferenca, soSocios } from '../../lib/rateio';
+import { numero, valorProporcional, dividirIgual, diferenca, soSocios, pessoasDosLotes, ratearEntrePessoas } from '../../lib/rateio';
 import { CULTURAS } from '../../data/culturas';
 import { useToast } from '../../context/ToastContext';
 import RateioEditor from './RateioEditor';
@@ -33,6 +37,10 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
   });
   // destinos[loteId] = { ativo, quantidade, valor, valorManual, rateio: { linhas, pagadorId } }
   const [destinos, setDestinos] = useState({});
+  // 'pessoas' = divide igual entre as pessoas escolhidas · 'lotes' = valor por lote
+  const [modo, setModo] = useState('pessoas');
+  const [excluidas, setExcluidas] = useState(() => new Set()); // chaves de quem não divide
+  const [pagadorChave, setPagadorChave] = useState('');
 
   useEffect(() => {
     let cancel = false;
@@ -69,6 +77,24 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
   const somaDestinos = ativos.reduce((s, l) => s + valorDe(destinos[l.id]), 0);
   const sobra = diferenca(Number.isFinite(valorTotal) ? valorTotal : 0, ativos.map(l => valorDe(destinos[l.id])));
 
+  // Divisão entre pessoas (de um ou mais lotes)
+  const pessoasTodas = pessoasDosLotes(ativos.map(l => l.id), membros);
+  const pessoasSel = pessoasTodas.filter(p => !excluidas.has(p.chave));
+  const rateioPessoas = modo === 'pessoas' && pessoasSel.length && Number.isFinite(valorTotal) && valorTotal > 0
+    ? ratearEntrePessoas({ total: valorTotal, pessoas: pessoasSel, pagadorChave: pagadorChave || null, todasPessoas: pessoasTodas })
+    : null;
+  const togglePessoa = (chave) => setExcluidas(ex => {
+    const n = new Set(ex);
+    if (n.has(chave)) n.delete(chave); else n.add(chave);
+    return n;
+  });
+  const nomePagador = pessoasTodas.find(p => p.chave === pagadorChave)?.nome || null;
+  const notaRateio = rateioPessoas
+    ? `Rateio entre ${pessoasSel.length} pessoa(s) — ${pessoasSel.map(p => p.nome).join(', ')}: `
+      + `${fmtBRL(valorTotal)} ÷ ${pessoasSel.length} = ${fmtBRL(rateioPessoas.porPessoa[0]?.valor)} cada`
+      + (nomePagador ? ` · pago por ${nomePagador}` : '')
+    : null;
+
   const setDestino = (id, patch) => setDestinos(ds => ({ ...ds, [id]: { ...(ds[id] || {}), ...patch } }));
 
   const toggleLote = (id) => setDestino(id, { ativo: !destinos[id]?.ativo });
@@ -90,7 +116,8 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
     return `${c?.emoji || '🌱'} ${l.nome || c?.nome || 'Lote'}`;
   };
 
-  const podeSalvar = Number.isFinite(valorTotal) && valorTotal > 0 && form.data && ativos.length > 0 && sobra >= -0.005;
+  const podeSalvar = Number.isFinite(valorTotal) && valorTotal > 0 && form.data && ativos.length > 0
+    && (modo === 'pessoas' ? !!rateioPessoas : sobra >= -0.005);
 
   const salvar = async () => {
     if (!podeSalvar) return;
@@ -101,13 +128,20 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
         data: form.data, categoria: form.categoria, subcategoria: form.subcategoria,
         produto: form.produto, prestador: form.prestador, observacao: form.observacao,
         quantidade: temQtd ? qtdTotal : null, unidade: form.unidade, valor: valorTotal,
-        destinos: ativos.map(l => {
-          const d = destinos[l.id];
-          return {
-            plantioId: l.id, quantidade: numero(d.quantidade), valor: valorDe(d),
-            rateio: d.rateio?.linhas || [], pagadorMembroId: d.rateio?.pagadorId || null,
-          };
-        }),
+        descricao: notaRateio,
+        destinos: modo === 'pessoas'
+          ? Object.entries(rateioPessoas.porLote).map(([loteId, l]) => ({
+              plantioId: loteId,
+              quantidade: temQtd ? Math.round((l.valor / valorTotal) * qtdTotal * 1000) / 1000 : null,
+              valor: l.valor, rateio: l.linhas, pagadorMembroId: l.pagadorMembroId,
+            }))
+          : ativos.map(l => {
+              const d = destinos[l.id];
+              return {
+                plantioId: l.id, quantidade: numero(d.quantidade), valor: valorDe(d),
+                rateio: d.rateio?.linhas || [], pagadorMembroId: d.rateio?.pagadorId || null,
+              };
+            }),
       });
       if (!r.ok) { toast.error('Não foi possível salvar a compra. Verifique a conexão.'); return; }
       for (const f of arquivos) {
@@ -173,7 +207,89 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
             )}
           </div>
 
-          {/* 2. Para onde foi */}
+          {/* 2. Para onde foi e quem paga */}
+          <p className="section-label mb-2">2. Como dividir</p>
+          <div className="flex gap-1 rounded-xl p-1 mb-3" style={{ background: 'hsl(140 14% 93%)' }}>
+            {[
+              { v: 'pessoas', lbl: 'Entre as pessoas', Icon: Users },
+              { v: 'lotes', lbl: 'Valor por lote', Icon: Layers },
+            ].map(({ v, lbl, Icon }) => (
+              <button key={v} onClick={() => setModo(v)}
+                className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-bold"
+                style={modo === v ? { background: 'white', color: BRAND, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' } : { color: 'hsl(150 8% 40%)' }}>
+                <Icon size={13} /> {lbl}
+              </button>
+            ))}
+          </div>
+
+          {modo === 'pessoas' ? (
+            <>
+              <p className="text-[11.5px] text-muted-foreground mb-2">
+                Marque os lotes que usaram e quem paga. O valor é dividido igual entre essas pessoas, mesmo de lotes diferentes,
+                e cai nas despesas de cada lote já com a divisão feita.
+              </p>
+              {lotes.length === 0 && <p className="text-[12px] text-muted-foreground mb-3">Nenhum lote ativo nesta propriedade.</p>}
+              <div className="flex flex-col gap-2 mb-3">
+                {lotes.map(l => {
+                  const d = destinos[l.id] || {};
+                  const semSocios = soSocios(membros[l.id]).length === 0;
+                  const v = rateioPessoas?.porLote[l.id]?.valor;
+                  return (
+                    <label key={l.id} className="card px-3 py-2.5 flex items-center gap-2 text-[13.5px] font-bold cursor-pointer"
+                      style={d.ativo ? { boxShadow: `0 0 0 2px ${BRAND}55` } : undefined}>
+                      <input type="checkbox" checked={!!d.ativo} onChange={() => toggleLote(l.id)} />
+                      <span className="flex-1 min-w-0">
+                        <span className="block truncate">{nomeLote(l)}</span>
+                        {d.ativo && semSocios && (
+                          <span className="block text-[10.5px] font-semibold text-amber-700">Sem sócios: cadastre na aba Lote para receber parte</span>
+                        )}
+                      </span>
+                      {d.ativo && v > 0 && <span style={{ color: BRAND }}>{fmtBRL(v)}</span>}
+                    </label>
+                  );
+                })}
+              </div>
+
+              {pessoasTodas.length > 0 && (
+                <div className="card p-3 mb-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Quem paga</p>
+                  <div className="flex flex-col divide-y divide-border">
+                    {pessoasTodas.map(p => {
+                      const dentro = !excluidas.has(p.chave);
+                      const parte = rateioPessoas?.porPessoa.find(x => x.chave === p.chave)?.valor;
+                      const nLotes = Object.keys(p.membros).length;
+                      return (
+                        <label key={p.chave} className="flex items-center gap-2 py-2 text-[13px] cursor-pointer">
+                          <input type="checkbox" checked={dentro} onChange={() => togglePessoa(p.chave)} />
+                          <span className="flex-1 min-w-0">
+                            <span className="font-bold block truncate">{p.nome}</span>
+                            {nLotes > 1 && <span className="text-[10.5px] text-muted-foreground">sócio em {nLotes} lotes · parte dividida entre eles</span>}
+                          </span>
+                          <span className="font-extrabold" style={{ color: dentro ? BRAND : 'hsl(150 8% 60%)' }}>
+                            {dentro && parte != null ? fmtBRL(parte) : '—'}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-2">
+                    <Lbl>Quem pagou a compra?</Lbl>
+                    <select value={pagadorChave} onChange={e => setPagadorChave(e.target.value)} className={inputCls} style={inputStyle}>
+                      <option value="">Cada um já pagou a sua parte</option>
+                      {pessoasTodas.map(p => <option key={p.chave} value={p.chave}>{p.nome}</option>)}
+                    </select>
+                    {nomePagador && (
+                      <p className="text-[11px] text-muted-foreground mt-1">As partes dos outros ficam pendentes até acertarem com {nomePagador}.</p>
+                    )}
+                  </div>
+                </div>
+              )}
+              {notaRateio && (
+                <p className="text-[11.5px] font-semibold mb-4" style={{ color: 'hsl(150 8% 35%)' }}>{notaRateio}</p>
+              )}
+            </>
+          ) : (
+            <>
           <div className="flex items-center justify-between mb-2">
             <p className="section-label">2. Para onde foi</p>
             {ativos.length > 1 && (
@@ -226,6 +342,8 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
               {sobra > 0.005 && ` · fica na propriedade: ${fmtBRL(sobra)}`}
               {sobra < -0.005 && ` · passou do total em ${fmtBRL(-sobra)}`}
             </p>
+          )}
+            </>
           )}
 
           {/* 3. Comprovante */}
