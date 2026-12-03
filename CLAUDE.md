@@ -92,4 +92,5 @@ Regras não óbvias:
 - Histórico de migrations alinhado (42 arquivos = 42 linhas em `supabase_migrations.schema_migrations`).
 - Tabelas legadas (`plantio_eventos`, `diario_campo`, `aplicacoes_campo`, `receitas`) removidas.
 - Sem APK/Capacitor: o produto é só o PWA web.
+- Simplificação (fase 1, 02/12/2026): Financeiro só com DRE (Comparativo e Ranking removidos); Análise com abas Projeções (kg e R$) · Operação · Histórico; sem WhatsApp nas Configurações (tabelas `whatsapp_*` seguem no banco, sem uso); "Compradores e vendas" só aparece no Mais depois da 1ª venda; a tela da cultura não lista lotes (só "Novo lote" ao cadastrar + Manejo + Guia).
 - Supabase no plano gratuito **pausa após ~7 dias sem uso** (status `INACTIVE`). Se o app não carregar dados, verifique e reative (painel do Supabase → Restore, ou `POST /v1/projects/yjwwbynuqnfqkjdoexhm/restore`).

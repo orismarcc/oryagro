@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Layers, FlaskConical, CalendarDays, Droplets, Clock } from 'lucide-react';
+import { ArrowLeft, Plus, FlaskConical, CalendarDays, Droplets, Clock } from 'lucide-react';
 import LotesPage from './LotesPage';
 import ManejoAdubacao from './ManejoAdubacao';
 import GuiaCultura from './GuiaCultura';
 import { loadLotes } from '../hooks/useSupabaseSync';
 
 const TABS = [
-  { value: 'lotes',      label: 'Lotes',      Icon: Layers },
+  { value: 'lotes',      label: 'Novo lote',  Icon: Plus },
   { value: 'manejo',     label: 'Manejo',      Icon: FlaskConical },
   // Guia = cronograma de REFERÊNCIA da cultura (o que o guia técnico recomenda).
   // O cronograma do lote é registro do produtor (LotePage → aba Cronograma).
@@ -22,6 +22,8 @@ const GLASS_STATS = (c) => [
 
 export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false, propriedadeId = null, initialTab = 'lotes', onLoteCriado = null }) {
   const [tab, setTab] = useState(initialTab);
+  // "Novo lote" só aparece quando a tela foi aberta para cadastrar; pelo lote abre só o guia.
+  const abas = autoOpenLoteForm ? TABS : TABS.filter(t => t.value !== 'lotes');
   const isCampo = cultura.tipo === 'campo';
 
   // ── Shared calculator state (used by LotesPage and ManejoAdubacao) ──
@@ -38,14 +40,9 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
 
   // ── Shared lotes state (used by LotesPage and CronogramaTimeline) ──
   const [lotes, setLotes] = useState([]);
-  const [loadingLotes, setLoadingLotes] = useState(true);
 
   useEffect(() => {
-    setLoadingLotes(true);
-    loadLotes(cultura.id).then(data => {
-      setLotes(data);
-      setLoadingLotes(false);
-    });
+    loadLotes(cultura.id).then(data => setLotes(data));
   }, [cultura.id]);
 
   // Lote criado → abre direto nele (menos um passo para começar a anotar).
@@ -53,7 +50,6 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
     setLotes(prev => [novoLote, ...prev]);
     onLoteCriado?.(novoLote);
   };
-  const handleLoteDeleted = (id) => setLotes(prev => prev.filter(l => l.id !== id));
 
   return (
     <div className="min-h-screen bg-background">
@@ -124,7 +120,7 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
         }}
       >
         <div className="inline-flex gap-0.5 p-0.5 rounded-xl" style={{ background: 'hsl(140 14% 93%)' }}>
-          {TABS.map(({ value, label, Icon }) => {
+          {abas.map(({ value, label, Icon }) => {
             const isActive = tab === value;
             return (
               <button
@@ -166,10 +162,7 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
               cultura={cultura}
               calc={calc}
               onCalcChange={setCalc}
-              lotes={lotes}
-              loadingLotes={loadingLotes}
               onLoteAdded={handleLoteAdded}
-              onLoteDeleted={handleLoteDeleted}
               autoOpenForm={autoOpenLoteForm}
               propriedadeId={propriedadeId}
             />

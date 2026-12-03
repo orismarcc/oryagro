@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, CalendarDays, Sprout, CheckCircle2, ChevronDown, ChevronUp, Leaf, MapPin } from 'lucide-react';
+import { Plus, MapPin } from 'lucide-react';
 import { calcularPlantas } from '../hooks/useSimulador';
-import { registrarPlantio, deleteLote, updateLoteMudas } from '../hooks/useSupabaseSync';
-import { resolveLifecycle, fmtDateBR, fmtDiasRestantes } from '../lib/lifecycle';
+import { registrarPlantio } from '../hooks/useSupabaseSync';
 import { geojsonToPoints } from '../lib/geo';
 import PropagacaoSelector from './PropagacaoSelector';
 import AnaliseSoloForm from './AnaliseSoloForm';
@@ -62,173 +61,9 @@ function Metric({ label, value, cor }) {
   );
 }
 
-// ── LoteCard ──────────────────────────────────────────────────────────────
-
-function LoteCard({ lote, cultura, cor, isCampo, onDelete, deleting }) {
-  const lc = resolveLifecycle(lote, cultura);
-  const { diasDecorridos, progresso, prontoParaColheita, diasParaColheita,
-          faseAtual, dataPrimeiraProducao } = lc;
-  const progressColor = prontoParaColheita ? '#16a34a' : cor;
-
-  const dimensao = isCampo
-    ? `${lote.area_ha ?? '—'} ha`
-    : `${lote.comprimento_m ?? '—'}×${lote.largura_m ?? '—'} m`;
-
-  // Propagation method
-  const metodoObj = lote.metodo_propagacao && cultura?.metodosPropagacao
-    ? cultura.metodosPropagacao.find(m => m.key === lote.metodo_propagacao)
-    : null;
-  const diasViveiro = metodoObj?.diasViveiro ?? 0;
-  const temViveiro = diasViveiro > 0;
-
-  // Mudas/estacas progress (viveiro phase)
-  const totalMudas = temViveiro ? Math.ceil((lote.total_plantas || 0) * 1.15) : 0;
-  const [mudasFeitas, setMudasFeitas] = useState(lote.mudas_feitas ?? 0);
-  const [showMudasUpdate, setShowMudasUpdate] = useState(false);
-  const [novaMudas, setNovaMudas] = useState('');
-  const [savingMudas, setSavingMudas] = useState(false);
-  const pctMudas = totalMudas > 0 ? Math.min(100, Math.round((mudasFeitas / totalMudas) * 100)) : 0;
-
-  const handleUpdateMudas = async () => {
-    const v = parseInt(novaMudas);
-    if (isNaN(v) || v < 0) return;
-    setSavingMudas(true);
-    const row = await updateLoteMudas(lote.id, Math.min(v, totalMudas));
-    if (row) { setMudasFeitas(Math.min(v, totalMudas)); setNovaMudas(''); setShowMudasUpdate(false); }
-    setSavingMudas(false);
-  };
-
-  return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      className="card p-4 space-y-3"
-      style={{ borderLeft: `3px solid ${cor}` }}
-    >
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[14px] font-bold text-foreground leading-tight truncate">{lote.nome}</p>
-          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <CalendarDays size={10} style={{ color: cor }} />
-              {new Date(lote.data_plantio + 'T12:00:00').toLocaleDateString('pt-BR')}
-            </span>
-            {metodoObj && (
-              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
-                style={{ background: `${cor}15`, color: cor }}>
-                {metodoObj.label}
-              </span>
-            )}
-          </div>
-        </div>
-        <button
-          onClick={onDelete}
-          disabled={deleting}
-          className="p-1.5 rounded-lg transition-colors flex-shrink-0"
-          style={{ color: '#ef4444' }}
-        >
-          <Trash2 size={14} />
-        </button>
-      </div>
-
-      {/* Metrics */}
-      <div className={`grid gap-2 ${lote.estacas ? 'grid-cols-4' : 'grid-cols-3'}`}>
-        <Metric label={isCampo ? 'Área' : 'Dimensão'} value={dimensao} cor={cor} />
-        <Metric label="Plantas" value={(lote.total_plantas || 0).toLocaleString('pt-BR')} cor={cor} />
-        {lote.estacas ? (
-          <Metric label="Estacas" value={lote.estacas.toLocaleString('pt-BR')} cor={cor} />
-        ) : null}
-        <Metric label="Dias" value={diasDecorridos} cor={cor} />
-      </div>
-
-      {/* Viveiro / Mudas progress */}
-      {temViveiro && totalMudas > 0 && (
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-              🌱 {metodoObj?.label ?? 'Viveiro'}
-            </span>
-            <button
-              onClick={() => setShowMudasUpdate(v => !v)}
-              className="flex items-center gap-0.5 text-[11px] font-bold transition-colors"
-              style={{ color: cor }}
-            >
-              {mudasFeitas.toLocaleString('pt-BR')} / {totalMudas.toLocaleString('pt-BR')} · {pctMudas}%
-              {showMudasUpdate ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
-            </button>
-          </div>
-          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'hsl(140 14% 93%)' }}>
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${pctMudas}%` }}
-              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-              className="h-full rounded-full"
-              style={{ background: `${cor}bb` }}
-            />
-          </div>
-          <AnimatePresence>
-            {showMudasUpdate && (
-              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }} className="mt-2">
-                <div className="flex gap-2">
-                  <input type="number" min="0" max={totalMudas} value={novaMudas}
-                    onChange={e => setNovaMudas(e.target.value)}
-                    placeholder={`Total acumulado (máx. ${totalMudas})`}
-                    className="flex-1 px-3 py-1.5 rounded-xl text-[12px] outline-none"
-                    style={{ background: 'hsl(140 14% 96%)', border: '1px solid hsl(140 13% 88%)' }} />
-                  <button onClick={handleUpdateMudas} disabled={savingMudas || !novaMudas}
-                    className="px-3 py-1.5 rounded-xl text-[11px] font-bold text-white disabled:opacity-50"
-                    style={{ background: cor }}>
-                    {savingMudas ? '…' : 'OK'}
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
-
-      {/* Cycle progress */}
-      <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-            {faseAtual ? <><Leaf size={9} /> {faseAtual}</> : 'Progresso'}
-          </span>
-          <span className="text-[11px] font-bold flex items-center gap-1" style={{ color: progressColor }}>
-            {prontoParaColheita
-              ? <><CheckCircle2 size={11} /> Pronto p/ colheita</>
-              : fmtDiasRestantes(diasParaColheita)
-            }
-          </span>
-        </div>
-        <div className="h-2 rounded-full overflow-hidden" style={{ background: 'hsl(140 14% 93%)' }}>
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${progresso}%` }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-            className="h-full rounded-full"
-            style={{ background: progressColor }}
-          />
-        </div>
-        <div className="flex justify-between mt-1">
-          <span className="text-[9px] text-muted-foreground">Início</span>
-          <span className="text-[9px] text-muted-foreground">{progresso}%</span>
-          <span className="text-[9px] text-muted-foreground">
-            1ª colheita: {fmtDateBR(dataPrimeiraProducao)}
-          </span>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
 // ── Main component ──────────────────────────────────────────────────────────
 
-export default function LotesPage({ cultura, calc, onCalcChange, lotes, loadingLotes, onLoteAdded, onLoteDeleted, autoOpenForm = false, propriedadeId = null }) {
+export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, autoOpenForm = false, propriedadeId = null }) {
   const isCampo = cultura.tipo === 'campo';
   const cor = cultura.cor;
   const temMetodos = !!(cultura.metodosPropagacao?.length);
@@ -240,7 +75,6 @@ export default function LotesPage({ cultura, calc, onCalcChange, lotes, loadingL
   const [usaMudas, setUsaMudas]                 = useState(false);
   const [metodoPropagacao, setMetodoPropagacao] = useState(defaultMetodo);
   const [saving, setSaving]                     = useState(false);
-  const [deletingId, setDeletingId]             = useState(null);
   const [soloData, setSoloData]                 = useState({ ativo: false, tipoSolo: '', analise: {} });
   const [numLinhas, setNumLinhas]               = useState('');
   const [espEstaca, setEspEstaca]               = useState('');
@@ -352,60 +186,8 @@ export default function LotesPage({ cultura, calc, onCalcChange, lotes, loadingL
     setSaving(false);
   };
 
-  const handleDelete = async (id) => {
-    setDeletingId(id);
-    const ok = await deleteLote(id);
-    if (ok) onLoteDeleted(id);
-    setDeletingId(null);
-  };
-
   return (
     <div className="page-body pt-5 pb-6 space-y-4">
-
-      {/* ── Lotes cadastrados (TOPO) ── */}
-      <div>
-        <div className="flex items-center justify-between mb-3 px-1">
-          <p className="section-label">Lotes Cadastrados</p>
-          <span className="text-[11px] text-muted-foreground">{lotes.length} lote{lotes.length !== 1 ? 's' : ''}</span>
-        </div>
-
-        {loadingLotes ? (
-          <div className="flex items-center justify-center py-10 text-muted-foreground text-[13px] gap-2">
-            <motion.div
-              animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
-              className="w-4 h-4 rounded-full border-2 border-t-transparent"
-              style={{ borderColor: `${cor}55`, borderTopColor: 'transparent' }}
-            />
-            Carregando lotes…
-          </div>
-        ) : lotes.length === 0 ? (
-          <div className="card p-7 flex flex-col items-center gap-2">
-            <div className="icon-circle w-12 h-12 text-2xl" style={{ background: `${cor}10`, color: cor }}>
-              <Sprout size={20} />
-            </div>
-            <p className="text-[13px] font-semibold text-foreground">Nenhum lote registrado</p>
-            <p className="text-[11px] text-muted-foreground text-center">
-              Adicione o primeiro lote usando o botão abaixo.
-            </p>
-          </div>
-        ) : (
-          <AnimatePresence>
-            <div className="space-y-3">
-              {lotes.map(lote => (
-                <LoteCard
-                  key={lote.id}
-                  lote={lote}
-                  cultura={cultura}
-                  cor={cor}
-                  isCampo={isCampo}
-                  onDelete={() => handleDelete(lote.id)}
-                  deleting={deletingId === lote.id}
-                />
-              ))}
-            </div>
-          </AnimatePresence>
-        )}
-      </div>
 
       {/* ── Calculadora de dimensões ── */}
       <div className="card p-4 space-y-3">

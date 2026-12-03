@@ -6,10 +6,8 @@ import { exportarRelatorioPDF } from '../lib/pdfExport';
 import { gerarPdfCreditoAgricola } from '../lib/pdfCreditoAgricola';
 import { loadTodosLotes } from '../hooks/useSupabaseSync';
 import { loadColheitas } from '../hooks/useProducaoRegistros';
-import { loadMovimentosByLote, loadTodasVendas, loadMaoObraByLote, loadCiclosHistorico } from '../hooks/useGestao';
-import { loadTodasDespesas, loadDespesasByLote } from '../hooks/useDespesas';
+import { loadTodasVendas, loadCiclosHistorico } from '../hooks/useGestao';
 import { parseCicloDias } from '../lib/lifecycle';
-import { calcLucroLote } from '../lib/financeiro';
 import { logDbError } from '../lib/logger';
 import { estimateKgAnual } from '../constants/cropYields';
 import { can, FARM_ACTIONS } from '../lib/permissions';
@@ -22,7 +20,6 @@ import ProjecaoKgCard from './analyse/ProjecaoKgCard';
 import {
   BarChart2,
   Sprout,
-  LogOut,
   TrendingUp,
   Leaf,
   CheckCircle2,
@@ -31,9 +28,7 @@ import {
   Clock,
   Activity,
   DollarSign,
-  Wrench,
   FileDown,
-  Award,
   X,
   ChevronDown,
 } from 'lucide-react';
@@ -640,302 +635,6 @@ function ProjecaoProducaoCard({ lotes }) {
   );
 }
 
-/* ─── Custo de Produção e Margem ──────────────────────────── */
-
-function CustoProducaoCard({ lotes, todasVendas }) {
-  const [movimentosPorLote, setMovimentosPorLote] = useState({});
-  const [despesasPorLote, setDespesasPorLote] = useState({});
-  const [maoObraPorLote, setMaoObraPorLote] = useState({});
-  const [loadingCustos, setLoadingCustos] = useState(true);
-
-  useEffect(() => {
-    if (lotes.length === 0) { setLoadingCustos(false); return; }
-    let cancelled = false;
-    Promise.all(
-      lotes.map(l => Promise.all([
-        loadMovimentosByLote(l.id).then(movs => movs),
-        loadDespesasByLote(l.id).catch(() => []),
-        loadMaoObraByLote(l.id).catch(() => ({ registros: [], total: 0 })),
-      ]).then(([movs, despesas, maoObra]) => ({ id: l.id, movs, despesas, maoObra })))
-    ).then(results => {
-      if (cancelled) return;
-      const movMap = {};
-      const despMap = {};
-      const moMap = {};
-      results.forEach(({ id, movs, despesas, maoObra }) => {
-        movMap[id] = movs;
-        despMap[id] = despesas;
-        moMap[id] = maoObra;
-      });
-      setMovimentosPorLote(movMap);
-      setDespesasPorLote(despMap);
-      setMaoObraPorLote(moMap);
-      setLoadingCustos(false);
-    }).catch(() => { if (!cancelled) setLoadingCustos(false); });
-    return () => { cancelled = true; };
-  }, [lotes]);
-
-  if (loadingCustos) {
-    return (
-      <Card>
-        <div className="px-4 py-6 flex items-center justify-center gap-2">
-          <div className="w-4 h-4 border-2 border-green-200 border-t-green-500 rounded-full animate-spin" />
-          <span className="text-[12px] text-gray-400">Calculando custos…</span>
-        </div>
-      </Card>
-    );
-  }
-
-  const rows = lotes.map(lote => {
-    const cultura = getCultura(lote.cultura_id);
-    if (!cultura) return null;
-
-    // Insumo cost: sum(movimento.quantidade * insumo.preco_unitario) for saída movements
-    const movs = movimentosPorLote[lote.id] || [];
-    const custoInsumos = movs.reduce((sum, m) => {
-      const preco = m.insumo?.preco_unitario ?? 0;
-      return sum + (m.quantidade * preco);
-    }, 0);
-
-    // Labor cost data: use mao_obra_registros when records exist, fall back to mao_obra_total
-    const maoObraData = maoObraPorLote[lote.id] || { registros: [], total: 0 };
-    const temMaoObraRegistros = (maoObraData.registros?.length ?? 0) > 0;
-
-    // A4-02: Expenses cost — evita dupla contagem de mão de obra (a migration
-    // 20260507 fez backfill de mao_obra_registros → despesas).
-    const despesas = despesasPorLote[lote.id] || [];
-    const custoDespesas = despesas.reduce((s, d) => {
-      if (temMaoObraRegistros && d.categoria === 'Mão de Obra') return s;
-      return s + (d.valor ?? 0);
-    }, 0);
-
-    // Revenue: from vendas (actual) or projected
-    const vendasLote = todasVendas.filter(v => String(v.plantio_id) === String(lote.id));
-    const receitaReal = vendasLote.reduce((s, v) => s + (v.quantidade * v.preco_unitario), 0);
-    const { receita: receitaProjetada } = calcProducaoLote(lote, cultura);
-
-    const hasReal = receitaReal > 0;
-    const receitaParaCalculo = hasReal ? receitaReal : receitaProjetada;
-
-    // Shared formula — identical to FinanceiroPage
-    const result = calcLucroLote({
-      lote,
-      custoInsumos,
-      custoDespesas,
-      maoObraData,
-      receitaVendas: receitaParaCalculo,
-    });
-    const { maoObra, maoObraSource, custoTotal, lucro: margem, margemPct: pctMargem, receita } = result;
-
-    return { lote, cultura, custoInsumos, maoObra, maoObraSource, custoDespesas, custoTotal, receitaReal, receitaProjetada, receita, margem, pctMargem, hasReal };
-  }).filter(Boolean);
-
-  const lotesComCusto = rows.filter(r => r.custoTotal > 0 || r.receita > 0);
-  if (lotesComCusto.length === 0) return null;
-
-  const totalCusto   = lotesComCusto.reduce((s, r) => s + r.custoTotal, 0);
-  const totalReceita = lotesComCusto.reduce((s, r) => s + r.receita, 0);
-  const totalMargem  = totalReceita - totalCusto;
-
-  // Custo por kg: total de saídas (insumos) / total de kg estimados
-  const totalInsumosSaida = lotesComCusto.reduce((s, r) => s + r.custoInsumos, 0);
-  const totalKgEstimado = lotes.reduce((s, l) => {
-    const c = getCultura(l.cultura_id);
-    if (!c) return s;
-    const plantYear = new Date(l.data_plantio + 'T12:00:00').getFullYear();
-    const currentYear = new Date().getFullYear();
-    const factor = getRampFactor(c.id, currentYear - plantYear);
-    const { kg } = estimateKgAnual(l, c.id, factor);
-    return s + kg;
-  }, 0);
-  const custoKg = totalInsumosSaida > 0 && totalKgEstimado > 0
-    ? totalInsumosSaida / totalKgEstimado
-    : null;
-
-  return (
-    <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
-        <Wrench size={14} className="text-green-500" />
-        <span className="text-[13px] font-bold text-gray-700">Custo × Receita × Margem</span>
-        {custoKg !== null && (
-          <span className="ml-auto text-[10px] font-bold text-blue-600 bg-blue-50 rounded-full px-2 py-0.5">
-            R$ {custoKg.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/kg
-          </span>
-        )}
-      </div>
-
-      <div className="px-4 pt-2">
-        <CalcNote>
-          <li>Custo = insumos (saídas de estoque) + despesas + mão de obra.</li>
-          <li>Receita = vendas registradas do lote (valores reais, não projeção).</li>
-          <li>Margem = receita − custo. Custo/kg = custo ÷ kg vendidos.</li>
-        </CalcNote>
-      </div>
-
-      {/* Summary totals */}
-      <div className="px-4 pt-3 pb-2 grid grid-cols-3 gap-2">
-        <div className="bg-red-50 rounded-xl px-3 py-2">
-          <p className="text-[9px] text-red-600/70 font-medium leading-none">Custo Total</p>
-          <p className="text-[13px] font-bold text-red-700 leading-tight mt-0.5">{fmtBRL(totalCusto)}</p>
-        </div>
-        <div className="bg-green-50 rounded-xl px-3 py-2">
-          <p className="text-[9px] text-green-600/70 font-medium leading-none">Receita</p>
-          <p className="text-[13px] font-bold text-green-700 leading-tight mt-0.5">{fmtBRL(totalReceita)}</p>
-        </div>
-        <div className={`rounded-xl px-3 py-2 ${totalMargem >= 0 ? 'bg-emerald-50' : 'bg-orange-50'}`}>
-          <p className={`text-[9px] font-medium leading-none ${totalMargem >= 0 ? 'text-emerald-600/70' : 'text-orange-600/70'}`}>Margem</p>
-          <p className={`text-[13px] font-bold leading-tight mt-0.5 ${totalMargem >= 0 ? 'text-emerald-700' : 'text-orange-700'}`}>{fmtBRL(totalMargem)}</p>
-        </div>
-      </div>
-
-      {/* Per-lote breakdown */}
-      <div className="divide-y divide-gray-50">
-        {lotesComCusto.map(({ lote, cultura, custoInsumos, maoObra, maoObraSource, custoDespesas, custoTotal, receita, margem, pctMargem, hasReal }) => {
-          const cor = cultura.cor;
-          const isPositive = margem >= 0;
-          return (
-            <div key={lote.id} className="px-4 py-3">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[14px]">{cultura.emoji}</span>
-                <p className="text-[12px] font-bold text-gray-800 truncate flex-1">{lote.nome}</p>
-                {pctMargem !== null && (
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isPositive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
-                    {isPositive ? '+' : ''}{pctMargem}%
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[10px]">
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Insumos</span>
-                  <span className="font-semibold text-gray-600">{fmtBRL(custoInsumos)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">
-                    Mão de obra
-                    <span
-                      className="text-[10px] ml-1"
-                      style={maoObraSource === 'sem dados'
-                        ? { color: '#d97706', fontWeight: 700 }
-                        : { color: 'inherit', opacity: 0.7 }}
-                      title={maoObraSource === 'sem dados'
-                        ? 'Nenhum registro de mão de obra — o lucro abaixo não inclui esse custo'
-                        : undefined}
-                    >
-                      ({maoObraSource === 'sem dados' ? '⚠ sem dados' : maoObraSource})
-                    </span>
-                  </span>
-                  <span className="font-semibold text-gray-600">{fmtBRL(maoObra)}</span>
-                </div>
-                {custoDespesas > 0 && (
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-muted-foreground">Despesas</span>
-                    <span className="font-semibold">{fmtBRL(custoDespesas)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Receita {hasReal ? '(real)' : '(proj.)'}</span>
-                  <span className="font-semibold text-green-700">{fmtBRL(receita)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Margem</span>
-                  <span className={`font-bold ${isPositive ? 'text-emerald-700' : 'text-red-600'}`}>{fmtBRL(margem)}</span>
-                </div>
-              </div>
-
-              {lote.total_plantas > 0 && custoTotal > 0 && (
-                <div className="flex justify-between text-[11px] mt-1 pt-1 border-t" style={{ borderColor: 'hsl(140 13% 91%)' }}>
-                  <span className="text-muted-foreground font-semibold">Custo por planta</span>
-                  <span className="font-bold" style={{ color: cor || '#16a34a' }}>
-                    {fmtBRL(custoTotal / lote.total_plantas)}
-                  </span>
-                </div>
-              )}
-
-              {/* Cost bar */}
-              {custoTotal > 0 && receita > 0 && (
-                <div className="mt-2 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden flex">
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{ backgroundColor: '#f87171', width: 0 }}
-                    animate={{ width: `${Math.min(100, (custoTotal / Math.max(custoTotal, receita)) * 100)}%` }}
-                    transition={{ duration: 0.7, ease: 'easeOut' }}
-                  />
-                  <motion.div
-                    className="h-full"
-                    style={{ backgroundColor: '#4ade80', width: 0 }}
-                    animate={{ width: `${Math.max(0, (margem / Math.max(custoTotal, receita)) * 100)}%` }}
-                    transition={{ duration: 0.7, ease: 'easeOut', delay: 0.05 }}
-                  />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
-}
-
-/* ─── Despesas por Categoria ──────────────────────────────── */
-
-function DespesasPorCategoriaCard({ despesas }) {
-  if (!despesas || despesas.length === 0) return null;
-
-  const fmtBRL = (v) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v ?? 0);
-
-  // Group by category
-  const porCategoria = despesas.reduce((acc, d) => {
-    acc[d.categoria] = (acc[d.categoria] || 0) + (d.valor ?? 0);
-    return acc;
-  }, {});
-
-  const sorted = Object.entries(porCategoria).sort(([, a], [, b]) => b - a);
-  const total = sorted.reduce((s, [, v]) => s + v, 0);
-  const maxVal = sorted[0]?.[1] || 1;
-
-  return (
-    <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-50">
-        <DollarSign size={14} className="text-orange-500" />
-        <span className="text-[13px] font-bold text-gray-700">Despesas por Categoria</span>
-        <span className="ml-auto text-[11px] font-bold text-orange-600">{fmtBRL(total)}</span>
-      </div>
-      <div className="px-4 py-3 flex flex-col gap-3">
-        {sorted.slice(0, 6).map(([categoria, valor]) => {
-          const pct = Math.round((valor / maxVal) * 100);
-          return (
-            <div key={categoria} className="flex flex-col gap-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-semibold text-gray-700 truncate flex-1 mr-2">{categoria}</span>
-                <span className="text-[11px] font-bold text-orange-600 flex-shrink-0">{fmtBRL(valor)}</span>
-              </div>
-              <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full rounded-full bg-orange-400"
-                  initial={{ width: 0 }}
-                  animate={{ width: `${pct}%` }}
-                  transition={{ duration: 0.7, ease: 'easeOut' }}
-                />
-              </div>
-            </div>
-          );
-        })}
-        {sorted.length > 6 && (
-          <p className="text-[10px] text-gray-400 text-center">
-            + {sorted.length - 6} categoria{sorted.length - 6 !== 1 ? 's' : ''} adicional{sorted.length - 6 !== 1 ? 'is' : ''}
-          </p>
-        )}
-      </div>
-    </Card>
-  );
-}
-
-/* ─── Benchmarking de Ciclos ──────────────────────────────── */
-
-/* BenchmarkingCiclosCard → extraído para ./analyse/BenchmarkingCiclosCard */
-
 /* ─── Empty state ─────────────────────────────────────────── */
 
 function EmptyState() {
@@ -967,7 +666,7 @@ function Spinner() {
 
 // ── Abas da Análise ───────────────────────────────────────────────────────────
 const ABAS_ANALISE = [
-  { key: 'financeiro', label: 'Financeiro', Icon: DollarSign },
+  { key: 'financeiro', label: 'Projeções', Icon: TrendingUp },
   { key: 'operacao',   label: 'Operação',   Icon: Sprout },
   { key: 'historico',  label: 'Histórico',  Icon: Clock },
 ];
@@ -1045,7 +744,6 @@ export default function AnalysePage({ userName, propriedades = [], userRole = nu
   const [lotes, setLotes] = useState([]);
   const [eventosColheita, setEventosColheita] = useState([]);
   const [todasVendas, setTodasVendas] = useState([]);
-  const [despesas, setDespesas] = useState([]);
   const [ciclosHistorico, setCiclosHistorico] = useState([]);
   const [loading, setLoading] = useState(true);
   const [exportingPDF, setExportingPDF] = useState(false);
@@ -1058,13 +756,12 @@ export default function AnalysePage({ userName, propriedades = [], userRole = nu
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    Promise.all([loadTodosLotes(500), loadColheitas(), loadTodasVendas(), loadTodasDespesas(), loadCiclosHistorico()])
-      .then(([data, eventos, vendas, desp, ciclos]) => {
+    Promise.all([loadTodosLotes(500), loadColheitas(), loadTodasVendas(), loadCiclosHistorico()])
+      .then(([data, eventos, vendas, ciclos]) => {
         if (!cancelled) {
           setLotes(Array.isArray(data) ? data : []);
           setEventosColheita(Array.isArray(eventos) ? eventos : []);
           setTodasVendas(Array.isArray(vendas) ? vendas : []);
-          setDespesas(Array.isArray(desp) ? desp : []);
           setCiclosHistorico(Array.isArray(ciclos) ? ciclos : []);
           setLoading(false);
         }
@@ -1258,12 +955,6 @@ export default function AnalysePage({ userName, propriedades = [], userRole = nu
                 </CollapsibleCard>
                 <CollapsibleCard label="Receita por Lote" delay={0.06}>
                   <ProjecaoProducaoCard lotes={lotesFiltrados} />
-                </CollapsibleCard>
-                <CollapsibleCard label="Custo × Margem" delay={0.08}>
-                  <CustoProducaoCard lotes={lotesFiltrados} todasVendas={todasVendas} />
-                </CollapsibleCard>
-                <CollapsibleCard label="Despesas por Categoria" delay={0.1}>
-                  <DespesasPorCategoriaCard despesas={despesas} />
                 </CollapsibleCard>
               </>
             )}
