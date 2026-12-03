@@ -7,14 +7,17 @@
  *  2. Se o marco que inicia o campo (transplante) aconteceu depois do previsto,
  *     tudo o que vem depois dele é recontado a partir da data REAL — as fases
  *     da planta seguem a idade real dela, não o calendário antigo.
- *  3. O que ficou para trás é recuperado logo, sem empilhar:
- *       - pulverizações com pelo menos 2 dias entre si (o guia manda alternar);
- *       - adubações de solo com pelo menos 3 dias entre si;
- *       - numa série (ex.: Crop Set a cada 15 dias) só a última perdida é
- *         recuperada; as anteriores não acumulam dose, e se a próxima da série
- *         já está perto, a perdida é pulada.
- *  4. As etapas futuras NÃO são puxadas nem empurradas: o ritmo do guia volta
- *     sozinho a partir da próxima.
+ *  3. O que ficou para trás é recuperado logo, sem empilhar: numa série
+ *     (ex.: Crop Set a cada 15 dias) só a última perdida é recuperada; as
+ *     anteriores não acumulam dose, e se a próxima da série já está perto, a
+ *     perdida é pulada.
+ *  4. TODA a recomendação (recuperadas, próximas, ciclo e agendados) respeita
+ *     o intervalo mínimo: pulverizações com pelo menos 3 dias entre si e
+ *     adubações de solo/fertirrigação com pelo menos 3 dias entre si. Quando
+ *     duas caem perto, a de depois é afastada para frente (no máximo
+ *     MAX_AFASTAR dias — a planta não muda de fase nisso), e o cálcio vai por
+ *     último (nunca no mesmo dia que fosfato ou sulfato: precipitam juntos).
+ *     Fora isso, as etapas futuras ficam na data do guia.
  *  5. Cada etapa traz alternativas (outro adubo/foliar, outro modo de aplicar)
  *     com dose equivalente — ver alternativas.js — e a análise de solo do lote,
  *     quando existe, entra nos avisos e na ordem das opções.
@@ -24,6 +27,7 @@
 import { etapasDoLote } from './etapasLote';
 import { somaDias, totalNoLote, categoriaDaEtapa } from './guia';
 import { alternativasDaEtapa } from './alternativas';
+import { produtoIndicado } from './produtosIndicados';
 import { interpretarSolo, calcularCalagem } from './analiseSolo';
 
 // ── Datas ────────────────────────────────────────────────────────────────────
@@ -73,7 +77,10 @@ export function grupoDaCategoria(cat) {
   if (cat === 'adubacao_solo' || cat === 'fertirrigacao') return 'solo';
   return 'manejo';
 }
-const INTERVALO_MIN = { pulverizacao: 2, solo: 3, manejo: 0 };
+export const INTERVALO_MIN = { pulverizacao: 3, solo: 3, manejo: 0 };
+const MAX_AFASTAR = 15;
+/** Cálcio solúvel: não pode ir no mesmo dia/tanque que fosfato ou sulfato. */
+const TEM_CALCIO = /c[aá]lcio|calcinit|gesso/i;
 
 const compativel = (catEtapa, catReg) => !catReg || catReg === catEtapa
   || catReg === 'outros' || catEtapa === 'outros'
@@ -255,40 +262,78 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
     }
   });
 
-  // ── 4) Datas de recuperação, sem empilhar e sem mexer nas próximas ────────
-  const ocupado = []; // { data, grupo }
-  itens.forEach(i => {
-    if (i.estado === 'proxima' || i.estado === 'futura') ocupado.push({ data: i.prevista, grupo: grupoDaCategoria(i.categoria) });
-    if (i.estado === 'agendada') ocupado.push({ data: i.registroData, grupo: grupoDaCategoria(i.categoria) });
-    if (i.estado === 'remanejar') ocupado.push({ data: i.novaData, grupo: grupoDaCategoria(i.categoria) });
-  });
+  // ── 4) Datas: recuperar + espaçar TUDO o que ainda vai ser feito ────────
+  // Ocupações fixas: o que foi feito nos últimos dias e agendados do produtor
+  // que não correspondem a etapa do guia (não mexemos neles).
+  const fixos = [];
   agendados.filter(a => a.data_prevista >= hoje && ![...parAgend.values()].includes(a))
-    .forEach(a => ocupado.push({ data: a.data_prevista, grupo: grupoDaCategoria(a.categoria) }));
-  feitos.filter(f => f._data && Math.abs(diffDias(f._data, hoje)) <= 3)
-    .forEach(f => ocupado.push({ data: f._data, grupo: grupoDaCategoria(f.categoria) }));
+    .forEach(a => fixos.push({ data: a.data_prevista, grupo: grupoDaCategoria(a.categoria), nome: a.etapa }));
+  feitos.filter(f => f._data && diffDias(hoje, f._data) >= 0 && diffDias(hoje, f._data) < 3)
+    .forEach(f => fixos.push({ data: f._data, grupo: grupoDaCategoria(f.categoria), nome: f.etapa }));
 
-  const conflita = (data, grupo) => INTERVALO_MIN[grupo] > 0
-    && ocupado.some(o => o.grupo === grupo && Math.abs(diffDias(o.data, data)) < INTERVALO_MIN[grupo]);
+  const candidata = (i) => {
+    if (i.estado === 'recuperar') return i.prevista > hoje ? i.prevista : hoje; // nunca antes da data da fase
+    if (i.estado === 'remanejar') return i.novaData;
+    if (i.estado === 'agendada') return i.registroData;
+    return i.prevista; // proxima / futura
+  };
+  const aPosicionar = itens
+    .filter(i => ['recuperar', 'remanejar', 'agendada', 'proxima', 'futura'].includes(i.estado))
+    .map(i => ({ i, d: candidata(i), ca: TEM_CALCIO.test(`${i.etapa} ${i.produto || ''}`) }))
+    .sort((a, b) => a.d.localeCompare(b.d) || Number(a.ca) - Number(b.ca) || a.i._e._i - b.i._e._i);
 
-  itens.filter(i => i.estado === 'recuperar').forEach(i => {
+  const postos = [...fixos];
+  const perto = (data, grupo) => postos.find(o => o.grupo === grupo && Math.abs(diffDias(o.data, data)) < INTERVALO_MIN[grupo]);
+
+  for (const { i, d: d0 } of aPosicionar) {
     const grupo = grupoDaCategoria(i.categoria);
-    let d = i.prevista > hoje ? i.prevista : hoje; // nunca antes da data que a fase pede
-    for (let k = 0; k < 30 && conflita(d, grupo); k += 1) d = somaDias(d, 1);
-    const prox = proximaDaSerie(i._e);
-    if (prox && diffDias(prox.prevista, d) < Math.max(3, INTERVALO_MIN[grupo] + 1)) {
-      i.estado = 'pulada';
-      i.motivo = `Não cabe antes da próxima desta série (${fmtBR(prox.prevista)}): siga com ela.`;
-      return;
+    let d = d0;
+    let motivoConflito = null;
+    if (INTERVALO_MIN[grupo] > 0) {
+      for (let k = 0; k <= MAX_AFASTAR; k += 1) {
+        const c = perto(d, grupo);
+        if (!c) break;
+        motivoConflito = motivoConflito || c.nome;
+        d = somaDias(d, 1);
+      }
     }
-    i.novaData = d;
-    i.atrasoDias = Math.max(0, diffDias(hoje, i.prevista));
-    ocupado.push({ data: d, grupo });
+    // Recuperação que encostaria na próxima da mesma série: segue com a próxima.
+    if (i.estado === 'recuperar') {
+      const prox = proximaDaSerie(i._e);
+      if (prox && diffDias(prox.prevista, d) < Math.max(3, INTERVALO_MIN[grupo] + 1)) {
+        i.estado = 'pulada';
+        i.motivo = `Não cabe antes da próxima desta série (${fmtBR(prox.prevista)}): siga com ela.`;
+        continue;
+      }
+      i.novaData = d;
+      i.atrasoDias = Math.max(0, diffDias(hoje, i.prevista));
+    } else if (d !== d0) {
+      const quanto = diffDias(d, d0);
+      const porque = `Afastada ${quanto} dia(s) de "${motivoConflito}": mínimo de ${INTERVALO_MIN[grupo]} dias entre ${grupo === 'solo' ? 'adubações de solo' : 'pulverizações'}`
+        + (grupo === 'solo' ? ' (menos sal de uma vez na raiz; cálcio nunca junto com fosfato/sulfato).' : '.');
+      i.novaData = d;
+      if (i.estado === 'agendada') {
+        i.estado = 'remanejar';
+        i.motivo = `Estava agendado para ${fmtBR(d0)}. ${porque}`;
+      } else {
+        i.motivo = i.motivo ? `${i.motivo} ${porque}` : porque;
+        if (i.estado === 'remanejar') i.motivo = `${porque}`;
+      }
+    }
+    postos.push({ data: i.novaData || d, grupo, nome: i.etapa.replace(/\s*\(n[ºo°]\s*\d+\)\s*$/i, '') });
+  }
+  // Próximas × ciclo pela data final (já espaçada)
+  itens.forEach(i => {
+    if (i.estado === 'proxima' || i.estado === 'futura') {
+      i.estado = diffDias(i.novaData || i.prevista, hoje) <= horizonte ? 'proxima' : 'futura';
+    }
   });
 
   // ── 5) Alternativas ────────────────────────────────────────────────────────
   itens.forEach(i => {
     if (['recuperar', 'remanejar', 'proxima', 'agendada', 'futura'].includes(i.estado)) {
       i.alternativas = alternativasDaEtapa(i, { plantas, areaHa, analise, intervalo: intervaloSerie(i._e) });
+      i.indicado = produtoIndicado(i, { analise });
     }
     delete i._e;
   });
@@ -327,8 +372,7 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
     // atrasadas a recuperar + agendadas com data velha (ambas ganham nova data)
     recuperar: [...por('recuperar'), ...por('remanejar')].sort((a, b) => a.novaData.localeCompare(b.novaData)),
     proximas: [...por('proxima'), ...por('agendada').filter(i => diffDias(i.registroData, hoje) <= horizonte)]
-      .sort((a, b) => (a.registroData && a.estado === 'agendada' ? a.registroData : a.prevista)
-        .localeCompare(b.registroData && b.estado === 'agendada' ? b.registroData : b.prevista)),
+      .sort((a, b) => dataDoItem(a).localeCompare(dataDoItem(b))),
     puladas: por('pulada'),
     verificar: por('verificar'),
     fasePassada: por('fase_passada'),

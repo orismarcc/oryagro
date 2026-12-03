@@ -115,7 +115,7 @@ function Conteudo({ lote, cultura, onAgendado, cor }) {
     }
     if (rec.proximas.length) {
       linhas.push('', 'PRÓXIMOS 30 DIAS:');
-      rec.proximas.forEach(i => linhas.push(`• ${curto(i.estado === 'agendada' ? i.registroData : i.prevista)} — ${i.etapa}${temDose(i.dose) ? ` — ${i.dose}` : ''}`));
+      rec.proximas.forEach(i => linhas.push(`• ${curto(dataDoItem(i))} — ${i.etapa}${temDose(i.dose) ? ` — ${i.dose}` : ''}${i.indicado ? ` [indicado: ${i.indicado.nome}]` : ''}`));
     }
     if (rec.ciclo.length) {
       linhas.push('', 'RESTO DO CICLO:');
@@ -159,7 +159,7 @@ function Conteudo({ lote, cultura, onAgendado, cor }) {
               vazio="Nenhuma etapa do guia nos próximos 30 dias.">
               {rec.proximas.map(i => (
                 <Item key={chaveItem(i)} i={i} cor={cor}
-                  data={i.estado === 'agendada' ? i.registroData : i.prevista}
+                  data={dataDoItem(i)} hoje={hoje}
                   jaAgendado={i.estado === 'agendada'}
                   marcado={marcado(i)} onMarcar={(v) => setSel(s => ({ ...s, [chaveItem(i)]: v }))} />
               ))}
@@ -269,6 +269,7 @@ function Item({ i, data, cor, marcado, onMarcar, jaAgendado = false, hoje = null
               {i.dose}{i.total ? <span className="text-text-secondary"> · total no lote: {i.total}</span> : null}
             </p>
           )}
+          {i.indicado && <Indicado ind={i.indicado} />}
           {i.estado === 'recuperar' && i.atrasoDias > 0 && (
             <p className="mt-0.5 text-[11.5px]" style={{ color: 'var(--color-amber-700)' }}>
               Atrasada {i.atrasoDias} dia(s) (era {curto(i.prevista)}).
@@ -300,6 +301,28 @@ function Item({ i, data, cor, marcado, onMarcar, jaAgendado = false, hoje = null
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Produto específico indicado (custo-benefício), recolhido no "por quê". */
+function Indicado({ ind }) {
+  const [porque, setPorque] = useState(false);
+  return (
+    <div className="mt-1.5 rounded-xl px-2.5 py-2" style={{ background: 'var(--color-accent-50)', border: '1px solid var(--color-accent-100)' }}>
+      <p className="text-[12px] font-semibold" style={{ color: 'var(--color-accent-800)' }}>Produto indicado: {ind.nome}</p>
+      {ind.preparo.map(l => <p key={l} className="text-[12px] text-text-primary">{l}</p>)}
+      <button type="button" onClick={() => setPorque(v => !v)} aria-expanded={porque}
+        className="mt-0.5 flex min-h-[28px] items-center gap-1 text-[11.5px] font-semibold" style={{ color: 'var(--color-accent-700)' }}>
+        Por que este?
+        <ChevronDown size={13} className={`transition-transform ${porque ? 'rotate-180' : ''}`} />
+      </button>
+      {porque && (
+        <>
+          <p className="text-[11.5px] leading-snug text-text-secondary">{ind.porque}</p>
+          {ind.notas.map(n => <p key={n} className="mt-0.5 text-[11.5px] leading-snug text-text-secondary">• {n}</p>)}
+        </>
+      )}
     </div>
   );
 }

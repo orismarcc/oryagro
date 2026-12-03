@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CULTURAS } from '../data/culturas';
-import { gerarRecomendacao, tokens, semelhanca, serieDaEtapa, diffDias } from './recomendacao';
+import { gerarRecomendacao, tokens, semelhanca, serieDaEtapa, diffDias, dataDoItem, grupoDaCategoria } from './recomendacao';
 
 let seq = 0;
 const R = (etapa, produto, categoria, status, data) => ({
@@ -51,12 +51,12 @@ describe('maracujá — transplante 29 dias atrasado', () => {
     expect(r.diaDoCampo).toBe(14);
   });
 
-  it('recupera o Crop Set nº 1 sem colar no Fruit Liqui Plex (mín. 2 dias entre pulverizações)', () => {
+  it('recupera o Crop Set nº 1 sem colar no Fruit Liqui Plex (mín. 3 dias entre pulverizações)', () => {
     const cs1 = por(r.recuperar, 'Crop Set (bioestimulante) (nº 1)');
     const flp1 = por(r.recuperar, 'Fruit Liqui Plex (nº 1)');
     expect(cs1.estado).toBe('recuperar');
-    expect(flp1.novaData).toBe('2026-12-02');
-    expect(Math.abs(diffDias(cs1.novaData, flp1.novaData))).toBeGreaterThanOrEqual(2);
+    expect(flp1.novaData).toBe('2026-12-04');
+    expect(Math.abs(diffDias(cs1.novaData, flp1.novaData))).toBeGreaterThanOrEqual(3);
     expect(cs1.novaData >= '2026-12-01').toBe(true);
   });
 
@@ -135,5 +135,38 @@ describe('ciclo completo', () => {
     const r = gerarRecomendacao({ lote: marac, cultura: CULTURAS.maracuja, atividades: ativ(), hoje: '2026-12-01' });
     expect(r.ciclo.length).toBeGreaterThan(50);
     expect(r.ciclo.some(i => /produção/i.test(i.etapa))).toBe(true);
+  });
+});
+
+
+describe('intervalo mínimo em toda a recomendação', () => {
+  const lotes = [
+    ['maracuja', { ...marac }, ativ(), '2026-12-01'],
+    ['abacaxi', { id: 'a', nome: 'A', data_plantio: '2026-12-03', area_ha: 1, total_plantas: 41021 }, [], '2026-12-03'],
+    ...['acerola', 'mamao_tainung', 'uva', 'melancia', 'banana_ana', 'cupuacu', 'alface'].map(k => [k,
+      { id: k, nome: k, data_plantio: '2026-10-01', area_ha: 1, total_plantas: 1000, metodo_propagacao: CULTURAS[k].metodosPropagacao?.[0]?.key }, [], '2026-12-03']),
+  ];
+  it.each(lotes)('%s: nenhuma pulverização/adubação a menos de 3 dias de outra do mesmo tipo', (k, lote, atv, hoje) => {
+    const r = gerarRecomendacao({ lote, cultura: CULTURAS[k], atividades: atv, hoje });
+    const todos = [...r.recuperar, ...r.proximas, ...r.ciclo];
+    for (const grupo of ['solo', 'pulverizacao']) {
+      const datas = todos.filter(i => grupoDaCategoria(i.categoria) === grupo).map(dataDoItem).sort();
+      for (let n = 1; n < datas.length; n += 1) {
+        expect(diffDias(datas[n], datas[n - 1]), `${k} ${grupo} ${datas[n - 1]} → ${datas[n]}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+    // afastamento pequeno: a planta não muda de fase
+    todos.filter(i => i.estado !== 'recuperar' && i.novaData && i.estado !== 'remanejar')
+      .forEach(i => expect(diffDias(i.novaData, i.prevista)).toBeLessThanOrEqual(15));
+  });
+
+  it('maracujá 15/02/27: MAP, 20-00-20 e nitrato de cálcio separados, com o cálcio por último', () => {
+    const r = gerarRecomendacao({ lote: marac, cultura: CULTURAS.maracuja, atividades: ativ(), hoje: '2026-12-01' });
+    const fev = r.ciclo.filter(i => grupoDaCategoria(i.categoria) === 'solo' && i.prevista === '2027-02-15');
+    expect(fev.length).toBeGreaterThanOrEqual(3);
+    const ca = fev.find(i => /c[aá]lcio/i.test(i.etapa));
+    const outros = fev.filter(i => i !== ca);
+    outros.forEach(o => expect(dataDoItem(ca) > dataDoItem(o)).toBe(true));
+    expect(fev.filter(i => i.novaData).every(i => /Afastada/.test(i.motivo))).toBe(true);
   });
 });
