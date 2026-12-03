@@ -18,7 +18,7 @@ import ReceitaPorAno from './projecoes/ReceitaPorAno';
 import MixFrutas from './projecoes/MixFrutas';
 import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso, fmtQtd } from './projecoes/formato';
 import {
-  mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, vendePorFruto, lerMixSalvo, salvarMix,
+  mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, vendePorFruto, frutosNoAno, diaColheitaGuia, lerMixSalvo, salvarMix,
 } from '../../lib/projecaoMix';
 import {
   Sprout,
@@ -361,18 +361,23 @@ function Secao({ titulo, sub, children, delay = 0 }) {
 }
 
 /**
- * Colheita do lote no ano (curva de produção da cultura): kg — ou nº de frutos
- * quando a cultura vende por fruto (abacaxi: 1 fruto por planta × pegamento).
+ * Colheita do lote no ano: kg pela curva de produção da cultura — ou, quando a
+ * cultura vende por fruto (abacaxi), 1 fruto por planta × pegamento no ano da
+ * colheita do guia (não pela curva anual, que contava safra antes da hora).
  */
 function kgDoAno(lote, cultura, ano) {
   if (!lote.data_plantio) return 0;
-  const anoPlantio = new Date(lote.data_plantio + 'T12:00:00').getFullYear();
-  const fator = getRampFactor(cultura.id, ano - anoPlantio);
   if (vendePorFruto(cultura)) {
-    const sobrev = (cultura.venda?.sobrevivencia ?? 90) / 100;
-    return Math.round((parseFloat(lote.total_plantas) || 0) * sobrev * fator);
+    return frutosNoAno({
+      plantas: parseFloat(lote.total_plantas) || 0,
+      sobrevivencia: cultura.venda?.sobrevivencia ?? 90,
+      dataPlantio: lote.data_plantio,
+      diasColheita: diaColheitaGuia(cultura) ?? safeResolveLifecycle(lote, cultura)?.diasPrimeiraProducao,
+      ano,
+    });
   }
-  return estimateKgAnual(lote, cultura.id, fator).kg;
+  const anoPlantio = new Date(lote.data_plantio + 'T12:00:00').getFullYear();
+  return estimateKgAnual(lote, cultura.id, getRampFactor(cultura.id, ano - anoPlantio)).kg;
 }
 
 /**
@@ -442,13 +447,13 @@ export default function ProjecoesPainel() {
   const mixDe = (cultura) => mixPadrao(cultura, mixSalvo[cultura.id]);
   const projetar = (ls, anos) => projetarAnosMix({ lotes: ls, anos, getCultura, kgDoAno, mixDe });
 
-  // Começa no ano com produção: se o ano corrente ainda não colhe nada (lotes
-  // no 1º ano da curva), a projeção parte do próximo — é o que interessa planejar.
+  // Começa no 1º ano com colheita (lotes ainda crescendo não puxam anos vazios).
   const anoHoje = new Date().getFullYear();
   let anoInicio = anoHoje;
+  // (procura até 3 anos à frente: o abacaxi plantado no fim do ano só colhe no 2º ano)
   const colhe = (ano) => { const [l] = projetar(lotesFiltrados, [ano]); return l.kg + l.frutos; };
-  if (colhe(anoHoje) <= 0 && colhe(anoHoje + 1) > 0) {
-    anoInicio = anoHoje + 1;
+  for (let a = anoHoje; a <= anoHoje + 3; a++) {
+    if (colhe(a) > 0) { anoInicio = a; break; }
   }
   const anosProj = Array.from({ length: horizonte }, (_, i) => anoInicio + i);
   const rotuloPeriodo = anosProj.length === 1 ? String(anosProj[0]) : `${anosProj[0]} a ${anosProj[anosProj.length - 1]}`;
@@ -595,7 +600,7 @@ export default function ProjecoesPainel() {
 
       <CalcNote>
         <li>Produção do ano = plantas (ou área) × rendimento da cultura × curva de produção da idade do lote.</li>
-        <li>In natura: kg frescos × R$/kg (abacaxi: frutos × R$/fruto, 1 fruto por planta). Polpa: kg de fruta × rendimento (%) — ou frutos × kg de polpa por fruto — × R$/kg da polpa.</li>
+        <li>In natura: kg frescos × R$/kg (abacaxi: frutos × R$/fruto, 1 fruto por planta no ano da colheita do guia). Polpa: kg de fruta × rendimento (%) — ou frutos × kg de polpa por fruto — × R$/kg da polpa.</li>
         <li>Receita bruta: não desconta custos (adubo, mão de obra, processamento da polpa, frete).</li>
       </CalcNote>
     </div>

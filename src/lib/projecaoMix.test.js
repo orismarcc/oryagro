@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   mixPadrao, dividirColheita, comparativoKg, projetarAnosMix, somarPeriodo,
-  lerMixSalvo, salvarMix, podePolpa, RENDIMENTO_PADRAO,
+  lerMixSalvo, salvarMix, podePolpa, RENDIMENTO_PADRAO, frutosNoAno, diaColheitaGuia,
 } from './projecaoMix';
 
 const maracuja = { id: 'maracuja', venda: { precoUnitario: 7 } };
@@ -126,5 +126,22 @@ describe('cultura vendida por fruto (abacaxi)', () => {
     expect(y.kg).toBe(1000);
     expect(y.receita).toBe(36000 * 6.5 + 7000);
     expect(y.porCultura.abacaxi.porFruto).toBe(true);
+  });
+});
+
+describe('frutosNoAno (abacaxi: 1 fruto por planta na colheita)', () => {
+  const base = { plantas: 41020, sobrevivencia: 90, dataPlantio: '2026-12-10', diasColheita: 450 };
+  it('plantio 10/12/2026 + 450 dias = março/2028: nada em 2027, tudo em 2028, nada em 2029', () => {
+    expect(frutosNoAno({ ...base, ano: 2027 })).toBe(0);
+    expect(frutosNoAno({ ...base, ano: 2028 })).toBe(36918);
+    expect(frutosNoAno({ ...base, ano: 2029 })).toBe(0);
+  });
+  it('sem data ou sem dia de colheita → 0', () => {
+    expect(frutosNoAno({ ...base, dataPlantio: null, ano: 2028 })).toBe(0);
+    expect(frutosNoAno({ ...base, diasColheita: undefined, ano: 2028 })).toBe(0);
+  });
+  it('dia da colheita vem do guia', () => {
+    expect(diaColheitaGuia({ cronograma: [{ dia: 60, tipo: 'adubo' }, { dia: 450, tipo: 'colheita' }] })).toBe(450);
+    expect(diaColheitaGuia({})).toBe(null);
   });
 });

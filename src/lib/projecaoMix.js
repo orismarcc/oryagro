@@ -39,6 +39,26 @@ export function vendePorFruto(cultura) {
   return cultura?.venda?.unidade === 'fruto';
 }
 
+/**
+ * Frutos colhidos no ano por cultura vendida POR FRUTO (abacaxi): 1 fruto por
+ * planta por ciclo, colhido na data da colheita do guia (plantio + diasColheita).
+ * Soca (2ª safra da mesma planta) não entra — depende de manejo e é opcional.
+ */
+export function frutosNoAno({ plantas, sobrevivencia = 90, dataPlantio, diasColheita, ano }) {
+  if (!dataPlantio || !(num(diasColheita) > 0)) return 0;
+  const d = new Date(`${String(dataPlantio).slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return 0;
+  d.setDate(d.getDate() + num(diasColheita));
+  if (d.getFullYear() !== ano) return 0;
+  return Math.round(Math.max(0, num(plantas)) * clamp(num(sobrevivencia, 90), 0, 100) / 100);
+}
+
+/** Dia da colheita no guia da cultura (etapa tipo "colheita"), ou null. */
+export function diaColheitaGuia(cultura) {
+  const e = (cultura?.cronograma || []).find((x) => x.tipo === 'colheita');
+  return e && num(e.dia) > 0 ? num(e.dia) : null;
+}
+
 /** Fator "polpa por unidade colhida": kg polpa/kg fruta, ou kg polpa/fruto. */
 function fatorPolpa(mix) {
   if (mix?.porFruto) return Math.max(0, num(mix?.kgPolpaPorFruto));
