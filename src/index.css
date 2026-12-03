@@ -370,3 +370,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-accent-6
 /* 6) Legendas em caixa normal (caption do BoardUI), sem MAIÚSCULAS espaçadas */
 .uppercase { text-transform: none !important; letter-spacing: 0 !important; }
 .section-label { text-transform: none !important; }
+
+/* Controle deslizante do destino da colheita (Projeções): trilho invisível —
+   a barra animada embaixo faz o papel do trilho; só o botão aparece. */
+.mix-range { -webkit-appearance: none; appearance: none; background: transparent; margin: 0; }
+.mix-range::-webkit-slider-runnable-track { height: 28px; background: transparent; }
+.mix-range::-moz-range-track { height: 28px; background: transparent; }
+.mix-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: 2px;
+  border-radius: 9999px; background: var(--color-background); border: 2px solid var(--color-neutral-700);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--color-neutral-900) 25%, transparent);
+}
+.mix-range::-moz-range-thumb {
+  width: 22px; height: 22px; border-radius: 9999px; background: var(--color-background);
+  border: 2px solid var(--color-neutral-700);
+}
+.mix-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-accent-500); outline-offset: 2px; }

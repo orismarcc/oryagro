@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Calculator, Loader2 } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
 import { PRECOS_INSUMOS } from '../data/precos';
 import { loadPropriedades, loadLotesByPropriedade } from '../hooks/useSupabaseSync';
-import { updateLoteMaoObra } from '../hooks/useGestao';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -93,30 +92,11 @@ function CalculadoraCore({ cultura, loteId, initialParams }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [PRECO_KEY]);
 
+  // Só estimativa desta tela: NÃO grava no lote. O custo real de mão de obra
+  // entra como despesa (categoria "Mão de Obra") — antes este campo gravava
+  // plantios.mao_obra_total e virava custo "real" sem o produtor perceber.
   const [maoObraReal, setMaoObraReal] = useState(0);
-  const [savingMaoObra, setSavingMaoObra] = useState(false);
-  const maoObraDebounceRef = useRef(null);
-
-  const handleMaoObraChange = (value) => {
-    const num = parseFloat(value) || 0;
-    setMaoObraReal(num);
-
-    if (!loteId) return; // sem lote, só local
-    if (maoObraDebounceRef.current) clearTimeout(maoObraDebounceRef.current);
-    maoObraDebounceRef.current = setTimeout(async () => {
-      setSavingMaoObra(true);
-      try {
-        await updateLoteMaoObra(loteId, num);
-      } catch { /* falha já registrada (logDbError); o valor fica salvo localmente */ }
-      finally { setSavingMaoObra(false); }
-    }, 500);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (maoObraDebounceRef.current) clearTimeout(maoObraDebounceRef.current);
-    };
-  }, []);
+  const handleMaoObraChange = (value) => setMaoObraReal(parseFloat(value) || 0);
 
   const updatePreco = useCallback((key, value) => {
     setPrecos(prev => {
@@ -281,10 +261,9 @@ function CalculadoraCore({ cultura, loteId, initialParams }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5 mb-0.5">
                 <p className="text-[13px] font-semibold text-foreground">Mão de obra</p>
-                {savingMaoObra && <Loader2 size={11} className="animate-spin text-muted-foreground" />}
               </div>
               <p className="text-[10px] text-muted-foreground">
-                {loteId ? 'Valor real para este ciclo' : 'Estimativa manual'}
+                Só estimativa (não grava no lote). Gasto real: lance como despesa "Mão de Obra".
               </p>
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">

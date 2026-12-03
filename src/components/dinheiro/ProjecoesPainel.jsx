@@ -8,12 +8,18 @@ import { loadTodasVendas, loadCiclosHistorico } from '../../hooks/useGestao';
 import { parseCicloDias } from '../../lib/lifecycle';
 import { logDbError } from '../../lib/logger';
 import { estimateKgAnual } from '../../constants/cropYields';
-import { formatDate, formatDateShort, getCultura, safeResolveLifecycle, fmtBRL, getRampFactor } from '../analyse/utils';
+import { formatDate, formatDateShort, getCultura, safeResolveLifecycle, getRampFactor } from '../analyse/utils';
 import { Card } from '../analyse/ui';
 import CalcNote from '../CalcNote';
 import BenchmarkingCiclosCard from '../analyse/BenchmarkingCiclosCard';
-import ProjecaoReceitaCard from '../analyse/ProjecaoReceitaCard';
 import ProjecaoKgCard from '../analyse/ProjecaoKgCard';
+import ResumoProjecao from './projecoes/ResumoProjecao';
+import ReceitaPorAno from './projecoes/ReceitaPorAno';
+import MixFrutas from './projecoes/MixFrutas';
+import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso } from './projecoes/formato';
+import {
+  mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, lerMixSalvo, salvarMix,
+} from '../../lib/projecaoMix';
 import {
   Sprout,
   TrendingUp,
@@ -21,7 +27,6 @@ import {
   CheckCircle2,
   CalendarDays,
   Clock,
-  DollarSign,
   FileDown,
   ChevronDown,
 } from 'lucide-react';
@@ -236,151 +241,6 @@ function SafrasAnterioresCard({ lotes }) {
   );
 }
 
-/* ─── Helpers: produção e receita estimada ────────────────── */
-
-/**
- * Returns { qtdKg, receita } for a lote based on its cultura's venda config.
- * Calculations: campo = producaoKgPorHa × area_ha; canteiro = producaoBase (or per m²)
- */
-function calcProducaoLote(lote, cultura) {
-  const venda = cultura?.venda;
-  if (!venda) return { qtdKg: 0, receita: 0 };
-  const sobr = (venda.sobrevivencia || 90) / 100;
-  const preco = venda.precoUnitario || 0;
-
-  if (venda.producaoKgPorHa) {
-    const area = parseFloat(lote.area_ha) || 1;
-    const qtdKg = venda.producaoKgPorHa * area * sobr;
-    return { qtdKg, receita: qtdKg * preco };
-  }
-  if (venda.producaoKgPorM2) {
-    const area = (parseFloat(lote.comprimento_m) || 20) * (parseFloat(lote.largura_m) || 1.6);
-    const qtdKg = venda.producaoKgPorM2 * area * sobr;
-    return { qtdKg, receita: qtdKg * preco };
-  }
-  if (venda.producaoKgPorCorte) {
-    const qtdKg = venda.producaoKgPorCorte * sobr;
-    return { qtdKg, receita: qtdKg * (venda.macosPorKg || 1) * preco };
-  }
-  if (venda.producaoBase) {
-    const qtdKg = venda.producaoBase * sobr;
-    return { qtdKg, receita: qtdKg * preco };
-  }
-  // Fallback: plantas × preço
-  const plantas = (lote.total_plantas || 0) * sobr;
-  return { qtdKg: plantas, receita: plantas * preco };
-}
-
-/* fmtBRL, monthKey, monthLabel → extraídos para ./analyse/utils */
-
-/* ─── Production ramp-up curves by cultura type ──────────── */
-
-/**
- * Returns annual production factor (0.0–1.0) for year N from planting.
- * Uses curvas_producao table (loaded via useCurvasProducao hook / singleton cache).
- * Falls back to hardcoded values if the cache is not yet populated.
- */
-/* getRampFactor → ./analyse/utils */
-
-/* ─── Projeção de Receita Anual (bar chart) ──────────────── */
-
-/* ProjecaoReceitaCard → ./analyse/ProjecaoReceitaCard */
-
-/* ─── Projeção de Produção Anual (kg) ────────────────────── */
-
-/* ProjecaoKgCard → ./analyse/ProjecaoKgCard */
-
-/* ─── Projeção de Produção por Cultura ────────────────────── */
-
-function ProjecaoProducaoCard({ lotes }) {
-  const rows = [];
-  lotes.forEach(lote => {
-    const cultura = getCultura(lote.cultura_id);
-    if (!cultura) return;
-    const lc = safeResolveLifecycle(lote, cultura);
-    const { qtdKg, receita } = calcProducaoLote(lote, cultura);
-    if (receita === 0) return;
-    const harvestDate = lc?.dataPrimeiraProducao;
-    rows.push({ lote, cultura, qtdKg, receita, harvestDate, lc });
-  });
-
-  rows.sort((a, b) => {
-    const ta = a.harvestDate?.getTime() ?? Infinity;
-    const tb = b.harvestDate?.getTime() ?? Infinity;
-    return ta - tb;
-  });
-
-  if (rows.length === 0) return null;
-
-  const totalReceita = rows.reduce((s, r) => s + r.receita, 0);
-
-  return (
-    <Card>
-      <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
-        <TrendingUp size={14} className="text-accent-500" />
-        <span className="text-[13px] font-bold text-neutral-700">Produção Estimada por Lote</span>
-        <span className="ml-auto text-[10px] text-neutral-400">{fmtBRL(totalReceita)}</span>
-      </div>
-      <div className="px-4 pt-2">
-        <CalcNote>
-          <li>Receita estimada por lote = produção (kg) × preço/kg da cultura.</li>
-          <li>Produção usa nº de plantas/área × rendimento × curva de produção do ano.</li>
-          <li>Receita bruta projetada (não desconta custos).</li>
-        </CalcNote>
-      </div>
-      <div className="divide-y divide-neutral-50">
-        {rows.map(({ lote, cultura, qtdKg, receita, harvestDate, lc }) => {
-          const pct = totalReceita > 0 ? (receita / totalReceita) * 100 : 0;
-          const venda = cultura.venda;
-          const isCampo = cultura.tipo === 'campo';
-          const unidadeDisplay = venda?.unidade || 'kg';
-          const diasRestantes = lc?.diasParaColheita;
-          const pronto = lc?.prontoParaColheita;
-
-          return (
-            <div key={lote.id} className="px-4 py-3">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-[15px] leading-none">{cultura.emoji}</span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[12px] font-bold text-neutral-800 truncate">{lote.nome}</p>
-                  <p className="text-[10px] text-neutral-400">
-                    {cultura.nome}
-                    {isCampo && lote.area_ha ? ` · ${parseFloat(lote.area_ha).toFixed(2)} ha` : ''}
-                    {' · '}{Math.round(qtdKg).toLocaleString('pt-BR')} {unidadeDisplay}
-                  </p>
-                </div>
-                <div className="text-right flex-shrink-0">
-                  <p className="text-[12px] font-bold text-accent-700">{fmtBRL(receita)}</p>
-                  {pronto ? (
-                    <span className="text-[9px] font-bold text-amber-600 bg-amber-50 rounded-full px-1.5 py-0.5">
-                      ⚠️ colher
-                    </span>
-                  ) : harvestDate ? (
-                    <span className="text-[9px] text-neutral-400">
-                      {diasRestantes != null && diasRestantes <= 60
-                        ? `em ${diasRestantes}d`
-                        : String(harvestDate.getFullYear())}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-              <div className="h-1.5 w-full bg-neutral-100 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full rounded-full"
-                  style={{ backgroundColor: cultura.cor }}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${pct}%` }}
-                  transition={{ duration: 0.7, ease: 'easeOut' }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
-}
-
 /* ─── Empty state ─────────────────────────────────────────── */
 
 function EmptyState() {
@@ -448,10 +308,70 @@ function CollapsibleCard({ label, delay = 0, defaultOpen = true, children }) {
   );
 }
 
+/* ─── Receita por lote (com o destino in natura/polpa) ─────── */
+
+function ReceitaPorLoteCard({ itens }) {
+  if (!itens.length) return null;
+  const max = Math.max(1, ...itens.map((x) => x.receita));
+  return (
+    <Card>
+      <div className="divide-y divide-neutral-50">
+        {itens.map(({ lote, cultura, kg, receita, receitaPolpa }, i) => (
+          <div key={lote.id} className="px-4 py-3">
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="text-[15px] leading-none">{cultura.emoji}</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-[12px] font-bold text-neutral-800 truncate">{lote.nome}</p>
+                <p className="text-[10px] text-neutral-400">
+                  {cultura.nome} · {fmtPeso(kg)}{receitaPolpa > 0 ? ` · polpa ${fmtReais(receitaPolpa)}` : ''}
+                </p>
+              </div>
+              <p className="text-[12px] font-bold text-accent-700 tabular-nums">{fmtReais(receita)}</p>
+            </div>
+            <div className="h-1.5 w-full bg-neutral-100 rounded-full overflow-hidden flex">
+              <motion.div className="h-full" style={{ backgroundColor: COR_IN_NATURA }}
+                initial={{ width: 0 }} animate={{ width: `${((receita - receitaPolpa) / max) * 100}%` }}
+                transition={{ duration: 0.7, delay: i * 0.05, ease: 'easeOut' }} />
+              <motion.div className="h-full" style={{ backgroundColor: COR_POLPA }}
+                initial={{ width: 0 }} animate={{ width: `${(receitaPolpa / max) * 100}%` }}
+                transition={{ duration: 0.7, delay: 0.1 + i * 0.05, ease: 'easeOut' }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function Secao({ titulo, sub, children, delay = 0 }) {
+  return (
+    <motion.section
+      className="flex flex-col gap-2"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay }}
+    >
+      <div className="px-1">
+        <h3 className="text-[14px] font-bold text-foreground">{titulo}</h3>
+        {sub && <p className="text-[11px] text-muted-foreground leading-snug">{sub}</p>}
+      </div>
+      {children}
+    </motion.section>
+  );
+}
+
+/** kg colhidos do lote no ano (curva de produção da cultura). */
+function kgDoAno(lote, cultura, ano) {
+  if (!lote.data_plantio) return 0;
+  const anoPlantio = new Date(lote.data_plantio + 'T12:00:00').getFullYear();
+  return estimateKgAnual(lote, cultura.id, getRampFactor(cultura.id, ano - anoPlantio)).kg;
+}
+
 /**
- * ProjecoesPainel — aba "Projeções" da tela Dinheiro: produção em kg e receita
- * em R$ projetadas por ano e por lote, próximas colheitas e o histórico de
- * safras/ciclos. (Era a antiga tela Análise.)
+ * ProjecoesPainel — aba "Projeções" da tela Dinheiro. Ordem pensada para ler de
+ * cima para baixo: quanto entra (resumo) → quando entra (ano a ano) → de onde
+ * vem e para onde vai a colheita (in natura + polpa, editável) → por lote →
+ * próximas colheitas e histórico.
  */
 export default function ProjecoesPainel() {
   // Popula o cache singleton de curvas_producao para que getRampFactor use dados do BD
@@ -465,6 +385,8 @@ export default function ProjecoesPainel() {
   const [exportingPDF, setExportingPDF] = useState(false);
   const [selectedLoteId, setSelectedLoteId] = useState(null); // null = todos
   const [horizonte, setHorizonte] = useState(1); // anos nas projeções (1 a 5)
+  // Destino da colheita por cultura (in natura × polpa, preços, rendimento) — fica no aparelho
+  const [mixSalvo, setMixSalvo] = useState(() => lerMixSalvo());
 
   useEffect(() => {
     let cancelled = false;
@@ -493,6 +415,14 @@ export default function ProjecoesPainel() {
     }
   };
 
+  const alterarMix = (culturaId, patch) => {
+    setMixSalvo((prev) => {
+      const prox = { ...prev, [culturaId]: { ...(prev[culturaId] || {}), ...patch } };
+      salvarMix(prox);
+      return prox;
+    });
+  };
+
   const lotesAtivos = lotes.filter((l) => l.status === 'ativo');
   const lotesFiltrados = selectedLoteId
     ? lotesAtivos.filter((l) => String(l.id) === selectedLoteId)
@@ -501,25 +431,60 @@ export default function ProjecoesPainel() {
   if (loading) return <Spinner />;
   if (lotes.length === 0) return <EmptyState />;
 
-  // Produção e receita estimadas do ano corrente; se ainda for zero (lotes no
-  // 1º ano da curva), mostra o próximo ano — é o que interessa planejar.
-  const estimarAno = (ano) => lotesFiltrados.reduce((acc, l) => {
-    const c = getCultura(l.cultura_id);
-    if (!c || !l.data_plantio) return acc;
-    const anoPlantio = new Date(l.data_plantio + 'T12:00:00').getFullYear();
-    const { kg } = estimateKgAnual(l, c.id, getRampFactor(c.id, ano - anoPlantio));
-    return { kg: acc.kg + kg, receita: acc.receita + kg * (c.venda?.precoUnitario ?? 3.5) };
-  }, { kg: 0, receita: 0 });
+  const mixDe = (cultura) => mixPadrao(cultura, mixSalvo[cultura.id]);
+  const projetar = (ls, anos) => projetarAnosMix({ lotes: ls, anos, getCultura, kgDoAno, mixDe });
+
+  // Começa no ano com produção: se o ano corrente ainda não colhe nada (lotes
+  // no 1º ano da curva), a projeção parte do próximo — é o que interessa planejar.
   const anoHoje = new Date().getFullYear();
-  let anoAtual = anoHoje;
-  let { kg: kgAnoAtual, receita: receitaAnoAtual } = estimarAno(anoHoje);
-  if (kgAnoAtual <= 0) {
-    const prox = estimarAno(anoHoje + 1);
-    if (prox.kg > 0) { anoAtual = anoHoje + 1; kgAnoAtual = prox.kg; receitaAnoAtual = prox.receita; }
+  let anoInicio = anoHoje;
+  if (projetar(lotesFiltrados, [anoHoje])[0].kg <= 0 && projetar(lotesFiltrados, [anoHoje + 1])[0].kg > 0) {
+    anoInicio = anoHoje + 1;
   }
-  // Anos das projeções: a partir do ano com produção (o mesmo dos indicadores)
-  const anosProj = Array.from({ length: horizonte }, (_, i) => anoAtual + i);
-  const areaFilt = lotesFiltrados.reduce((s, l) => s + (l.area_ha || 0), 0);
+  const anosProj = Array.from({ length: horizonte }, (_, i) => anoInicio + i);
+  const rotuloPeriodo = anosProj.length === 1 ? String(anosProj[0]) : `${anosProj[0]} a ${anosProj[anosProj.length - 1]}`;
+  const linhas = projetar(lotesFiltrados, anosProj);
+  const total = somarPeriodo(linhas);
+
+  // Culturas presentes (uma vez cada), com o total do período
+  const culturasMap = {};
+  for (const l of lotesFiltrados) {
+    const c = getCultura(l.cultura_id);
+    if (c && !culturasMap[c.id]) culturasMap[c.id] = c;
+  }
+  const itensMix = Object.values(culturasMap).map((cultura) => {
+    const periodo = { kg: 0, receitaInNatura: 0, receitaPolpa: 0, receita: 0 };
+    for (const ln of linhas) {
+      const pc = ln.porCultura[cultura.id];
+      if (!pc) continue;
+      periodo.kg += pc.kg; periodo.receitaInNatura += pc.receitaInNatura;
+      periodo.receitaPolpa += pc.receitaPolpa; periodo.receita += pc.receita;
+    }
+    return { cultura, mix: mixDe(cultura), periodo };
+  }).sort((a, b) => (podePolpa(b.cultura.id) - podePolpa(a.cultura.id)) || b.periodo.receita - a.periodo.receita);
+  const temFruta = itensMix.some((x) => podePolpa(x.cultura.id));
+
+  // Por lote, no período
+  const itensLote = lotesFiltrados.map((lote) => {
+    const cultura = getCultura(lote.cultura_id);
+    if (!cultura) return null;
+    const t = somarPeriodo(projetar([lote], anosProj));
+    return t.receita > 0 ? { lote, cultura, ...t } : null;
+  }).filter(Boolean).sort((a, b) => b.receita - a.receita);
+
+  // Já registrado (colheitas lançadas × preço in natura), por ano
+  const realizado = {};
+  const idsFiltrados = new Set(lotesFiltrados.map((l) => String(l.id)));
+  for (const ev of eventosColheita) {
+    if (!ev.data || !idsFiltrados.has(String(ev.plantio_id))) continue;
+    const lote = lotesFiltrados.find((l) => String(l.id) === String(ev.plantio_id));
+    const c = lote && getCultura(lote.cultura_id);
+    if (!c) continue;
+    const ano = parseInt(ev.data.substring(0, 4), 10);
+    realizado[ano] = (realizado[ano] || 0) + (ev.quantidade_kg || 0) * mixDe(c).precoInNatura;
+  }
+
+  const areaFilt = lotesFiltrados.reduce((s, l) => s + (parseFloat(l.area_ha) || 0), 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -546,7 +511,7 @@ export default function ProjecoesPainel() {
           onClick={handleExportPDF}
           disabled={exportingPDF}
           className="flex-shrink-0 flex items-center gap-1.5 text-[11px] font-bold rounded-lg px-3 py-1.5 border disabled:opacity-40"
-          style={{ borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)', background: '#fff' }}
+          style={{ borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)', background: 'var(--color-background)' }}
           title="Relatório de produção (PDF)"
         >
           <FileDown size={12} />
@@ -554,44 +519,60 @@ export default function ProjecoesPainel() {
         </button>
       </div>
 
-      {/* Indicadores do ano */}
-      <div className="grid grid-cols-2 gap-2">
-        <Indicador Icon={Sprout} rotulo={`Produção ${anoAtual}`} valor={kgAnoAtual > 0 ? `${(kgAnoAtual / 1000).toFixed(1)} t` : '—'} />
-        <Indicador Icon={DollarSign} rotulo={`Receita ${anoAtual}`} valor={receitaAnoAtual > 0 ? fmtBRL(receitaAnoAtual) : '—'} />
-        <Indicador Icon={Leaf} rotulo="Lotes ativos" valor={lotesFiltrados.length} />
-        <Indicador Icon={TrendingUp} rotulo="Área cultivada" valor={`${areaFilt.toFixed(2)} ha`} />
-      </div>
-
       {/* Período das projeções: 1 ano por padrão, até 5 */}
-      <div className="flex items-center gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex-shrink-0">Período</span>
-        <div className="flex gap-1 flex-1">
+      <div className="flex items-center gap-2 -mt-2">
+        <span className="text-[11px] font-semibold text-muted-foreground flex-shrink-0">Período</span>
+        <div className="relative flex gap-1 flex-1 rounded-xl p-1" style={{ background: 'var(--color-neutral-100)' }}>
           {[1, 2, 3, 4, 5].map(n => (
             <button key={n} onClick={() => setHorizonte(n)}
-              className="flex-1 py-1.5 rounded-lg text-[11.5px] font-bold transition-colors"
-              style={horizonte === n
-                ? { background: 'var(--color-accent-700)', color: 'white' }
-                : { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
-              {n === 1 ? '1 ano' : `${n} anos`}
+              className="relative flex-1 py-1.5 rounded-lg text-[11.5px] font-bold"
+              style={{ color: horizonte === n ? 'white' : 'var(--color-neutral-500)' }}>
+              {horizonte === n && (
+                <motion.span layoutId="periodo-ativo" className="absolute inset-0 rounded-lg"
+                  style={{ background: 'var(--color-accent-700)' }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 34 }} />
+              )}
+              <span className="relative">{n === 1 ? '1 ano' : `${n} anos`}</span>
             </button>
           ))}
         </div>
       </div>
-      <p className="text-[11px] text-muted-foreground -mt-3">
-        {anosProj.length === 1 ? `Projeção de ${anosProj[0]}` : `Projeção de ${anosProj[0]} a ${anosProj[anosProj.length - 1]}`}
-      </p>
 
-      <CollapsibleCard label="Receita projetada (R$)">
-        <ProjecaoReceitaCard lotes={lotesFiltrados} eventosColheita={eventosColheita} anos={anosProj} />
+      <ResumoProjecao total={total} rotuloPeriodo={rotuloPeriodo} temPolpa={temFruta} />
+
+      <div className="grid grid-cols-2 gap-2 -mt-2">
+        <Indicador Icon={Leaf} rotulo="Lotes ativos" valor={lotesFiltrados.length} />
+        <Indicador Icon={TrendingUp} rotulo="Área cultivada" valor={`${areaFilt.toFixed(2)} ha`} />
+      </div>
+
+      <Secao
+        titulo={anosProj.length === 1 ? `Receita de ${anosProj[0]}` : 'Receita ano a ano'}
+        sub={anosProj.length === 1 ? 'Quanto cada cultura deve render no ano.' : 'Quando o dinheiro entra, ano por ano.'}
+        delay={0.05}
+      >
+        <ReceitaPorAno linhas={linhas} realizado={realizado} />
+      </Secao>
+
+      {itensMix.length > 0 && (
+        <Secao
+          titulo={temFruta ? 'Destino da colheita: fresco + polpa' : 'Preços de venda'}
+          sub={temFruta
+            ? 'Divida cada fruta entre venda in natura e polpa: a projeção soma as duas. Os valores ficam salvos neste aparelho.'
+            : 'Ajuste o preço por kg de cada cultura. Fica salvo neste aparelho.'}
+          delay={0.1}
+        >
+          <MixFrutas itens={itensMix} onChange={alterarMix} />
+        </Secao>
+      )}
+
+      <CollapsibleCard label="Receita por lote" delay={0.15}>
+        <ReceitaPorLoteCard itens={itensLote} />
       </CollapsibleCard>
-      <CollapsibleCard label="Produção projetada (kg/ano)">
-        <ProjecaoKgCard lotes={lotesFiltrados} eventosColheita={eventosColheita} allLotes={lotes} anos={anosProj} />
-      </CollapsibleCard>
-      <CollapsibleCard label="Receita por lote">
-        <ProjecaoProducaoCard lotes={lotesFiltrados} />
-      </CollapsibleCard>
-      <CollapsibleCard label="Próximas colheitas">
+      <CollapsibleCard label="Próximas colheitas" delay={0.2}>
         <ProximasColheitasCard lotes={lotesFiltrados} />
+      </CollapsibleCard>
+      <CollapsibleCard label="Produção em kg (detalhe)" defaultOpen={false}>
+        <ProjecaoKgCard lotes={lotesFiltrados} eventosColheita={eventosColheita} allLotes={lotes} anos={anosProj} />
       </CollapsibleCard>
       <CollapsibleCard label="Desempenho por ciclo" defaultOpen={false}>
         <BenchmarkingCiclosCard ciclosHistorico={ciclosHistorico} lotesAtivos={lotesAtivos} />
@@ -602,6 +583,12 @@ export default function ProjecoesPainel() {
       <CollapsibleCard label="Safras anteriores" defaultOpen={false}>
         <SafrasAnterioresCard lotes={lotes} />
       </CollapsibleCard>
+
+      <CalcNote>
+        <li>Produção do ano = plantas (ou área) × rendimento da cultura × curva de produção da idade do lote.</li>
+        <li>In natura: kg frescos × R$/kg. Polpa: kg de fruta × rendimento (%) × R$/kg da polpa.</li>
+        <li>Receita bruta: não desconta custos (adubo, mão de obra, processamento da polpa, frete).</li>
+      </CalcNote>
     </div>
   );
 }
@@ -611,8 +598,8 @@ function FiltroPill({ ativo, cor = 'var(--color-accent-700)', onClick, children 
     <button onClick={onClick}
       className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors"
       style={ativo
-        ? { background: cor, borderColor: cor, color: '#fff' }
-        : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
+        ? { background: cor, borderColor: cor, color: 'white' }
+        : { background: 'var(--color-background)', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
       {children}
     </button>
   );
@@ -620,11 +607,11 @@ function FiltroPill({ ativo, cor = 'var(--color-accent-700)', onClick, children 
 
 function Indicador({ Icon, rotulo, valor }) {
   return (
-    <div className="card px-3.5 py-3">
-      <p className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
+    <div className="card px-3.5 py-2.5">
+      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold text-muted-foreground">
         <Icon size={12} /> {rotulo}
       </p>
-      <p className="text-[17px] font-extrabold text-foreground mt-0.5 truncate">{valor}</p>
+      <p className="text-[15px] font-extrabold text-foreground mt-0.5 truncate">{valor}</p>
     </div>
   );
 }
