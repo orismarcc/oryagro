@@ -1,6 +1,7 @@
 import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
 import { insertOfflineSafe } from '../lib/outbox';
+import { daSafraAtual, inicioSafra, proximaSafra } from '../lib/safra';
 
 // ── Estoque ─────────────────────────────────────────────────────────────��─────
 
@@ -286,11 +287,15 @@ export async function updateLoteStatus(id, status) {
  * "concluído" mesmo se o Supabase tivesse falhado. Agora propaga erro para o
  * chamador via valor de retorno.
  */
-export async function arquivarCicloLote(lote, vendas = [], despesas = [], maoObraRegistros = []) {
+export async function arquivarCicloLote(lote, vendasTodas = [], despesasTodas = [], maoObraTodos = []) {
   try {
+    // Perene: só entra o que é da safra atual (desde safra_inicio).
+    const vendas   = daSafraAtual(vendasTodas, lote, 'data');
+    const despesas = daSafraAtual(despesasTodas, lote, 'data');
+    const maoObraRegistros = daSafraAtual(maoObraTodos, lote, 'data_inicio');
     const totalVendasKg = vendas.reduce((s, v) => s + (v.quantidade ?? 0), 0);
     const receitaTotal  = vendas.reduce((s, v) => s + (v.quantidade ?? 0) * (v.preco_unitario ?? 0), 0);
-    const dataPlantio   = lote.data_plantio;
+    const dataPlantio   = inicioSafra(lote);
     const dataConclusao = new Date().toISOString().slice(0, 10);
     const diasCicloReal = dataPlantio
       ? Math.max(0, Math.floor((Date.now() - new Date(dataPlantio + 'T12:00:00')) / 86_400_000))
@@ -302,6 +307,7 @@ export async function arquivarCicloLote(lote, vendas = [], despesas = [], maoObr
     const custoMaoObra = despesas.filter(d => d.categoria === 'Mão de Obra').reduce((s, d) => s + valor(d), 0)
       + maoObraRegistros.reduce((s, r) => s + valor(r), 0);
     const custoInsumos = despesas.filter(d => d.categoria !== 'Mão de Obra').reduce((s, d) => s + valor(d), 0);
+    const safraNumero = Number(lote.safra_numero) || 1;
 
     const ciclo = {
       loteId:        lote.id,
@@ -314,14 +320,13 @@ export async function arquivarCicloLote(lote, vendas = [], despesas = [], maoObr
       custoInsumos,
       custoMaoObra,
       diasCicloReal,
+      safraNumero,
       archivedAt:    new Date().toISOString(),
     };
 
     // Persiste no Supabase (fonte da verdade). Erro é logado e propagado para
     // o chamador via valor de retorno — não silenciamos para evitar estado
     // inconsistente em que UI mostra "arquivado" mas o BD não tem o registro.
-    // Para lotes perenes, passa talhaoId e safraNúmero ao histórico.
-    const ePerene = lote.tipo_cultura === 'perene';
     const saved = await saveCicloHistorico({
       loteId:        lote.id,
       loteNome:      lote.nome,
@@ -333,10 +338,7 @@ export async function arquivarCicloLote(lote, vendas = [], despesas = [], maoObr
       custoInsumos,
       custoMaoObra,
       diasCicloReal,
-      ...(ePerene ? {
-        talhaoId:    lote.talhao_id ?? null,
-        safraNúmero: lote.safra_numero ?? null,
-      } : {}),
+      safraNumero,
     });
     if (!saved) {
       logDbError('arquivarCicloLote:saveCicloHistorico', new Error('saveCicloHistorico returned null'));
@@ -347,6 +349,22 @@ export async function arquivarCicloLote(lote, vendas = [], despesas = [], maoObr
   } catch {
     return null;
   }
+}
+
+/**
+ * Perene: depois de arquivar a safra, começa a próxima no MESMO lote
+ * (safra_numero + 1, safra_inicio = hoje). Retorna o lote atualizado ou null.
+ */
+export async function iniciarProximaSafra(lote) {
+  const campos = proximaSafra(lote, new Date().toISOString().slice(0, 10));
+  const { data, error } = await supabase
+    .from('plantios')
+    .update({ ...campos, updated_at: new Date().toISOString() })
+    .eq('id', lote.id)
+    .select()
+    .single();
+  if (error) { logDbError('iniciarProximaSafra', error); return null; }
+  return data;
 }
 
 // ── Mão de obra ───────────────────────────────────────────────
@@ -366,7 +384,7 @@ export async function loadMaoObraRegistros(plantioId) {
 
 // ── Ciclos histórico (Supabase) ────────────────────────────────
 
-async function saveCicloHistorico({ loteId, loteNome, culturaId, dataPlantio, dataConclusao, totalVendasKg, receitaTotal, custoInsumos, custoMaoObra, diasCicloReal, talhaoId = null, safraNúmero = null }) {
+async function saveCicloHistorico({ loteId, loteNome, culturaId, dataPlantio, dataConclusao, totalVendasKg, receitaTotal, custoInsumos, custoMaoObra, diasCicloReal, safraNumero = 1 }) {
   const userId = await getUserId();
   if (!userId) return null;
   const { data: row, error } = await supabase
@@ -385,11 +403,9 @@ async function saveCicloHistorico({ loteId, loteNome, culturaId, dataPlantio, da
         custo_mao_obra:  custoMaoObra,
         dias_ciclo_real: diasCicloReal,
         archived_at:     new Date().toISOString(),
-        // Campos opcionais para culturas perenes
-        ...(talhaoId   != null ? { talhao_id:    talhaoId }   : {}),
-        ...(safraNúmero != null ? { safra_numero: safraNúmero } : {}),
+        safra_numero:    safraNumero,
       },
-      { onConflict: 'lote_id' },
+      { onConflict: 'lote_id,safra_numero' },
     )
     .select()
     .single();

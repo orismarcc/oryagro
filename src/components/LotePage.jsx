@@ -15,8 +15,10 @@ import {
   loadVendas,
   updateLoteStatus,
   arquivarCicloLote,
+  iniciarProximaSafra,
   loadMaoObraRegistros,
 } from '../hooks/useGestao';
+import { ehPerene } from '../lib/safra';
 import { loadDespesasByLote } from '../hooks/useDespesas';
 import { registrarPlantio } from '../hooks/useSupabaseSync';
 import { textoEspacamento } from '../hooks/useSimulador';
@@ -163,6 +165,9 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
   });
   const [concluido, setConcluido] = useState(lote.status === 'concluido');
   const [repetindo, setRepetindo] = useState(false);
+  // Perene: a safra é um dado do próprio lote; muda ao concluir a safra.
+  const perene = ehPerene(lote);
+  const [safra, setSafra] = useState({ numero: Number(lote.safra_numero) || 1, inicio: lote.safra_inicio || lote.data_plantio });
   const cor = cultura.cor;
 
   const lc = resolveLifecycle(lote, cultura);
@@ -196,7 +201,10 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
     : null;
 
   const handleConcluir = async () => {
-    if (!window.confirm('Marcar este lote como concluído? Isso arquivará o ciclo no histórico.')) return;
+    const pergunta = perene
+      ? `Concluir a Safra ${safra.numero}? Os números dela vão para o histórico e o lote continua com a Safra ${safra.numero + 1}.`
+      : 'Marcar este lote como concluído? Isso arquivará o ciclo no histórico.';
+    if (!window.confirm(pergunta)) return;
     setConcluindo(true);
     try {
       // Load all data needed for the archive summary in parallel
@@ -207,16 +215,30 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
       ]);
       if (vendas.length === 0) {
         const ok = window.confirm(
-          'Este lote não possui receitas registradas. Deseja concluir mesmo assim?'
+          perene
+            ? 'Este lote não possui receitas registradas. Deseja concluir a safra mesmo assim?'
+            : 'Este lote não possui receitas registradas. Deseja concluir mesmo assim?'
         );
         if (!ok) return; // finally will reset setConcluindo
       }
       // A4-12: arquivarCicloLote retorna null em falha; não marcar como concluído
       // se o histórico não foi salvo no Supabase.
-      const arquivado = await arquivarCicloLote(lote, vendas, despesas, maoObraRegistros);
+      const loteSafra = { ...lote, safra_numero: safra.numero, safra_inicio: safra.inicio };
+      const arquivado = await arquivarCicloLote(loteSafra, vendas, despesas, maoObraRegistros);
       if (!arquivado) {
         toast.error('Não foi possível arquivar o ciclo no histórico. O lote NÃO foi marcado como concluído. Tente novamente.');
         return; // finally resets setConcluindo
+      }
+      if (perene) {
+        // Perene não termina: a próxima safra começa no mesmo lote.
+        const atual = await iniciarProximaSafra(loteSafra);
+        if (!atual) {
+          toast.error('A safra foi arquivada, mas não foi possível iniciar a próxima. Tente novamente.');
+          return;
+        }
+        setSafra({ numero: Number(atual.safra_numero) || safra.numero + 1, inicio: atual.safra_inicio });
+        toast.success(`Safra ${safra.numero} arquivada. Agora é a Safra ${safra.numero + 1}.`);
+        return;
       }
       // updateLoteStatus inside try so any throw is caught.
       // Verifica o retorno: se a atualização falhar no banco, NÃO marca como
@@ -276,7 +298,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
     <div className="min-h-screen bg-background">
 
       {/* ── Hero ────────────────────────────────────────────────────────── */}
-      <div className="gradient-hero relative overflow-hidden">
+      <div className="gradient-hero relative overflow-clip">
         {/* Background glow blobs */}
         <div
           className="absolute pointer-events-none"
@@ -325,13 +347,13 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
                 style={{ background: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.85)', border: '1px solid rgba(255,255,255,0.25)' }}
               >
                 <CheckCircle2 size={12} />
-                {concluindo ? 'Concluindo…' : lote.tipo_cultura === 'perene' ? 'Concluir Safra' : 'Concluir Lote'}
+                {concluindo ? 'Concluindo…' : perene ? `Concluir Safra ${safra.numero}` : 'Concluir Lote'}
               </button>
             )}
             {concluido && (
               <div className="flex items-center gap-2">
-                {/* Repetir plantio — só para culturas anuais (perenes usam Nova Safra) */}
-                {canDelete && lote.tipo_cultura !== 'perene' && (
+                {/* Repetir plantio — só para culturas anuais (perenes seguem com a próxima safra no mesmo lote) */}
+                {canDelete && !perene && (
                   <button
                     onClick={handleRepetir}
                     disabled={repetindo}
@@ -370,10 +392,10 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
             <div>
               <div className="flex items-center gap-2 mb-0.5">
                 <p className="text-white/55 text-[11px] font-semibold leading-none">{cultura.nome}</p>
-                {lote.tipo_cultura === 'perene' && lote.safra_numero && (
+                {perene && (
                   <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none"
                     style={{ background: 'rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.85)' }}>
-                    Safra {lote.safra_numero}
+                    Safra {safra.numero}
                   </span>
                 )}
               </div>
@@ -580,7 +602,6 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
 
       {showKitForm && (
         <IrrigacaoKitForm
-          entidade="lote"
           talhao={{ ...lote, ...kitIrrigacao }}
           onClose={() => setShowKitForm(false)}
           onSaved={(updated) => setKitIrrigacao({

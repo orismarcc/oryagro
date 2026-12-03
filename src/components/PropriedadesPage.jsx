@@ -204,7 +204,7 @@ export default function PropriedadesPage({ onBack, onSelectPropriedade, onRefres
                 </span>
                 <p className="text-[13px] font-bold text-foreground">Criar primeira propriedade</p>
                 <p className="text-[11px] text-muted-foreground max-w-[17rem] leading-snug">
-                  A propriedade organiza seus lotes, talhões, estoque e finanças num só lugar.
+                  A propriedade organiza seus lotes, estoque e finanças num só lugar.
                 </p>
                 <span className="mt-1 text-[11px] font-bold px-3 py-1.5 rounded-xl" style={{ background: 'hsl(156 64% 31%)', color: '#fff' }}>
                   + Nova Propriedade

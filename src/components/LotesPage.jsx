@@ -150,6 +150,9 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
       total_plantas: dim.totalPlantas,
       espacamento_fileira_dupla: dim.fileiraDupla ? dim.entreDupla : null,
       metodo_propagacao: temMetodos ? metodoPropagacao : (usaMudas ? 'mudas' : 'direto'),
+      // Lote único: perene e anual são o mesmo lote; a safra é um dado dentro dele.
+      tipo_cultura: cultura.tipoCultura === 'perene' ? 'perene' : 'anual',
+      ...(cultura.tipoCultura === 'perene' ? { safra_numero: 1, safra_inicio: dataPlantio } : {}),
       ...(propriedadeId ? { propriedade_id: propriedadeId } : {}),
       ...(areaPlanNum !== null && isCampo ? { area_plantada_ha: areaPlanNum } : {}),
       ...(isCampo

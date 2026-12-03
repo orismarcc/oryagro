@@ -26,7 +26,7 @@ import {
   polygonAreaHa, polygonPerimeter, centroid, pointsToGeojson, geojsonToPoints,
   isValidLatLng, haversine,
 } from '../lib/geo';
-import { updateTalhaoGeo } from '../hooks/useSupabaseSync';
+import { updateLoteGeo } from '../hooks/useSupabaseSync';
 import { FONTES_MAPA, FONTE_PADRAO, getFonte } from '../data/mapTiles';
 
 const MODOS = [
@@ -293,11 +293,11 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
     }
     setSalvando(true);
     try {
-      const updated = await updateTalhaoGeo(talhao.id, payload);
+      const updated = await updateLoteGeo(talhao.id, payload);
       if (updated?._queued) {
         toast.warning('Sem sinal — salvo no aparelho. Sincroniza sozinho quando a internet voltar.');
       } else {
-        toast.success('Localização do talhão salva!');
+        toast.success('Localização do lote salva!');
       }
       onSaved?.(updated ?? payload);
       onClose?.();

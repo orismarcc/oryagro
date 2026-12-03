@@ -394,101 +394,28 @@ export async function countLotesByPropriedade() {
   }, {});
 }
 
-// ── Talhões (Culturas Perenes) ────────────────────────────────────────────────
+// ── Geometria e irrigação do lote ─────────────────────────────────────────────
 
 /**
- * Cria um novo talhão na tabela talhoes. Retorna o row criado ou null.
- */
-export async function criarTalhao({ propriedadeId, nome, culturaId, dataImplantacao, areaHa, totalPlantas, metodoPropagacao, espacamentoLinhas, espacamentoPlanta, observacoes, geo }) {
-  const userId = await getUserId();
-  if (!userId) return null;
-  const { data, error } = await supabase
-    .from('talhoes')
-    .insert({
-      user_id:              userId,
-      propriedade_id:       propriedadeId,
-      nome,
-      cultura_id:           culturaId,
-      data_implantacao:     dataImplantacao || null,
-      area_ha:              areaHa || null,
-      total_plantas:        totalPlantas || null,
-      metodo_propagacao:    metodoPropagacao || null,
-      espacamento_linhas:   espacamentoLinhas || null,
-      espacamento_plantas:  espacamentoPlanta || null,
-      observacoes:          observacoes || null,
-      status:               'ativo',
-      // Geometria demarcada no cadastro (opcional)
-      latitude:             geo?.latitude ?? null,
-      longitude:            geo?.longitude ?? null,
-      geojson:              geo?.geojson ?? null,
-      area_gps_ha:          geo?.area_gps_ha ?? null,
-    })
-    .select()
-    .single();
-  if (error) { logDbError('criarTalhao', error); return null; }
-  return data;
-}
-
-/**
- * Retorna todos os talhões ativos de uma propriedade.
- * Inclui contagem de safras (plantios) vinculadas ao talhão.
- */
-export async function loadTalhoesPorPropriedade(propriedadeId) {
-  if (!propriedadeId) return [];
-  const { data, error } = await supabase
-    .from('talhoes')
-    .select('*, safras:plantios(id, status, safra_numero)')
-    .eq('propriedade_id', propriedadeId)
-    .eq('status', 'ativo')
-    .order('nome');
-  if (error) { logDbError('loadTalhoesPorPropriedade', error); return []; }
-  // Normaliza: conta safras concluídas e identifica safra ativa
-  return (data || []).map(t => {
-    const safras = Array.isArray(t.safras) ? t.safras : [];
-    return {
-      ...t,
-      safras_concluidas: safras.filter(s => s.status === 'concluido').length,
-      safra_ativa:       safras.find(s => s.status === 'ativo') || null,
-      total_safras:      safras.length,
-    };
-  });
-}
-
-/**
- * Atualiza a geometria/localização de um talhão (#7).
+ * Atualiza a geometria/localização de um lote (#7).
  * @param {string} id
  * @param {{latitude?:number, longitude?:number, geojson?:any, area_gps_ha?:number, area_ha?:number}} geo
  */
-export async function updateTalhaoGeo(id, geo) {
+export async function updateLoteGeo(id, geo) {
   const payload = { updated_at: new Date().toISOString() };
   ['latitude', 'longitude', 'geojson', 'area_gps_ha', 'area_ha'].forEach(k => {
     if (geo[k] !== undefined) payload[k] = geo[k];
   });
   // Offline-safe: geometria capturada no campo (caminhando o perímetro) não pode
   // se perder por falta de sinal — enfileira e sincroniza quando reconectar.
-  const { row, queued, error } = await updateOfflineSafe('talhoes', id, payload);
-  if (error) { logDbError('updateTalhaoGeo', error); throw error; }
+  const { row, queued, error } = await updateOfflineSafe('plantios', id, payload);
+  if (error) { logDbError('updateLoteGeo', error); throw error; }
   return { ...(row || { id, ...payload }), _queued: queued };
 }
 
 /**
- * Atualiza o sistema de irrigação instalado num talhão.
- * Alimenta o cálculo de tempo de acionamento no manejo de irrigação.
- */
-export async function updateTalhaoIrrigacao(id, kit) {
-  const payload = { updated_at: new Date().toISOString() };
-  ['irrigacao_tipo', 'irrigacao_taxa_mm_h', 'irrigacao_vazao_emissor_lh',
-   'irrigacao_area_emissor_m2', 'irrigacao_eficiencia'].forEach(k => {
-    if (kit[k] !== undefined) payload[k] = kit[k];
-  });
-  const { row, error } = await updateOfflineSafe('talhoes', id, payload);
-  if (error) { logDbError('updateTalhaoIrrigacao', error); throw error; }
-  return row || { id, ...payload };
-}
-
-/**
  * Atualiza o sistema de irrigação instalado num lote/safra (plantios).
- * Mesmo contrato de updateTalhaoIrrigacao — usado pelas culturas anuais.
+ * Usado por todos os lotes (perenes e anuais).
  */
 export async function updatePlantioIrrigacao(id, kit) {
   const payload = { updated_at: new Date().toISOString() };
@@ -512,130 +439,3 @@ export async function updatePropriedadeLocal(id, { latitude, longitude }) {
   return row || { id, latitude, longitude };
 }
 
-/**
- * Retorna todos os plantios vinculados a um talhão, ordenados por safra_numero crescente.
- */
-export async function loadSafrasDeTalhao(talhaoId) {
-  if (!talhaoId) return [];
-  const { data, error } = await supabase
-    .from('plantios')
-    .select('*')
-    .eq('talhao_id', talhaoId)
-    .order('safra_numero', { ascending: true });
-  if (error) { logDbError('loadSafrasDeTalhao', error); return []; }
-  return data || [];
-}
-
-/**
- * Cria uma nova safra (plantio) vinculada a um talhão perene.
- * O safra_numero é calculado como max(safra_numero existentes) + 1.
- * Copia area_ha, total_plantas, metodo_propagacao e propriedade_id do talhão.
- * Retorna o novo plantio ou null.
- *
- * @param {string} talhaoId   — UUID do talhão
- * @param {string} dataSafra  — data de início da safra (ISO date string)
- * @param {object} talhaoData — row do talhão (deve conter area_ha, total_plantas,
- *                              metodo_propagacao, propriedade_id, cultura_id, nome)
- */
-export async function criarSafraDeTalhao(talhaoId, dataSafra, talhaoData) {
-  const userId = await getUserId();
-  if (!userId) return null;
-
-  // Calcula o próximo número de safra
-  const { data: safrasExistentes, error: fetchErr } = await supabase
-    .from('plantios')
-    .select('safra_numero')
-    .eq('talhao_id', talhaoId)
-    .order('safra_numero', { ascending: false })
-    .limit(1);
-  if (fetchErr) { logDbError('criarSafraDeTalhao:fetchSafras', fetchErr); return null; }
-
-  const ultimaSafra = safrasExistentes?.[0]?.safra_numero ?? 0;
-  const proximaSafra = ultimaSafra + 1;
-
-  // plantios.propriedade_id é NOT NULL, mas talhoes.propriedade_id é opcional —
-  // se o talhaoData vier sem (ou parcial), buscamos no banco para não falhar.
-  let propriedadeId = talhaoData?.propriedade_id ?? null;
-  if (!propriedadeId) {
-    const { data: t } = await supabase.from('talhoes').select('propriedade_id').eq('id', talhaoId).maybeSingle();
-    propriedadeId = t?.propriedade_id ?? null;
-  }
-  if (!propriedadeId) {
-    logDbError('criarSafraDeTalhao', new Error('talhão sem propriedade — não é possível criar a safra'));
-    return null;
-  }
-
-  const { data, error } = await supabase
-    .from('plantios')
-    .insert({
-      user_id:             userId,
-      talhao_id:           talhaoId,
-      propriedade_id:      propriedadeId,
-      cultura_id:          talhaoData.cultura_id,
-      nome:                `${talhaoData.nome || 'Talhão'} — Safra ${proximaSafra}`,
-      data_plantio:        dataSafra,
-      area_ha:             talhaoData.area_ha || null,
-      total_plantas:       talhaoData.total_plantas || null,
-      metodo_propagacao:   talhaoData.metodo_propagacao || null,
-      // Herda espaçamento do talhão (necessário para escala de doses no cronograma)
-      espacamento_linhas:  talhaoData.espacamento_linhas ?? null,
-      espacamento_plantas: talhaoData.espacamento_plantas ?? null,
-      tipo_cultura:        'perene',
-      safra_numero:        proximaSafra,
-      status:              'ativo',
-    })
-    .select()
-    .single();
-  if (error) { logDbError('criarSafraDeTalhao', error); return null; }
-  return data;
-}
-
-/**
- * Soft-delete de um talhão: marca status como 'inativo'.
- * Retorna true em caso de sucesso.
- */
-async function deletarTalhao(id) {
-  const { error } = await supabase
-    .from('talhoes')
-    .update({ status: 'inativo', updated_at: new Date().toISOString() })
-    .eq('id', id);
-  if (error) { logDbError('deletarTalhao', error); return false; }
-  return true;
-}
-
-/**
- * Exclui um talhão com segurança.
- *  - Bloqueia se ALGUMA safra tiver dados reais: vendas, despesas ou etapas
- *    concluídas no cronograma. Nesse caso retorna { ok:false, reason:'has_data' }.
- *  - Se todas as safras estiverem vazias, exclui as safras (cascata via
- *    deleteLoteCompleto) e então faz soft-delete do talhão.
- *
- * @returns {Promise<{ ok: boolean, reason?: 'has_data' | 'error' }>}
- */
-export async function deleteTalhaoComSeguranca(talhaoId) {
-  if (!talhaoId) return { ok: false, reason: 'error' };
-
-  const safras   = await loadSafrasDeTalhao(talhaoId);
-  const safraIds = safras.map(s => s.id);
-
-  if (safraIds.length > 0) {
-    // Verifica se há dados reais em qualquer safra
-    const [despRes, vendRes, feitoRes] = await Promise.all([
-      supabase.from('despesas').select('id', { count: 'exact', head: true }).in('plantio_id', safraIds),
-      supabase.from('vendas').select('id', { count: 'exact', head: true }).in('plantio_id', safraIds),
-      supabase.from('cronograma_atividades').select('id', { count: 'exact', head: true })
-        .in('plantio_id', safraIds).eq('status', 'feito'),
-    ]);
-    const totalDados = (despRes.count || 0) + (vendRes.count || 0) + (feitoRes.count || 0);
-    if (totalDados > 0) return { ok: false, reason: 'has_data' };
-
-    // Safras vazias — remove cada uma com toda a cascata (cronograma pendente, etc.)
-    for (const id of safraIds) {
-      const ok = await deleteLoteCompleto(id);
-      if (!ok) return { ok: false, reason: 'error' };
-    }
-  }
-
-  const ok = await deletarTalhao(talhaoId);
-  return ok ? { ok: true } : { ok: false, reason: 'error' };
-}

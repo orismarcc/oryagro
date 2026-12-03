@@ -15,7 +15,7 @@ export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, 
     {
       titulo: 'Fazenda',
       itens: [
-        { id: 'propriedades', Icon: Building2, lbl: 'Propriedades e talhões', sub: 'Áreas, mapas, equipe' },
+        { id: 'propriedades', Icon: Building2, lbl: 'Propriedades e lotes', sub: 'Áreas, mapas, equipe' },
       ],
     },
     {

@@ -1,23 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Package2, Plus, Building2, Leaf, CheckCircle2, AlertTriangle, CalendarDays, AlertCircle, Clock, ArrowRight, Users, UserPlus, Shield, Trash2, ChevronDown, Loader2, Sprout, MapPin, Ruler, X, TreeDeciduous, Zap } from 'lucide-react';
-import { loadLotesByPropriedade, deleteLoteCompleto, loadTalhoesPorPropriedade, criarTalhao, criarSafraDeTalhao, deleteTalhaoComSeguranca } from '../hooks/useSupabaseSync';
+import { ArrowLeft, Package2, Plus, Building2, Leaf, CheckCircle2, CalendarDays, AlertCircle, Clock, ArrowRight, UserPlus, Trash2, ChevronDown, Sprout, Ruler, X, TreeDeciduous, Zap } from 'lucide-react';
+import { loadLotesByPropriedade, deleteLoteCompleto } from '../hooks/useSupabaseSync';
 import { resumoAgendados, loadAtividadesPorLotes } from '../hooks/useAtividades';
 import { useAnotar } from '../context/AnotarContext';
-import { calcularPlantas } from '../hooks/useSimulador';
 import { loadEstoque } from '../hooks/useGestao';
 import { CULTURAS, CULTURAS_LIST } from '../data/culturas';
+import { ehPerene } from '../lib/safra';
 import { resolveLifecycle, fmtDiasRestantes, getFaseColor } from '../lib/lifecycle';
 import { loadFarmMembers, addFarmMember, removeFarmMember, updateFarmMemberRole } from '../hooks/useFarmMembers';
 import { supabase } from '../lib/supabase';
 import { can, FARM_ACTIONS } from '../lib/permissions';
-import { useToast } from '../context/ToastContext';
-import PropagacaoSelector from './PropagacaoSelector';
 import PropriedadeLocalCard from './PropriedadeLocalCard';
-import TalhaoMapEditor from './TalhaoMapEditor';
-import TalhaoMapPreview from './TalhaoMapPreview';
-import { geojsonToPoints as geojsonToPts } from '../lib/geo';
 import ComprasPropriedadeCard from './rateio/ComprasPropriedadeCard';
 import { AcessoLotesForm, AcessoLotesLista } from './rateio/AcessoPorLote';
 
@@ -108,6 +103,11 @@ function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, ativi
           </div>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
             <span className="text-[11px] text-muted-foreground font-medium">{cultura.nome}</span>
+            {ehPerene(lote) && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `${cor}18`, color: cor }}>
+                Safra {Number(lote.safra_numero) || 1}
+              </span>
+            )}
             <span className="text-[11px] text-muted-foreground">{dimensao}</span>
             {metodoLabel && (
               <span className="text-[11px] text-muted-foreground">{metodoLabel}</span>
@@ -299,7 +299,7 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
           <UserPlus size={14} className="text-green-600" />
           <span className="text-[13px] font-bold text-foreground">Adicionar usuário</span>
         </div>
-        {/* Acesso a quê: só alguns lotes/talhões, ou a propriedade inteira */}
+        {/* Acesso a quê: só alguns lotes, ou a propriedade inteira */}
         <div className="flex gap-1 p-1 rounded-xl mb-3" style={{ background: 'hsl(140 14% 93%)' }}>
           {[['lotes', 'Só alguns lotes'], ['fazenda', 'Propriedade inteira']].map(([v, lbl]) => (
             <button key={v} type="button" onClick={() => { setModo(v); setMsg(null); }}
@@ -437,108 +437,10 @@ function FarmMembersSection({ propriedade, userRole, lotes = [] }) {
   );
 }
 
-// ── TalhaoCard (mini card for perennial areas) ─────────────────────────────────
-function TalhaoCard({ talhao, onSelect, index, onDeleteTalhao, canDelete }) {
-  const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const [deleting, setDeleting] = React.useState(false);
-
-  const cultura = CULTURAS[talhao.cultura_id];
-  const cor = cultura?.cor ?? '#16a34a';
-  const idadeAnos = talhao.data_implantacao
-    ? ((Date.now() - new Date(talhao.data_implantacao + 'T12:00:00').getTime()) / (365.25 * 86400000)).toFixed(1)
-    : null;
-
-  const handleDelete = async (e) => {
-    e.stopPropagation();
-    setDeleting(true);
-    await onDeleteTalhao(talhao.id);   // parent shows toast on block/erro
-    setDeleting(false);
-    setConfirmDelete(false);
-  };
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.04, duration: 0.22 }}
-      className="card w-full p-4 relative"
-      style={{ borderLeft: `3px solid ${cor}` }}
-    >
-      {/* div (não button) para permitir botões de excluir aninhados */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => onSelect(talhao)}
-        onKeyDown={(e) => e.key === 'Enter' && onSelect(talhao)}
-        className="w-full text-left cursor-pointer"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0"
-            style={{ background: `${cor}15` }}>
-            {cultura?.emoji ?? '🌱'}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-[14px] font-bold text-foreground leading-tight truncate">{talhao.nome}</p>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
-                style={{ background: `${cor}20`, color: cor }}>
-                Perene
-              </span>
-            </div>
-            <div className="flex items-center gap-2 mt-0.5 flex-wrap text-[11px] text-muted-foreground">
-              <span>{cultura?.nome ?? talhao.cultura_id}</span>
-              {talhao.area_ha && <span>· {talhao.area_ha} ha</span>}
-              {talhao.total_plantas && <span>· {talhao.total_plantas.toLocaleString('pt-BR')} plantas</span>}
-            </div>
-          </div>
-          <div className="text-right flex-shrink-0">
-            {idadeAnos && (
-              <>
-                <div className="text-[13px] font-black leading-none" style={{ color: cor }}>{idadeAnos}</div>
-                <div className="text-[9px] text-muted-foreground mt-0.5">anos</div>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Delete control */}
-      {canDelete && (
-        <div className="mt-2.5 pt-2.5 flex justify-end" style={{ borderTop: '1px solid hsl(140 13% 92%)' }}>
-          {confirmDelete ? (
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] text-muted-foreground mr-1">Excluir talhão?</span>
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="text-[10px] font-bold px-2.5 py-1 rounded-lg"
-                style={{ background: '#fee2e2', color: '#dc2626' }}>
-                {deleting ? '…' : 'Confirmar'}
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); setConfirmDelete(false); }}
-                className="text-[10px] font-medium px-2.5 py-1 rounded-lg"
-                style={{ background: 'hsl(140 14% 93%)', color: 'hsl(150 8% 45%)' }}>
-                Cancelar
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={(e) => { e.stopPropagation(); setConfirmDelete(true); }}
-              className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-red-500 transition-colors py-0.5 px-1">
-              <Trash2 size={11} /> Excluir talhão
-            </button>
-          )}
-        </div>
-      )}
-    </motion.div>
-  );
-}
-
 // ── Dialog: Novo Cultivo (seletor perene × anual) ───────────────────────────────
-// Um único ponto de entrada: escolher uma cultura PERENE cria um talhão; uma
-// cultura ANUAL cria um lote. Mais limpo que dois botões separados.
-function NovoCultivoDialog({ onPickPerene, onPickAnual, onClose }) {
+// Um único ponto de entrada: perene ou anual, tudo vira Lote (na perene as
+// safras ficam dentro do mesmo lote).
+function NovoCultivoDialog({ onPick, onClose }) {
   const perenes = CULTURAS_LIST.filter(c => c.tipoCultura === 'perene');
   const anuais  = CULTURAS_LIST.filter(c => c.tipoCultura === 'anual');
 
@@ -576,261 +478,12 @@ function NovoCultivoDialog({ onPickPerene, onPickAnual, onClose }) {
           <button onClick={onClose} className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted"><X size={18} /></button>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 flex flex-col gap-5">
-          <Lista Icon={TreeDeciduous} titulo="Cultura perene → Talhão"
-            sub="Área permanente, com várias safras ao longo dos anos." itens={perenes} onPick={onPickPerene} />
-          <Lista Icon={Sprout} titulo="Cultura anual → Lote"
-            sub="Ciclo único (planta, colhe, encerra)." itens={anuais} onPick={onPickAnual} />
+          <Lista Icon={TreeDeciduous} titulo="Cultura perene"
+            sub="Dura anos: as safras ficam dentro do mesmo lote." itens={perenes} onPick={onPick} />
+          <Lista Icon={Sprout} titulo="Cultura anual"
+            sub="Ciclo único (planta, colhe, encerra)." itens={anuais} onPick={onPick} />
         </div>
       </motion.div>
-    </div>,
-    document.body,
-  );
-}
-
-// ── Dialog: Novo Talhão ─────────────────────────────────────────────────────────
-// Usa a mesma UX do formulário "Novo Lote" (anual): seletor visual de método de
-// propagação + calculadora de dimensões que calcula o nº de plantas. Ao criar,
-// já inicia a Safra 1 automaticamente (cronograma vazio, para anotar).
-function NovaTalhaoDialog({ propriedadeId, onClose, onCreated, culturaInicial = '' }) {
-  const toast = useToast();
-  const today = new Date().toISOString().split('T')[0];
-
-  const culturasPerenes = Object.values(CULTURAS).filter(c => c.tipoCultura === 'perene');
-
-  // Pré-preenche dimensões/método com os padrões da cultura escolhida.
-  const initFor = (culturaId) => {
-    const c = CULTURAS[culturaId];
-    return {
-      culturaId, nome: '', dataImplantacao: today, observacoes: '',
-      areaHa:  c?.area?.padrao != null ? String(c.area.padrao) : '',
-      linhas:  c?.espacamento?.linhas != null ? String(c.espacamento.linhas) : '',
-      plantas: c?.espacamento?.plantas != null ? String(c.espacamento.plantas) : '',
-      metodoPropagacao: c?.metodosPropagacao?.[0]?.key ?? '',
-    };
-  };
-  const [form, setForm] = useState(() => initFor(culturaInicial));
-  const [saving, setSaving] = useState(false);
-  const [showMapa, setShowMapa] = useState(false);
-  const [geoDemarcado, setGeoDemarcado] = useState(null); // { latitude, longitude, geojson, area_gps_ha }
-
-  const cultura = form.culturaId ? CULTURAS[form.culturaId] : null;
-  const cor = cultura?.cor ?? '#16a34a';
-
-  const handleCulturaChange = (culturaId) => {
-    setForm(f => ({ ...initFor(culturaId), nome: f.nome, dataImplantacao: f.dataImplantacao, observacoes: f.observacoes }));
-  };
-
-  // Nº de plantas calculado a partir de área + espaçamento
-  const dim = cultura
-    ? calcularPlantas(cultura, {
-        areaHa: form.areaHa,
-        espacamentoLinhas: form.linhas,
-        espacamentoPlantas: form.plantas,
-      })
-    : { totalPlantas: 0 };
-
-
-  const podeSalvar = !!cultura && !!form.nome.trim() && !!form.dataImplantacao
-    && (parseFloat(form.areaHa) > 0) && dim.totalPlantas > 0;
-
-  const handleCreate = async () => {
-    if (!podeSalvar) return;
-    setSaving(true);
-    try {
-      // 1. Cria o talhão (área física permanente)
-      const talhao = await criarTalhao({
-        propriedadeId,
-        nome: form.nome.trim(),
-        culturaId: form.culturaId,
-        dataImplantacao: form.dataImplantacao,
-        areaHa: parseFloat(form.areaHa) || null,
-        totalPlantas: dim.totalPlantas || null,
-        metodoPropagacao: form.metodoPropagacao || null,
-        espacamentoLinhas: parseFloat(form.linhas) || null,
-        espacamentoPlanta: parseFloat(form.plantas) || null,
-        observacoes: form.observacoes || null,
-        geo: geoDemarcado, // geometria demarcada no mapa (opcional)
-      });
-      if (!talhao) { toast.error('Não foi possível criar o talhão. Tente novamente.'); return; }
-
-      // 2. Inicia a Safra 1 automaticamente (herda os dados do talhão)
-      // (o cronograma começa vazio: tudo é anotado pelo produtor)
-      const safra = await criarSafraDeTalhao(talhao.id, form.dataImplantacao, talhao);
-      if (!safra) {
-        toast.error('Talhão criado, mas não foi possível iniciar a Safra 1. Abra o talhão e use "Nova Safra".');
-      }
-
-      onCreated(talhao);
-    } catch {
-      toast.error('Erro ao criar talhão. Verifique sua conexão.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const inputCls = "w-full mt-1 rounded-xl border border-input px-3 py-2 text-sm bg-background outline-none focus:ring-2";
-
-  return createPortal(
-    <div className="fixed inset-0 z-[2000] flex items-end justify-center sm:items-center">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <motion.div
-        className="relative bg-background rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-      >
-        <div className="px-5 pt-5 pb-3 border-b border-border flex-shrink-0">
-          <h3 className="text-[15px] font-bold text-foreground">Novo Talhão</h3>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            Área física permanente de cultura perene — a 1ª safra começa junto
-          </p>
-        </div>
-
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 flex flex-col gap-3" style={{ scrollbarWidth: 'none' }}>
-          {/* Cultura */}
-          <div>
-            <label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Cultura perene *</label>
-            <select
-              value={form.culturaId}
-              onChange={e => handleCulturaChange(e.target.value)}
-              className={inputCls}
-              style={{ '--tw-ring-color': cor }}
-            >
-              <option value="">Selecionar cultura perene…</option>
-              {culturasPerenes.map(c => (
-                <option key={c.id} value={c.id}>{c.emoji} {c.nome}</option>
-              ))}
-            </select>
-          </div>
-
-          {cultura && (
-            <>
-              {/* Nome */}
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Nome do Talhão *</label>
-                <input
-                  type="text"
-                  value={form.nome}
-                  onChange={e => setForm(f => ({ ...f, nome: e.target.value }))}
-                  placeholder="Ex: Acerola Bloco A, Talhão Norte…"
-                  className={inputCls}
-                  style={{ '--tw-ring-color': cor }}
-                />
-              </div>
-
-              {/* Método de propagação (seletor visual, igual ao Novo Lote) */}
-              {cultura.metodosPropagacao?.length > 0 && (
-                <PropagacaoSelector
-                  metodos={cultura.metodosPropagacao}
-                  selected={form.metodoPropagacao}
-                  onChange={(key) => setForm(f => ({ ...f, metodoPropagacao: key }))}
-                  cor={cor}
-                />
-              )}
-
-              {/* Dimensões → calcula nº de plantas */}
-              <div className="card p-3 space-y-3" style={{ background: `${cor}06`, border: `1px solid ${cor}20` }}>
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-bold uppercase tracking-wide" style={{ color: cor }}>Dimensões</p>
-                  <span className="text-[12px] font-bold px-2.5 py-1 rounded-full" style={{ background: `${cor}18`, color: cor }}>
-                    {dim.totalPlantas.toLocaleString('pt-BR')} plantas
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <label className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">Área (ha)</label>
-                    <input type="number" min="0" step="0.1" value={form.areaHa}
-                      onChange={e => setForm(f => ({ ...f, areaHa: e.target.value }))}
-                      className={inputCls} style={{ '--tw-ring-color': cor }} />
-                  </div>
-                  <div>
-                    <label className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">Esp. Linhas (m)</label>
-                    <input type="number" min="0" step="0.05" value={form.linhas}
-                      onChange={e => setForm(f => ({ ...f, linhas: e.target.value }))}
-                      className={inputCls} style={{ '--tw-ring-color': cor }} />
-                  </div>
-                  <div>
-                    <label className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">Esp. Plantas (m)</label>
-                    <input type="number" min="0" step="0.05" value={form.plantas}
-                      onChange={e => setForm(f => ({ ...f, plantas: e.target.value }))}
-                      className={inputCls} style={{ '--tw-ring-color': cor }} />
-                  </div>
-                </div>
-
-                {/* Demarcar a área no mapa (opcional) — preenche a área medida */}
-                <button type="button" onClick={() => setShowMapa(true)}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-bold mt-0.5"
-                  style={geoDemarcado
-                    ? { background: `${cor}18`, color: cor, border: `1px solid ${cor}40` }
-                    : { background: 'hsl(156 30% 93%)', color: 'hsl(156 45% 28%)', border: '1px dashed hsl(156 40% 60%)' }}>
-                  <MapPin size={13} />
-                  {geoDemarcado
-                    ? `Área demarcada: ${Number(geoDemarcado.area_gps_ha).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ha — editar`
-                    : 'Ou demarcar a área no mapa (GPS)'}
-                </button>
-
-                {/* Preview da área demarcada — mostra ao usuário que foi feito */}
-                {geoDemarcado?.geojson && geojsonToPts(geoDemarcado.geojson).length >= 3 && (
-                  <TalhaoMapPreview geojson={geoDemarcado.geojson} areaHa={geoDemarcado.area_gps_ha} cor={cor} height={130} />
-                )}
-
-                {dim.plantasPorHa > 0 && (
-                  <p className="text-[11px] text-muted-foreground">
-                    {dim.plantasPorHa.toLocaleString('pt-BR')} plantas/ha × {parseFloat(form.areaHa) || 0} ha
-                  </p>
-                )}
-              </div>
-
-              {/* Data implantação */}
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Data de implantação *</label>
-                <input
-                  type="date"
-                  value={form.dataImplantacao}
-                  onChange={e => setForm(f => ({ ...f, dataImplantacao: e.target.value }))}
-                  className={inputCls}
-                  style={{ '--tw-ring-color': cor }}
-                />
-              </div>
-
-              {/* Observações */}
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Observações</label>
-                <textarea value={form.observacoes}
-                  onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))}
-                  rows={2} placeholder="Variedade, localização, etc…"
-                  className={`${inputCls} resize-none`} style={{ '--tw-ring-color': cor }} />
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="px-5 py-4 border-t border-border flex gap-2 flex-shrink-0" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
-          <button onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-input text-[13px] font-medium text-muted-foreground">
-            Cancelar
-          </button>
-          <button onClick={handleCreate} disabled={saving || !podeSalvar}
-            className="flex-1 py-2.5 rounded-xl text-[13px] font-bold text-white flex items-center justify-center gap-2 disabled:opacity-50"
-            style={{ background: cor }}>
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-            {saving ? 'Criando…' : 'Criar Talhão + Safra 1'}
-          </button>
-        </div>
-      </motion.div>
-
-      {showMapa && (
-        <TalhaoMapEditor
-          captureOnly
-          talhao={{ nome: form.nome || 'Novo talhão', ...(geoDemarcado || {}) }}
-          onClose={() => setShowMapa(false)}
-          onSaved={(payload) => {
-            setGeoDemarcado({
-              latitude: payload.latitude, longitude: payload.longitude,
-              geojson: payload.geojson, area_gps_ha: payload.area_gps_ha,
-            });
-            if (payload.area_ha != null) setForm(f => ({ ...f, areaHa: String(payload.area_ha) }));
-          }}
-        />
-      )}
     </div>,
     document.body,
   );
@@ -888,15 +541,11 @@ function ActionTile({ icon: Icon, label, sub, onClick, primary = false, badge = 
   );
 }
 
-export default function PropriedadePage({ propriedade, userRole, onBack, onSelectLote, onGoEstoque, onAddLote, onSelectTalhao }) {
+export default function PropriedadePage({ propriedade, userRole, onBack, onSelectLote, onGoEstoque, onAddLote }) {
   const [lotes, setLotes]         = useState([]);
-  const [todosLotes, setTodosLotes] = useState([]); // anuais + safras de perenes (nomes nas compras)
-  const [talhoes, setTalhoes]     = useState([]);
   const [alertas, setAlertas]     = useState(0);
   const [loading, setLoading]     = useState(true);
-  const [showNovoTalhao, setShowNovoTalhao] = useState(false);
   const [showNovoCultivo, setShowNovoCultivo] = useState(false);
-  const [talhaoCulturaInicial, setTalhaoCulturaInicial] = useState('');
   const [showAcoes, setShowAcoes] = useState(false); // ações escondidas por padrão
   // localização salva nesta sessão (reflete na tela sem recarregar a propriedade)
   const [localProp, setLocalProp] = useState({});
@@ -905,33 +554,18 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
     Promise.all([
       loadLotesByPropriedade(propriedade.id),
       loadEstoque(propriedade.id),
-      loadTalhoesPorPropriedade(propriedade.id),
-    ]).then(([ls, insumos, ts]) => {
-      // Lotes anuais: não têm talhao_id OU tipo_cultura == 'anual'
-      setTodosLotes(ls);
-      setLotes(ls.filter(l => !l.talhao_id && l.tipo_cultura !== 'perene'));
-      setTalhoes(ts ?? []);
+    ]).then(([ls, insumos]) => {
+      // Lote único: perenes e anuais na mesma lista (perenes primeiro).
+      setLotes([...ls.filter(ehPerene), ...ls.filter(l => !ehPerene(l))]);
       setAlertas(insumos.filter(i => i.quantidade <= i.quantidade_minima && i.quantidade_minima > 0).length);
       setLoading(false);
     });
   }, [propriedade.id]);
 
-  const toast = useToast();
 
   const handleDeleteLote = async (id) => {
     const ok = await deleteLoteCompleto(id);
     if (ok) setLotes(prev => prev.filter(l => l.id !== id));
-  };
-
-  const handleDeleteTalhao = async (id) => {
-    const res = await deleteTalhaoComSeguranca(id);
-    if (res.ok) {
-      setTalhoes(prev => prev.filter(t => t.id !== id));
-    } else if (res.reason === 'has_data') {
-      toast.error('Este talhão tem safras com dados (vendas, despesas ou etapas concluídas). Exclua ou arquive as safras antes.');
-    } else {
-      toast.error('Não foi possível excluir o talhão. Tente novamente.');
-    }
   };
 
   // Lançamentos do cronograma (Supabase) — base dos badges de agendamento
@@ -954,19 +588,18 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
   // ── Resumo da propriedade ──
   const resumo = useMemo(() => {
     const areaLotes   = lotes.reduce((s, l) => s + (parseFloat(l.area_ha) || 0), 0);
-    const areaTalhoes = talhoes.reduce((s, t) => s + (parseFloat(t.area_ha) || 0), 0);
     const prontos = lotes.filter(l => {
       const c = CULTURAS[l.cultura_id];
       try { return c && resolveLifecycle(l, c).prontoParaColheita; } catch { return false; }
     }).length;
-    const culturas = new Set([...lotes, ...talhoes].map(x => x.cultura_id).filter(Boolean));
+    const culturas = new Set(lotes.map(x => x.cultura_id).filter(Boolean));
     return {
-      areaTotal: Math.round((areaLotes + areaTalhoes) * 100) / 100,
+      areaTotal: Math.round(areaLotes * 100) / 100,
       prontos,
       nCulturas: culturas.size,
-      nPlantios: lotes.length + talhoes.length,
+      nPlantios: lotes.length,
     };
-  }, [lotes, talhoes]);
+  }, [lotes]);
 
   const localTxt = [propriedade.cidade, propriedade.estado].filter(Boolean).join(' · ');
 
@@ -986,7 +619,7 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
             <p className="text-white/60 text-[12px] mt-0.5 flex items-center gap-1.5 flex-wrap">
               {localTxt && <span className="flex items-center gap-1"><Building2 size={11} /> {localTxt}</span>}
               {localTxt && <span className="opacity-40">·</span>}
-              <span>{resumo.nPlantios} plantio{resumo.nPlantios !== 1 ? 's' : ''}</span>
+              <span>{resumo.nPlantios} lote{resumo.nPlantios !== 1 ? 's' : ''}</span>
               <span className="opacity-40">·</span>
               <span>{resumo.areaTotal.toLocaleString('pt-BR')} ha</span>
             </p>
@@ -1005,8 +638,8 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
 
         {/* ── Resumo ── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <StatBox icon={Building2} label="Talhões" value={talhoes.length} />
           <StatBox icon={Leaf} label="Lotes" value={lotes.length} />
+          <StatBox icon={Sprout} label="Culturas" value={resumo.nCulturas} />
           <StatBox icon={Ruler} label="Área total" value={`${resumo.areaTotal.toLocaleString('pt-BR')} ha`} />
           <StatBox icon={CheckCircle2} label="P/ colheita" value={resumo.prontos} accent={resumo.prontos > 0} />
         </div>
@@ -1055,62 +688,11 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
         </div>
 
 
-        {/* ── Talhões Perenes ─────────────────────────────────────────────── */}
+        {/* ── Lotes (perenes e anuais) ───────────────────────────────────── */}
         <div>
           <div className="flex items-center justify-between mb-2.5 px-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <p className="section-label">Talhões perenes</p>
-              <span className="text-[11px] text-muted-foreground flex-shrink-0">{talhoes.length}</span>
-            </div>
-            <button
-              onClick={() => setShowNovoCultivo(true)}
-              className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex-shrink-0"
-              style={{ background: `${BRAND}14`, color: BRAND }}
-            >
-              <Plus size={12} /> Novo
-            </button>
-          </div>
-
-          {loading ? (
-            <div className="space-y-2">{[1].map(i => <div key={i} className="h-16 rounded-2xl bg-muted animate-pulse" />)}</div>
-          ) : talhoes.length === 0 ? (
-            <button
-              onClick={() => setShowNovoCultivo(true)}
-              className="w-full card p-6 flex flex-col items-center gap-2.5 text-center transition-transform active:scale-[0.98]"
-              style={{ borderStyle: 'dashed', borderColor: `${BRAND}55` }}
-            >
-              <span className="flex items-center justify-center w-11 h-11 rounded-2xl" style={{ background: `${BRAND}14`, color: BRAND }}>
-                <Sprout size={20} />
-              </span>
-              <p className="text-[13px] font-bold text-foreground">Criar primeiro talhão</p>
-              <p className="text-[11px] text-muted-foreground max-w-[17rem] leading-snug">
-                Culturas como <strong>acerola, uva, maracujá e cupuaçu</strong> duram anos — o talhão rastreia todas as safras da mesma planta.
-              </p>
-              <span className="mt-1 text-[11px] font-bold px-3 py-1.5 rounded-xl" style={{ background: BRAND, color: '#fff' }}>
-                + Novo Talhão
-              </span>
-            </button>
-          ) : (
-            <div className="space-y-2">
-              {talhoes.map((t, i) => (
-                <TalhaoCard
-                  key={t.id}
-                  talhao={t}
-                  onSelect={onSelectTalhao ?? (() => {})}
-                  index={i}
-                  onDeleteTalhao={handleDeleteTalhao}
-                  canDelete={canDeleteLote}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* ── Lotes Anuais ────────────────────────────────────────────────── */}
-        <div>
-          <div className="flex items-center justify-between mb-2.5 px-0.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <p className="section-label">Lotes anuais</p>
+              <p className="section-label">Lotes</p>
               <span className="text-[11px] text-muted-foreground flex-shrink-0">{lotes.length}</span>
             </div>
             <button
@@ -1135,7 +717,7 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
               </span>
               <p className="text-[13px] font-bold text-foreground">Adicionar primeiro lote</p>
               <p className="text-[11px] text-muted-foreground max-w-[17rem] leading-snug">
-                Culturas anuais (alface, quiabo, coentro…) de ciclo curto. Cadastre o lote e registre as atividades no cronograma dele.
+                Perene (acerola, maracujá…) ou anual (alface, quiabo…): cada plantio é um lote. Na perene, as safras ficam dentro do lote.
               </p>
               <span className="mt-1 text-[11px] font-bold px-3 py-1.5 rounded-xl" style={{ background: BRAND, color: '#fff' }}>
                 + Novo Lote
@@ -1159,37 +741,18 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
         </div>
 
         {/* Gastos lançados na propriedade e distribuídos entre os lotes */}
-        <ComprasPropriedadeCard propriedade={propriedade} lotes={todosLotes} podeLancar={canDeleteLote} />
+        <ComprasPropriedadeCard propriedade={propriedade} lotes={lotes} podeLancar={canDeleteLote} />
 
-        <FarmMembersSection propriedade={propriedade} userRole={userRole} lotes={todosLotes} />
+        <FarmMembersSection propriedade={propriedade} userRole={userRole} lotes={lotes} />
       </div>
 
       <AnimatePresence>
         {showNovoCultivo && (
           <NovoCultivoDialog
             onClose={() => setShowNovoCultivo(false)}
-            onPickPerene={(culturaId) => {
-              setTalhaoCulturaInicial(culturaId);
-              setShowNovoCultivo(false);
-              setShowNovoTalhao(true);
-            }}
-            onPickAnual={(culturaId) => {
+            onPick={(culturaId) => {
               setShowNovoCultivo(false);
               onAddLote(culturaId);
-            }}
-          />
-        )}
-
-        {showNovoTalhao && (
-          <NovaTalhaoDialog
-            propriedadeId={propriedade.id}
-            culturaInicial={talhaoCulturaInicial}
-            onClose={() => { setShowNovoTalhao(false); setTalhaoCulturaInicial(''); }}
-            onCreated={(talhao) => {
-              setTalhoes(prev => [...prev, talhao]);
-              setShowNovoTalhao(false);
-              setTalhaoCulturaInicial('');
-              if (onSelectTalhao) onSelectTalhao(talhao);
             }}
           />
         )}

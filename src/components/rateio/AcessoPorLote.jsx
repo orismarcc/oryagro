@@ -1,5 +1,5 @@
 /**
- * AcessoPorLote — dar acesso a uma pessoa só a ALGUNS lotes/talhões da
+ * AcessoPorLote — dar acesso a uma pessoa só a ALGUNS lotes da
  * propriedade (em vez da propriedade inteira). Funciona mesmo antes de a
  * pessoa criar a conta: o acesso liga sozinho pelo e-mail.
  *  - AcessoLotesForm: escolhe os lotes, se é sócio (divide despesas) e admin.
@@ -58,7 +58,7 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
       <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="E-mail da conta dele"
         className="w-full px-3 py-2.5 rounded-xl text-[13px] outline-none" style={inputStyle} />
 
-      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mt-1">Quais lotes / talhões</p>
+      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mt-1">Quais lotes</p>
       {ativos(lotes).length === 0 && <p className="text-[12px] text-muted-foreground">Nenhum lote ativo nesta propriedade.</p>}
       <div className="flex flex-col gap-1.5">
         {ativos(lotes).map(l => (

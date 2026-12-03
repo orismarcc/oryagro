@@ -14,14 +14,11 @@ import { useToast } from '../context/ToastContext';
 import {
   SISTEMAS_IRRIGACAO, eficienciaPadrao, taxaAplicacaoMmH, tempoIrrigacao,
 } from '../lib/clima';
-import { updateTalhaoIrrigacao, updatePlantioIrrigacao } from '../hooks/useSupabaseSync';
+import { updatePlantioIrrigacao } from '../hooks/useSupabaseSync';
 
-/**
- * @param {'talhao'|'lote'} entidade — define em qual tabela o kit é salvo.
- *   'talhao' → talhoes (perenes) · 'lote' → plantios (safras e culturas anuais)
- */
-export default function IrrigacaoKitForm({ talhao, onClose, onSaved, entidade = 'talhao' }) {
-  const persistir = entidade === 'lote' ? updatePlantioIrrigacao : updateTalhaoIrrigacao;
+/** Kit de irrigação do lote (salvo em plantios). `talhao` = o lote. */
+export default function IrrigacaoKitForm({ talhao, onClose, onSaved }) {
+  const persistir = updatePlantioIrrigacao;
   const toast = useToast();
   const [tipo, setTipo] = useState(talhao?.irrigacao_tipo || '');
   // modo de definição da taxa: 'direta' (mm/h) ou 'emissor' (vazão ÷ área)

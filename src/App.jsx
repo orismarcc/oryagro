@@ -7,7 +7,6 @@ import LotePage from './components/LotePage';
 import LoginPage from './components/LoginPage';
 import PropriedadesPage from './components/PropriedadesPage';
 import PropriedadePage from './components/PropriedadePage';
-import TalhaoPage from './components/TalhaoPage';
 import MigrationWizard from './components/MigrationWizard';
 import SettingsPage from './components/SettingsPage';
 import { can, FARM_ACTIONS } from './lib/permissions';
@@ -125,7 +124,7 @@ function AppInner({ session, displayName, signOut }) {
   // ── Navegação ──────────────────────────────────────────────────────────────
   // Barra inferior: Início · Agenda · [Anotar] · Estoque · Mais.
   // mainView: 'dashboard' | 'calendario' | 'estoque' | 'mais' | 'lote' | 'cultura-picker' | 'cultura'
-  //         | 'propriedades' | 'propriedade' | 'talhao' | 'financeiro' (Dinheiro) | 'compradores'
+  //         | 'propriedades' | 'propriedade' | 'financeiro' (Dinheiro) | 'compradores'
   //         | 'planejar' (Simulador + Comparar + Doses) | 'configuracoes'
   const [mainView, setMainView]             = useState('dashboard');
   const [culturaId, setCulturaId]           = useState(null);
@@ -133,7 +132,6 @@ function AppInner({ session, displayName, signOut }) {
   const [autoOpenLoteForm, setAutoOpenLoteForm] = useState(false);
   const [selectedLote, setSelectedLote]     = useState(null);
   const [selectedPropriedade, setSelectedPropriedade] = useState(null);
-  const [selectedTalhao, setSelectedTalhao] = useState(null);
   const [showMigrationWizard, setShowMigrationWizard] = useState(false);
   const [compradoresFrom, setCompradoresFrom] = useState('mais'); // de onde abriu Compradores (para o Voltar)
   const [propriedades, setPropriedades] = useState([]);
@@ -197,7 +195,7 @@ function AppInner({ session, displayName, signOut }) {
   };
   const handleBackFromLote = () => {
     setSelectedLote(null);
-    setMainView(['talhao', 'propriedade', 'financeiro'].includes(loteOpenedFrom) ? loteOpenedFrom : 'dashboard');
+    setMainView(['propriedade', 'financeiro'].includes(loteOpenedFrom) ? loteOpenedFrom : 'dashboard');
     refreshDados();
   };
 
@@ -244,13 +242,11 @@ function AppInner({ session, displayName, signOut }) {
     refreshDados();
   };
 
-  // ── Propriedades / talhões (via Mais) ──
+  // ── Propriedades e lotes (via Mais) ──
   // A propriedade pode ser aberta pelo Início ou por Mais → Propriedades; o voltar respeita a origem.
   const [propriedadeOrigem, setPropriedadeOrigem] = useState('propriedades');
   const handleSelectPropriedade = (p, origem = 'propriedades') => { setPropriedadeOrigem(origem); setSelectedPropriedade(p); setMainView('propriedade'); };
   const handleBackFromPropriedade = () => { setSelectedPropriedade(null); setMainView(propriedadeOrigem); };
-  const handleSelectTalhao = (t) => { setSelectedTalhao(t); setMainView('talhao'); };
-  const handleBackFromTalhao = () => { setSelectedTalhao(null); setMainView('propriedade'); };
 
   // ── Estoque: aba da barra, ou aberto de dentro de uma propriedade ──
   const abrirEstoque = (origem = null) => { setEstoqueOpenedFrom(origem); setMainView('estoque'); };
@@ -270,13 +266,13 @@ function AppInner({ session, displayName, signOut }) {
   const voltarMais = () => irPara('mais');
 
   // Qual aba da barra fica acesa
-  const VIEWS_MAIS = ['mais', 'propriedades', 'propriedade', 'talhao', 'financeiro', 'compradores',
+  const VIEWS_MAIS = ['mais', 'propriedades', 'propriedade', 'financeiro', 'compradores',
     'planejar', 'configuracoes'];
   const abaAtiva =
     mainView === 'calendario' ? 'calendario'
     : mainView === 'estoque' ? 'estoque'
     : VIEWS_MAIS.includes(mainView) ? 'mais'
-    : (mainView === 'lote' && ['propriedade', 'talhao', 'financeiro'].includes(loteOpenedFrom)) ? 'mais'
+    : (mainView === 'lote' && ['propriedade', 'financeiro'].includes(loteOpenedFrom)) ? 'mais'
     : 'dashboard';
   const corAtiva = mainView === 'lote' && selectedLote && CULTURAS[selectedLote.cultura_id]
     ? CULTURAS[selectedLote.cultura_id].cor : BRAND;
@@ -305,7 +301,6 @@ function AppInner({ session, displayName, signOut }) {
                 mainView === 'cultura'        ? `cultura-${culturaId}-${culturaTab}` :
                 mainView === 'lote'           ? `lote-${selectedLote?.id}` :
                 mainView === 'propriedade'    ? `propriedade-${selectedPropriedade?.id}` :
-                mainView === 'talhao'         ? `talhao-${selectedTalhao?.id}` :
                 mainView
               }
               initial={{ opacity: 0 }}
@@ -396,14 +391,6 @@ function AppInner({ session, displayName, signOut }) {
                   onSelectLote={(l) => abrirLote(l, 'propriedade')}
                   onGoEstoque={() => abrirEstoque('propriedade')}
                   onAddLote={handleAddLoteFromPropriedade}
-                  onSelectTalhao={handleSelectTalhao}
-                />
-              )}
-              {mainView === 'talhao' && selectedTalhao && (
-                <TalhaoPage
-                  talhao={selectedTalhao}
-                  onBack={handleBackFromTalhao}
-                  onSelectLote={(l) => abrirLote(l, 'talhao')}
                 />
               )}
               </Suspense>

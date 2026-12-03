@@ -31,7 +31,8 @@ App de gestão agrícola (PWA web — **não há app nativo/APK, por decisão do
 - Postgres 15: `CREATE POLICY IF NOT EXISTS` não existe — use `DROP POLICY IF EXISTS ...; CREATE POLICY ...` (o `scripts/validate-migrations.js` barra isso no commit).
 
 ## 5. Modelo de dados e regras de negócio
-`propriedades` → `talhoes` (área física, mapa GPS) → `plantios` (= **lote**/safra; `cultura_id` aponta para `src/data/culturas.js`) → `cronograma_atividades` (**registros** do produtor), `despesas`, `vendas` + `venda_parcelas`, `producao_registros`, `atividade_fotos`. Estoque por propriedade: `estoque_insumos` → `estoque_movimentos`. Sócios e rateio: `lote_membros` → `despesa_rateios`; comprovantes em `despesa_anexos`. Outras: `farm_members`, `audit_log`, `curvas_producao`, `simulador_configs`, `ciclos_historico`, `compradores`.
+`propriedades` → `plantios` (= **lote**, perene ou anual, com mapa GPS e irrigação; `cultura_id` aponta para `src/data/culturas.js`) → `cronograma_atividades` (**registros** do produtor), `despesas`, `vendas` + `venda_parcelas`, `producao_registros`, `atividade_fotos`. Estoque por propriedade: `estoque_insumos` → `estoque_movimentos`. Sócios e rateio: `lote_membros` → `despesa_rateios`; comprovantes em `despesa_anexos`. Outras: `farm_members`, `audit_log`, `curvas_producao`, `simulador_configs`, `ciclos_historico` (uma linha por lote+safra), `compradores`.
+- **Lote único (Fase 3, dez/2026)**: não existe mais talhão no app. Perene = `tipo_cultura 'perene'` + `safra_numero` + `safra_inicio` no próprio lote (`src/lib/safra.js`: `ehPerene`, `daSafraAtual`). "Concluir safra" arquiva só o que é da safra (desde `safra_inicio`) e começa a próxima no mesmo lote (`iniciarProximaSafra`). `talhoes` é tabela legada inativa — não usar.
 
 Regras não óbvias:
 - **Nada é previsto pelo sistema.** O cronograma do lote é só o que o produtor anota: `status` `feito` (com `data_execucao`) ou `agendado` (com `data_prevista`). `pendente`/`removida` são legado do antigo plano-guia e não aparecem. O guia da cultura (`GuiaCultura.jsx`) é **só consulta**.
@@ -39,14 +40,14 @@ Regras não óbvias:
   - O saldo do insumo é o efeito das movimentações (`tg_estoque_movimentos_saldo`). Insumo novo nasce com quantidade 0 e recebe uma "entrada".
   - Um registro `feito` com `insumo_id` gera saída automática, com conversão g→kg e mL→L (`fn_qtd_na_unidade`); editar, reabrir ou excluir refaz ou estorna. Máximo de uma saída por registro.
   - Um registro de colheita `feito` com quantidade vira `producao_registros` (`atividade_id`).
-  - Um registro `plantio` `feito` com quantidade em `mudas` é transplante: `total_plantas` do lote (e do talhão da safra ativa) vira a soma dos transplantes (`tg_cronograma_transplante`). Não atualize plantas pelo app.
+  - Um registro `plantio` `feito` com quantidade em `mudas` é transplante: `total_plantas` do lote vira a soma dos transplantes (`tg_cronograma_transplante`). Não atualize plantas pelo app.
   - Editar uma despesa ajusta a entrada vinculada; excluir a despesa estorna.
   - As RPCs `adjust_insumo_quantidade` e `delete_movimento_with_balance` existem só para compatibilidade com versões antigas (não têm efeito no saldo).
 - **Estoque mínimo:** `minimo_tipo` `percent` (padrão 25% de `quantidade_referencia`, o nível após a última compra) ou `valor`; o banco recalcula `quantidade_minima`.
 - **Gravação offline-safe:** registros, compras e movimentações passam por `src/lib/outbox.js` (insert/update/delete por id gerado no cliente, reenvio em ordem). `cronograma_atividades` **não tem** coluna `user_id`.
 - `producaoModelo` por cultura (`planta` = kg/planta × plantas; `ha` = kg/ha × área). Culturas com `cronogramaGuiaCompleto` (ex.: maracujá) mantêm os dias do guia sem reescalonar.
 - Receitas = `vendas` (+ `venda_parcelas`); anotações livres = registro categoria `anotacao`.
-- **Acesso por lote** (`lote_membros`): Propriedade → "Usuários e acessos" dá acesso à propriedade inteira (`farm_members`, precisa de conta) ou só a alguns lotes/talhões. `participa_rateio` separa **sócio** (divide despesas) de **só acesso**; `papel = admin` lança/edita despesas do lote. Entram por e-mail; o `user_id` é ligado sozinho quando a conta com esse e-mail existe ou é criada (`handle_new_user`). O app **não cria contas**.
+- **Acesso por lote** (`lote_membros`): Propriedade → "Usuários e acessos" dá acesso à propriedade inteira (`farm_members`, precisa de conta) ou só a alguns lotes. `participa_rateio` separa **sócio** (divide despesas) de **só acesso**; `papel = admin` lança/edita despesas do lote. Entram por e-mail; o `user_id` é ligado sozinho quando a conta com esse e-mail existe ou é criada (`handle_new_user`). O app **não cria contas**.
 - **Rateio** (`despesa_rateios`): cada despesa do lote pode ser dividida entre os sócios (partes iguais por padrão, editáveis); cada parte é `pago` ou `pendente`. Pendentes aparecem em destaque no Início até a quitação. Numa parte pendente, `coberto_por` diz quem pagou no lugar (um ou vários, dividido igual); sem marcar, vale o pagador da despesa — o sócio fica devendo a ele até quitar. Contas em `src/lib/rateio.js`.
 - **Compra da propriedade:** despesa "mãe" sem `plantio_id` + uma despesa por lote com `despesa_origem_id`. Só as filhas contam no financeiro (o DRE ignora despesas sem lote e `loadTodasDespesas` descarta a mãe) — nunca some as duas.
 - **DRE (Mais → Financeiro):** custo = despesas do lote + mão de obra. O uso de um insumo do estoque só entra como custo se o insumo **não** veio de uma compra registrada (entrada com `despesa_id`); senão a compra seria contada duas vezes.
@@ -89,7 +90,7 @@ Regras não óbvias:
 - Linguagem simples de produtor, em português do Brasil; números no formato pt-BR.
 
 ## Decisões já tomadas (03/11/2026)
-- Histórico de migrations alinhado (44 arquivos = 44 linhas em `supabase_migrations.schema_migrations`).
+- Histórico de migrations alinhado (45 arquivos = 45 linhas em `supabase_migrations.schema_migrations`).
 - Tabelas legadas (`plantio_eventos`, `diario_campo`, `aplicacoes_campo`, `receitas`) removidas.
 - Sem APK/Capacitor: o produto é só o PWA web.
 - Simplificação (fase 1, 02/12/2026): Financeiro só com DRE (Comparativo e Ranking removidos); sem WhatsApp nas Configurações (tabelas `whatsapp_*` seguem no banco, sem uso); "Compradores e vendas" só aparece no Mais depois da 1ª venda; a tela da cultura não lista lotes (só "Novo lote" ao cadastrar + Manejo + Guia).
