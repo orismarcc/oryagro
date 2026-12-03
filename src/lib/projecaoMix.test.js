@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   mixPadrao, dividirColheita, comparativoKg, projetarAnosMix, somarPeriodo,
   lerMixSalvo, salvarMix, podePolpa, RENDIMENTO_PADRAO, frutosNoAno, diaColheitaGuia,
-  faseProducao, fatorPonderado, anoConsolidacao,
+  faseProducao, fatorPonderado, anoConsolidacao, colheitaUnica, anoDaColheita, producaoCicloNoAno,
 } from './projecaoMix';
 
 const maracuja = { id: 'maracuja', venda: { precoUnitario: 7 } };
@@ -168,5 +168,21 @@ describe('fase da produção e consolidação', () => {
     expect(anoConsolidacao({ lotes, fatorDe, ignorar, anoInicio: 2027 })).toBe(2031);
     expect(anoConsolidacao({ lotes: lotes.slice(0, 1), fatorDe, anoInicio: 2027 })).toBe(2028);
     expect(anoConsolidacao({ lotes: lotes.slice(2), fatorDe, ignorar, anoInicio: 2027 })).toBe(null);
+  });
+});
+
+describe('colheita única (anuais): colhe uma vez e acaba', () => {
+  it('anual ou por fruto = colheita única; perene não', () => {
+    expect(colheitaUnica({ tipoCultura: 'anual' })).toBe(true);
+    expect(colheitaUnica({ tipoCultura: 'perene', venda: { unidade: 'fruto' } })).toBe(true);
+    expect(colheitaUnica({ tipoCultura: 'perene', venda: { unidade: 'kg' } })).toBe(false);
+  });
+  it('produção do ciclo só no ano da colheita, sem continuidade', () => {
+    // melancia plantada 01/11/2026, colheita dia 80 → janeiro/2027
+    const p = { quantidadeCiclo: 45000, dataPlantio: '2026-11-01', diasColheita: 80 };
+    expect(anoDaColheita(p.dataPlantio, p.diasColheita)).toBe(2027);
+    expect(producaoCicloNoAno({ ...p, ano: 2026 })).toBe(0);
+    expect(producaoCicloNoAno({ ...p, ano: 2027 })).toBe(45000);
+    expect(producaoCicloNoAno({ ...p, ano: 2028 })).toBe(0);
   });
 });

@@ -40,17 +40,36 @@ export function vendePorFruto(cultura) {
 }
 
 /**
+ * Cultura de COLHEITA ÚNICA: colhe uma vez e o ciclo acaba (anuais — abacaxi,
+ * mandioca, melancia, quiabo, folhosas). Não tem continuidade nos anos seguintes:
+ * a produção do ciclo entra só no ano da colheita. Perenes seguem a curva anual.
+ */
+export function colheitaUnica(cultura) {
+  return cultura?.tipoCultura === 'anual' || vendePorFruto(cultura);
+}
+
+/** Ano da colheita do ciclo (plantio + diasColheita), ou null. */
+export function anoDaColheita(dataPlantio, diasColheita) {
+  if (!dataPlantio || !(num(diasColheita) > 0)) return null;
+  const d = new Date(`${String(dataPlantio).slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setDate(d.getDate() + num(diasColheita));
+  return d.getFullYear();
+}
+
+/** Produção de um ciclo de colheita única: tudo no ano da colheita, 0 nos outros. */
+export function producaoCicloNoAno({ quantidadeCiclo, dataPlantio, diasColheita, ano }) {
+  return anoDaColheita(dataPlantio, diasColheita) === ano ? Math.max(0, num(quantidadeCiclo)) : 0;
+}
+
+/**
  * Frutos colhidos no ano por cultura vendida POR FRUTO (abacaxi): 1 fruto por
  * planta por ciclo, colhido na data da colheita do guia (plantio + diasColheita).
  * Soca (2ª safra da mesma planta) não entra — depende de manejo e é opcional.
  */
 export function frutosNoAno({ plantas, sobrevivencia = 90, dataPlantio, diasColheita, ano }) {
-  if (!dataPlantio || !(num(diasColheita) > 0)) return 0;
-  const d = new Date(`${String(dataPlantio).slice(0, 10)}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return 0;
-  d.setDate(d.getDate() + num(diasColheita));
-  if (d.getFullYear() !== ano) return 0;
-  return Math.round(Math.max(0, num(plantas)) * clamp(num(sobrevivencia, 90), 0, 100) / 100);
+  const frutos = Math.round(Math.max(0, num(plantas)) * clamp(num(sobrevivencia, 90), 0, 100) / 100);
+  return producaoCicloNoAno({ quantidadeCiclo: frutos, dataPlantio, diasColheita, ano });
 }
 
 /** Dia da colheita no guia da cultura (etapa tipo "colheita"), ou null. */
@@ -220,8 +239,8 @@ export function fatorPonderado(partes = []) {
 /**
  * 1º ano (a partir de `anoInicio`, até `limite` anos à frente) em que TODOS os
  * lotes estão em produção plena — daí em diante a receita é a "de cruzeiro",
- * a expectativa realista. Lotes de colheita única por ciclo (por fruto) ficam
- * de fora (`ignorar`). Devolve null se não houver lote aplicável ou se não
+ * a expectativa realista. Lotes de colheita única (anuais) ficam de fora
+ * (`ignorar`): colhem uma vez e acabam. Devolve null se não houver lote aplicável ou se não
  * consolidar dentro do limite.
  *
  * @param {object}   p

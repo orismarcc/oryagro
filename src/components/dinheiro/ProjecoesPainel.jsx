@@ -19,6 +19,7 @@ import ConsolidacaoCard from './projecoes/ConsolidacaoCard';
 import MixFrutas from './projecoes/MixFrutas';
 import {
   mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, vendePorFruto, frutosNoAno, diaColheitaGuia, lerMixSalvo,
+  colheitaUnica, producaoCicloNoAno,
   faseProducao, fatorPonderado, anoConsolidacao, salvarMix,
 } from '../../lib/projecaoMix';
 import {
@@ -327,23 +328,43 @@ function Secao({ titulo, sub, children, delay = 0 }) {
 }
 
 /**
- * Colheita do lote no ano: kg pela curva de produção da cultura — ou, quando a
- * cultura vende por fruto (abacaxi), 1 fruto por planta × pegamento no ano da
- * colheita do guia (não pela curva anual, que contava safra antes da hora).
+ * Colheita do lote no ano.
+ *  - Perene: kg pela curva de produção (idade do lote).
+ *  - Colheita única (anual: abacaxi, mandioca, melancia…): a produção do ciclo
+ *    entra UMA vez, no ano da colheita do guia, e acaba — sem continuidade.
+ *    Por fruto (abacaxi): 1 fruto por planta × pegamento.
  */
+/**
+ * Produção plena do lote (kg por ano, ou por ciclo nas anuais). Usa a tabela de
+ * rendimentos (cropYields); se a cultura não estiver lá (melancia, quiabo,
+ * cupuaçu…), usa o rendimento por hectare do cadastro da cultura × área × pegamento.
+ */
+function kgPlenoLote(lote, cultura) {
+  const kg = estimateKgAnual(lote, cultura.id, 1).kg;
+  if (kg > 0) return kg;
+  const porHa = Number(cultura.venda?.producaoKgPorHa) || 0;
+  const area = parseFloat(lote.area_ha) || 0;
+  return Math.round(porHa * area * ((cultura.venda?.sobrevivencia ?? 90) / 100));
+}
+
 function kgDoAno(lote, cultura, ano) {
   if (!lote.data_plantio) return 0;
-  if (vendePorFruto(cultura)) {
-    return frutosNoAno({
-      plantas: parseFloat(lote.total_plantas) || 0,
-      sobrevivencia: cultura.venda?.sobrevivencia ?? 90,
-      dataPlantio: lote.data_plantio,
-      diasColheita: diaColheitaGuia(cultura) ?? safeResolveLifecycle(lote, cultura)?.diasPrimeiraProducao,
-      ano,
+  if (colheitaUnica(cultura)) {
+    const diasColheita = diaColheitaGuia(cultura) ?? safeResolveLifecycle(lote, cultura)?.diasPrimeiraProducao;
+    if (vendePorFruto(cultura)) {
+      return frutosNoAno({
+        plantas: parseFloat(lote.total_plantas) || 0,
+        sobrevivencia: cultura.venda?.sobrevivencia ?? 90,
+        dataPlantio: lote.data_plantio, diasColheita, ano,
+      });
+    }
+    return producaoCicloNoAno({
+      quantidadeCiclo: kgPlenoLote(lote, cultura),
+      dataPlantio: lote.data_plantio, diasColheita, ano,
     });
   }
   const anoPlantio = new Date(lote.data_plantio + 'T12:00:00').getFullYear();
-  return estimateKgAnual(lote, cultura.id, getRampFactor(cultura.id, ano - anoPlantio)).kg;
+  return Math.round(kgPlenoLote(lote, cultura) * getRampFactor(cultura.id, ano - anoPlantio));
 }
 
 /**
@@ -443,17 +464,20 @@ export default function ProjecoesPainel() {
     if (!c || !lote.data_plantio) return 0;
     return getRampFactor(c.id, ano - new Date(lote.data_plantio + 'T12:00:00').getFullYear());
   };
-  const pesoPleno = (lote, c) => estimateKgAnual(lote, c.id, 1).kg || 1;
-  const faseLote = (lote, c, ano, qtd) => (vendePorFruto(c)
-    ? (qtd > 0 ? { chave: 'ciclo', pct: 100, rotulo: 'Colheita do ciclo' } : null)
+  const pesoPleno = (lote, c) => kgPlenoLote(lote, c) || 1;
+  const FASE_UNICA = { chave: 'ciclo', pct: 100, rotulo: 'Colheita única · o ciclo encerra' };
+  const faseLote = (lote, c, ano, qtd) => (colheitaUnica(c)
+    ? (qtd > 0 ? FASE_UNICA : null)
     : faseProducao(fatorDe(lote, ano), fatorDe(lote, ano - 1)));
   const fasesPorAno = Object.fromEntries(anosProj.map((ano) => {
     const porCultura = {};
     for (const c of Object.values(culturasMap)) {
       const ls = lotesFiltrados.filter((l) => l.cultura_id === c.id);
-      if (vendePorFruto(c)) {
+      if (colheitaUnica(c)) {
         const linha = linhas.find((x) => x.ano === ano);
-        porCultura[c.id] = linha?.porCultura[c.id] ? { chave: 'ciclo', pct: 100, rotulo: 'Colheita do ciclo (1 fruto por planta)' } : null;
+        porCultura[c.id] = linha?.porCultura[c.id]
+          ? { ...FASE_UNICA, rotulo: vendePorFruto(c) ? 'Colheita única · 1 fruto por planta, o ciclo encerra' : FASE_UNICA.rotulo }
+          : null;
         continue;
       }
       const f = (a) => fatorPonderado(ls.map((l) => ({ fator: fatorDe(l, a), peso: pesoPleno(l, c) })));
@@ -463,7 +487,7 @@ export default function ProjecoesPainel() {
   }));
 
   // ── Consolidação: 1º ano com todos os lotes (exceto colheita única) plenos ──
-  const ehCicloUnico = (l) => vendePorFruto(getCultura(l.cultura_id));
+  const ehCicloUnico = (l) => colheitaUnica(getCultura(l.cultura_id));
   const lotesRampa = lotesFiltrados.filter((l) => getCultura(l.cultura_id) && !ehCicloUnico(l));
   const anoCons = anoConsolidacao({ lotes: lotesFiltrados, fatorDe, ignorar: ehCicloUnico, anoInicio: anoHoje });
   const fimRampa = Math.min(anoCons ?? anoHoje + 6, anoHoje + 9);
@@ -613,7 +637,8 @@ export default function ProjecoesPainel() {
 
       <CalcNote>
         <li>Produção do ano = plantas (ou área) × rendimento da cultura × curva de produção da idade do lote.</li>
-        <li>In natura: kg frescos × R$/kg (abacaxi: frutos × R$/fruto, 1 fruto por planta no ano da colheita do guia). Polpa: kg de fruta × rendimento (%) — ou frutos × kg de polpa por fruto — × R$/kg da polpa.</li>
+        <li>In natura: kg frescos × R$/kg (abacaxi: frutos × R$/fruto, 1 fruto por planta). Polpa: kg de fruta × rendimento (%) — ou frutos × kg de polpa por fruto — × R$/kg da polpa.</li>
+        <li>Culturas anuais (abacaxi, mandioca, melancia…) colhem uma vez, no ano da colheita do guia, e o ciclo acaba; perenes seguem a curva de produção pela idade do lote.</li>
         <li>Receita bruta: não desconta custos (adubo, mão de obra, processamento da polpa, frete).</li>
       </CalcNote>
     </div>

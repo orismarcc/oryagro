@@ -12,7 +12,7 @@ import { fmtReais } from './formato';
  *  rampa        [{ ano, pct }]  (% do pleno, 0–100)
  *  ano          ano da consolidação (ou null se não consolida no horizonte)
  *  receitaAno   receita prevista no ano da consolidação
- *  foraDaConta  nomes de culturas de colheita única deixadas de fora (ex.: Abacaxi)
+ *  foraDaConta  culturas de colheita única (anuais) deixadas de fora (ex.: Abacaxi)
  */
 export default function ConsolidacaoCard({ rampa, ano, receitaAno, foraDaConta = [] }) {
   if (!rampa.length) return null;
@@ -64,7 +64,7 @@ export default function ConsolidacaoCard({ rampa, ano, receitaAno, foraDaConta =
       </div>
       <p className="mt-2 text-[10.5px] text-muted-foreground leading-snug">
         % da produção plena dos lotes em cada ano (curva de produção de cada cultura, pela idade do lote).
-        {foraDaConta.length > 0 && ` ${foraDaConta.join(', ')}: colheita única por ciclo, fora desta conta.`}
+        {foraDaConta.length > 0 && ` ${foraDaConta.join(', ')}: colheita única (o ciclo encerra), fora desta conta.`}
       </p>
     </motion.div>
   );
