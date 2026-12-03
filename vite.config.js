@@ -55,7 +55,6 @@ export default defineConfig({
       // ele apenas gera o service worker.
       manifest: false,
       includeAssets: [
-        'favicon.svg',
         'manifest.webmanifest',
         'icons/*.png',
       ],

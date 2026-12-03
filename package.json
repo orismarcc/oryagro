@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "schema:check": "node scripts/schema-doctor.mjs",
-    "pwa:icons": "node scripts/generate-pwa-icons.mjs"
+    "pwa:icons": "python scripts/generate-pwa-icons.py"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

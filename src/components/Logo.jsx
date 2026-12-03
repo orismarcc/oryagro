@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Logo OryAgro — usa o ícone PWA (mesmo do app instalado).
+ * Logo OryAgro (sol + folha + lavoura, fundo transparente) — mesmo arquivo do ícone PWA.
  * Tamanhos comuns: 24, 32, 40, 56, 64, 96.
  * O ícone 192 escala bem para qualquer tamanho via CSS.
  *
