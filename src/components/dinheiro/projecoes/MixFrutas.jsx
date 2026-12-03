@@ -2,14 +2,14 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Info } from 'lucide-react';
 import { podePolpa, comparativoKg, RENDIMENTO_REF } from '../../../lib/projecaoMix';
-import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPreco, fmtPeso, fmtQtd } from './formato';
+import { COR_IN_NATURA, COR_POLPA, fmtPreco } from './formato';
 
 /**
  * Destino da colheita por cultura: quanto vai fresco (in natura) e quanto vira
  * polpa, com os preços e o rendimento. A projeção junta as duas partes.
  *
  * props:
- *  itens     [{ cultura, mix, periodo: { kg, receitaInNatura, receitaPolpa, receita } }]
+ *  itens     [{ cultura, mix }]  — só a configuração; os valores aparecem nos cards de cada ano
  *  onChange  (culturaId, patch) → void
  */
 export default function MixFrutas({ itens, onChange }) {
@@ -30,15 +30,13 @@ export default function MixFrutas({ itens, onChange }) {
   );
 }
 
-function CartaoCultura({ cultura, mix, periodo, onChange }) {
+function CartaoCultura({ cultura, mix, onChange }) {
   const fruta = podePolpa(cultura.id);
   const unidade = cultura.venda?.unidade;
   const porFruto = mix.porFruto;
   const precoNaoEhKg = unidade && unidade !== 'kg' && !porFruto;
   const pctPolpa = mix.pctPolpa;
   const usaPolpa = fruta && pctPolpa > 0;
-  const qtdPolpa = periodo.kg * pctPolpa / 100; // kg de fruta (ou frutos) que vão para polpa
-  const fator = porFruto ? mix.kgPolpaPorFruto : mix.rendimento / 100;
   const faltaRendimento = porFruto && !mix.kgPolpaPorFrutoInformado;
 
   return (
@@ -47,9 +45,10 @@ function CartaoCultura({ cultura, mix, periodo, onChange }) {
         <span className="text-[20px] leading-none">{cultura.emoji}</span>
         <div className="flex-1 min-w-0">
           <p className="text-[13px] font-bold text-foreground truncate">{cultura.nome}</p>
-          <p className="text-[10.5px] text-muted-foreground">{fmtQtd(periodo.kg, porFruto)} no período</p>
+          <p className="text-[10.5px] text-muted-foreground">
+            {porFruto ? 'vendido por fruto' : 'vendido por kg'}{usaPolpa ? ` · ${pctPolpa}% vira polpa` : ''}
+          </p>
         </div>
-        <p className="text-[14px] font-extrabold text-accent-700 tabular-nums">{fmtReais(periodo.receita)}</p>
       </div>
 
       {fruta && (
@@ -137,10 +136,6 @@ function CartaoCultura({ cultura, mix, periodo, onChange }) {
                 : RENDIMENTO_REF[cultura.id]
                   ? `Rendimento: ${RENDIMENTO_REF[cultura.id].fonte}. Troque pelo seu.`
                   : 'Rendimento sem referência para esta fruta: informe o seu (kg de polpa ÷ kg de fruta).'}
-            </p>
-            <p className="text-[10px] text-muted-foreground">
-              {porFruto ? fmtQtd(qtdPolpa, true) : `${fmtPeso(qtdPolpa)} de fruta`} → {fmtPeso(qtdPolpa * fator)} de polpa ·
-              {' '}fresco {fmtReais(periodo.receitaInNatura)} + polpa {fmtReais(periodo.receitaPolpa)}
             </p>
           </motion.div>
         )}

@@ -12,13 +12,14 @@ import { formatDate, formatDateShort, getCultura, safeResolveLifecycle, getRampF
 import { Card } from '../analyse/ui';
 import CalcNote from '../CalcNote';
 import BenchmarkingCiclosCard from '../analyse/BenchmarkingCiclosCard';
-import ProjecaoKgCard from '../analyse/ProjecaoKgCard';
 import ResumoProjecao from './projecoes/ResumoProjecao';
 import ReceitaPorAno from './projecoes/ReceitaPorAno';
+import AnoCard from './projecoes/AnoCard';
+import ConsolidacaoCard from './projecoes/ConsolidacaoCard';
 import MixFrutas from './projecoes/MixFrutas';
-import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso, fmtQtd } from './projecoes/formato';
 import {
-  mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, vendePorFruto, frutosNoAno, diaColheitaGuia, lerMixSalvo, salvarMix,
+  mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, vendePorFruto, frutosNoAno, diaColheitaGuia, lerMixSalvo,
+  faseProducao, fatorPonderado, anoConsolidacao, salvarMix,
 } from '../../lib/projecaoMix';
 import {
   Sprout,
@@ -308,41 +309,6 @@ function CollapsibleCard({ label, delay = 0, defaultOpen = true, children }) {
   );
 }
 
-/* ─── Receita por lote (com o destino in natura/polpa) ─────── */
-
-function ReceitaPorLoteCard({ itens }) {
-  if (!itens.length) return null;
-  const max = Math.max(1, ...itens.map((x) => x.receita));
-  return (
-    <Card>
-      <div className="divide-y divide-neutral-50">
-        {itens.map(({ lote, cultura, kg, frutos, receita, receitaPolpa }, i) => (
-          <div key={lote.id} className="px-4 py-3">
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="text-[15px] leading-none">{cultura.emoji}</span>
-              <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-bold text-neutral-800 truncate">{lote.nome}</p>
-                <p className="text-[10px] text-neutral-400">
-                  {cultura.nome} · {vendePorFruto(cultura) ? fmtQtd(frutos, true) : fmtPeso(kg)}{receitaPolpa > 0 ? ` · polpa ${fmtReais(receitaPolpa)}` : ''}
-                </p>
-              </div>
-              <p className="text-[12px] font-bold text-accent-700 tabular-nums">{fmtReais(receita)}</p>
-            </div>
-            <div className="h-1.5 w-full bg-neutral-100 rounded-full overflow-hidden flex">
-              <motion.div className="h-full" style={{ backgroundColor: COR_IN_NATURA }}
-                initial={{ width: 0 }} animate={{ width: `${((receita - receitaPolpa) / max) * 100}%` }}
-                transition={{ duration: 0.7, delay: i * 0.05, ease: 'easeOut' }} />
-              <motion.div className="h-full" style={{ backgroundColor: COR_POLPA }}
-                initial={{ width: 0 }} animate={{ width: `${(receitaPolpa / max) * 100}%` }}
-                transition={{ duration: 0.7, delay: 0.1 + i * 0.05, ease: 'easeOut' }} />
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
 function Secao({ titulo, sub, children, delay = 0 }) {
   return (
     <motion.section
@@ -460,31 +426,76 @@ export default function ProjecoesPainel() {
   const linhas = projetar(lotesFiltrados, anosProj);
   const total = somarPeriodo(linhas);
 
-  // Culturas presentes (uma vez cada), com o total do período
+  // Culturas presentes (uma vez cada) — configuração do destino/preços
   const culturasMap = {};
   for (const l of lotesFiltrados) {
     const c = getCultura(l.cultura_id);
     if (c && !culturasMap[c.id]) culturasMap[c.id] = c;
   }
-  const itensMix = Object.values(culturasMap).map((cultura) => {
-    const periodo = { kg: 0, receitaInNatura: 0, receitaPolpa: 0, receita: 0 };
-    for (const ln of linhas) {
-      const pc = ln.porCultura[cultura.id];
-      if (!pc) continue;
-      periodo.kg += pc.kg; periodo.receitaInNatura += pc.receitaInNatura;
-      periodo.receitaPolpa += pc.receitaPolpa; periodo.receita += pc.receita;
-    }
-    return { cultura, mix: mixDe(cultura), periodo };
-  }).sort((a, b) => (podePolpa(b.cultura.id) - podePolpa(a.cultura.id)) || b.periodo.receita - a.periodo.receita);
+  const itensMix = Object.values(culturasMap)
+    .map((cultura) => ({ cultura, mix: mixDe(cultura) }))
+    .sort((a, b) => (podePolpa(b.cultura.id) - podePolpa(a.cultura.id)) || a.cultura.nome.localeCompare(b.cultura.nome));
   const temFruta = itensMix.some((x) => podePolpa(x.cultura.id));
 
-  // Por lote, no período
-  const itensLote = lotesFiltrados.map((lote) => {
+  // ── Fase da produção: em que ponto da curva cada lote/cultura está no ano ──
+  const fatorDe = (lote, ano) => {
+    const c = getCultura(lote.cultura_id);
+    if (!c || !lote.data_plantio) return 0;
+    return getRampFactor(c.id, ano - new Date(lote.data_plantio + 'T12:00:00').getFullYear());
+  };
+  const pesoPleno = (lote, c) => estimateKgAnual(lote, c.id, 1).kg || 1;
+  const faseLote = (lote, c, ano, qtd) => (vendePorFruto(c)
+    ? (qtd > 0 ? { chave: 'ciclo', pct: 100, rotulo: 'Colheita do ciclo' } : null)
+    : faseProducao(fatorDe(lote, ano), fatorDe(lote, ano - 1)));
+  const fasesPorAno = Object.fromEntries(anosProj.map((ano) => {
+    const porCultura = {};
+    for (const c of Object.values(culturasMap)) {
+      const ls = lotesFiltrados.filter((l) => l.cultura_id === c.id);
+      if (vendePorFruto(c)) {
+        const linha = linhas.find((x) => x.ano === ano);
+        porCultura[c.id] = linha?.porCultura[c.id] ? { chave: 'ciclo', pct: 100, rotulo: 'Colheita do ciclo (1 fruto por planta)' } : null;
+        continue;
+      }
+      const f = (a) => fatorPonderado(ls.map((l) => ({ fator: fatorDe(l, a), peso: pesoPleno(l, c) })));
+      porCultura[c.id] = faseProducao(f(ano), f(ano - 1));
+    }
+    return [ano, porCultura];
+  }));
+
+  // ── Consolidação: 1º ano com todos os lotes (exceto colheita única) plenos ──
+  const ehCicloUnico = (l) => vendePorFruto(getCultura(l.cultura_id));
+  const lotesRampa = lotesFiltrados.filter((l) => getCultura(l.cultura_id) && !ehCicloUnico(l));
+  const anoCons = anoConsolidacao({ lotes: lotesFiltrados, fatorDe, ignorar: ehCicloUnico, anoInicio: anoHoje });
+  const fimRampa = Math.min(anoCons ?? anoHoje + 6, anoHoje + 9);
+  const rampa = [];
+  if (lotesRampa.length) {
+    for (let ano = anoHoje; ano <= fimRampa; ano++) {
+      const f = fatorPonderado(lotesRampa.map((l) => {
+        const c = getCultura(l.cultura_id);
+        return { fator: fatorDe(l, ano), peso: pesoPleno(l, c) * (mixDe(c).precoInNatura || 1) };
+      }));
+      if (f <= 0 && !rampa.length) continue; // começa no 1º ano com colheita
+      rampa.push({ ano, pct: Math.round(Math.min(f, 1) * 100) });
+    }
+  }
+  const receitaCons = anoCons ? projetar(lotesRampa, [anoCons])[0].receita : 0;
+  const foraDaConta = [...new Set(lotesFiltrados.filter(ehCicloUnico).map((l) => getCultura(l.cultura_id).nome))];
+
+  // Por lote, EM CADA ANO (vai dentro do card do ano)
+  const lotesPorAno = Object.fromEntries(anosProj.map((a) => [a, []]));
+  for (const lote of lotesFiltrados) {
     const cultura = getCultura(lote.cultura_id);
-    if (!cultura) return null;
-    const t = somarPeriodo(projetar([lote], anosProj));
-    return t.receita > 0 ? { lote, cultura, ...t } : null;
-  }).filter(Boolean).sort((a, b) => b.receita - a.receita);
+    if (!cultura) continue;
+    const porFruto = vendePorFruto(cultura);
+    projetar([lote], anosProj).forEach((ln) => {
+      if (ln.receita <= 0 && ln.kg + ln.frutos <= 0) return;
+      lotesPorAno[ln.ano].push({
+        lote, cultura, porFruto, qtd: porFruto ? ln.frutos : ln.kg, receita: ln.receita, receitaPolpa: ln.receitaPolpa,
+        fase: faseLote(lote, cultura, ln.ano, porFruto ? ln.frutos : ln.kg),
+      });
+    });
+  }
+  for (const a of anosProj) lotesPorAno[a].sort((x, y) => y.receita - x.receita);
 
   // Já registrado (colheitas lançadas × preço in natura), por ano
   const realizado = {};
@@ -552,26 +563,34 @@ export default function ProjecoesPainel() {
         </div>
       </div>
 
-      <ResumoProjecao total={total} rotuloPeriodo={rotuloPeriodo} temPolpa={temFruta} />
+      {/* O período inteiro: um card só */}
+      <ResumoProjecao total={total} rotuloPeriodo={rotuloPeriodo} temPolpa={temFruta}>
+        <ReceitaPorAno linhas={linhas} realizado={realizado} />
+      </ResumoProjecao>
+
+      <ConsolidacaoCard rampa={rampa} ano={anoCons} receitaAno={receitaCons} foraDaConta={foraDaConta} />
 
       <div className="grid grid-cols-2 gap-2 -mt-2">
         <Indicador Icon={Leaf} rotulo="Lotes ativos" valor={lotesFiltrados.length} />
         <Indicador Icon={TrendingUp} rotulo="Área cultivada" valor={`${areaFilt.toFixed(2)} ha`} />
       </div>
 
+      {/* Cada ano no seu card: colheita, culturas (fresco × polpa) e lotes */}
       <Secao
-        titulo={anosProj.length === 1 ? `Receita de ${anosProj[0]}` : 'Receita ano a ano'}
-        sub={anosProj.length === 1 ? 'Quanto cada cultura deve render no ano.' : 'Quando o dinheiro entra, ano por ano.'}
+        titulo={anosProj.length === 1 ? `Detalhe de ${anosProj[0]}` : 'Ano a ano'}
+        sub="O que se colhe e quanto entra em cada ano, por cultura e por lote."
         delay={0.05}
       >
-        <ReceitaPorAno linhas={linhas} realizado={realizado} />
+        {linhas.map((ln, i) => (
+          <AnoCard key={ln.ano} linha={ln} lotes={lotesPorAno[ln.ano]} fases={fasesPorAno[ln.ano]} realizado={realizado[ln.ano] || 0} i={i} />
+        ))}
       </Secao>
 
       {itensMix.length > 0 && (
         <Secao
-          titulo={temFruta ? 'Destino da colheita: fresco + polpa' : 'Preços de venda'}
+          titulo={temFruta ? 'Destino da colheita e preços' : 'Preços de venda'}
           sub={temFruta
-            ? 'Divida cada fruta entre venda in natura e polpa: a projeção soma as duas. Os valores ficam salvos neste aparelho.'
+            ? 'Divida cada fruta entre venda in natura e polpa: os cards dos anos somam as duas. Fica salvo neste aparelho.'
             : 'Ajuste o preço por kg de cada cultura. Fica salvo neste aparelho.'}
           delay={0.1}
         >
@@ -579,14 +598,8 @@ export default function ProjecoesPainel() {
         </Secao>
       )}
 
-      <CollapsibleCard label="Receita por lote" delay={0.15}>
-        <ReceitaPorLoteCard itens={itensLote} />
-      </CollapsibleCard>
       <CollapsibleCard label="Próximas colheitas" delay={0.2}>
         <ProximasColheitasCard lotes={lotesFiltrados} />
-      </CollapsibleCard>
-      <CollapsibleCard label="Produção em kg (detalhe)" defaultOpen={false}>
-        <ProjecaoKgCard lotes={lotesFiltrados} eventosColheita={eventosColheita} allLotes={lotes} anos={anosProj} />
       </CollapsibleCard>
       <CollapsibleCard label="Desempenho por ciclo" defaultOpen={false}>
         <BenchmarkingCiclosCard ciclosHistorico={ciclosHistorico} lotesAtivos={lotesAtivos} />

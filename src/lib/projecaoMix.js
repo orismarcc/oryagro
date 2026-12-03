@@ -183,3 +183,57 @@ export function lerMixSalvo(storage = globalThis.localStorage) {
 export function salvarMix(todos, storage = globalThis.localStorage) {
   try { storage?.setItem(CHAVE_MIX, JSON.stringify(todos || {})); } catch { /* cota/privado */ }
 }
+
+/* ─── Fase da produção e consolidação ───────────────────────── */
+
+const PLENA = 0.999;
+
+/**
+ * Fase da produção no ano, pelo fator da curva (0 = nada, 1 = pleno).
+ * `fatorAnterior` é o fator do ano anterior (0 → este é o 1º ano de colheita).
+ */
+export function faseProducao(fator, fatorAnterior = 0) {
+  const f = clamp(num(fator), 0, 1.5);
+  const p = Math.round(Math.min(f, 1) * 100);
+  if (f <= 0) return { chave: 'sem', pct: 0, rotulo: 'Sem colheita' };
+  if (f >= PLENA) return { chave: 'plena', pct: 100, rotulo: num(fatorAnterior) <= 0 ? '1º ano · já em produção plena' : 'Produção plena' };
+  if (num(fatorAnterior) <= 0) return { chave: 'inicio', pct: p, rotulo: `1º ano de colheita · ${p}% do pleno` };
+  return { chave: 'crescendo', pct: p, rotulo: `Crescendo · ${p}% do pleno` };
+}
+
+/**
+ * Fator da cultura no ano juntando os lotes dela: média ponderada pela
+ * produção plena de cada lote (lote maior pesa mais).
+ *
+ * @param {Array<{fator:number, peso:number}>} partes
+ */
+export function fatorPonderado(partes = []) {
+  let soma = 0, pesos = 0;
+  for (const { fator, peso } of partes) {
+    const w = Math.max(0, num(peso)) || 1;
+    soma += clamp(num(fator), 0, 1.5) * w;
+    pesos += w;
+  }
+  return pesos > 0 ? soma / pesos : 0;
+}
+
+/**
+ * 1º ano (a partir de `anoInicio`, até `limite` anos à frente) em que TODOS os
+ * lotes estão em produção plena — daí em diante a receita é a "de cruzeiro",
+ * a expectativa realista. Lotes de colheita única por ciclo (por fruto) ficam
+ * de fora (`ignorar`). Devolve null se não houver lote aplicável ou se não
+ * consolidar dentro do limite.
+ *
+ * @param {object}   p
+ * @param {Array}    p.lotes
+ * @param {Function} p.fatorDe   (lote, ano) → fator da curva
+ * @param {Function} [p.ignorar] (lote) → true para deixar de fora
+ */
+export function anoConsolidacao({ lotes = [], fatorDe, ignorar = () => false, anoInicio, limite = 10 }) {
+  const alvo = lotes.filter((l) => !ignorar(l));
+  if (!alvo.length) return null;
+  for (let ano = anoInicio; ano <= anoInicio + limite; ano++) {
+    if (alvo.every((l) => num(fatorDe(l, ano)) >= PLENA)) return ano;
+  }
+  return null;
+}

@@ -1,24 +1,24 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtReaisCurto, fmtQtd } from './formato';
+import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtReaisCurto } from './formato';
 
-const ALTURA = 140;
+const ALTURA = 96;
 const mola = { duration: 0.7, ease: [0.16, 1, 0.3, 1] };
 
 /**
- * Gráfico da receita: com vários anos, uma coluna por ano (in natura embaixo,
- * polpa em cima); com 1 ano, uma barra por cultura. `realizado` (por ano) mostra
- * o que já foi colhido/registrado.
+ * Colunas da receita por ano (in natura embaixo, polpa em cima), embutidas no
+ * card do período. `realizado` (por ano) marca o que já foi registrado.
+ * Só faz sentido com 2 anos ou mais (com 1 ano o card do ano já detalha).
  */
 export default function ReceitaPorAno({ linhas, realizado = {} }) {
-  if (!linhas.length) return null;
-  if (linhas.length === 1) return <PorCultura linha={linhas[0]} />;
+  if (linhas.length < 2) return null;
 
   const max = Math.max(1, ...linhas.map((l) => Math.max(l.receita, realizado[l.ano] || 0)));
   const temReceita = linhas.some((l) => l.receita > 0);
 
   return (
-    <div className="card px-3 pt-3.5 pb-3">
+    <div className="mt-3.5 pt-3 border-t border-neutral-100">
+      <p className="text-[11px] font-semibold text-muted-foreground mb-1">Receita de cada ano</p>
       {!temReceita && <SemProducao />}
       <div className="flex items-end justify-around gap-2" style={{ height: ALTURA + 34 }}>
         {linhas.map((l, i) => {
@@ -64,44 +64,10 @@ export default function ReceitaPorAno({ linhas, realizado = {} }) {
           </span>
         )}
       </div>
-      <p className="mt-1.5 text-[10.5px] text-muted-foreground leading-snug">
-        A receita cresce conforme as plantas amadurecem (curva de produção de cada cultura).
-      </p>
     </div>
   );
 }
 
-function PorCultura({ linha }) {
-  const itens = Object.values(linha.porCultura).sort((a, b) => b.receita - a.receita);
-  const max = Math.max(1, ...itens.map((x) => x.receita));
-  return (
-    <div className="card px-3.5 py-3.5">
-      <p className="text-[11.5px] font-semibold text-muted-foreground mb-2">De onde vem a receita de {linha.ano}</p>
-      {!itens.length && <SemProducao />}
-      <div className="flex flex-col gap-2.5">
-        {itens.map((x, i) => (
-          <div key={x.cultura.id}>
-            <div className="flex items-center justify-between text-[11.5px]">
-              <span className="font-semibold text-foreground truncate">{x.cultura.emoji} {x.cultura.nome}
-                <span className="font-normal text-muted-foreground"> · {fmtQtd(x.kg, x.porFruto)}</span>
-              </span>
-              <span className="font-bold text-foreground tabular-nums">{fmtReais(x.receita)}</span>
-            </div>
-            <div className="mt-1 h-3 rounded-full overflow-hidden flex" style={{ background: 'var(--color-neutral-100)', width: '100%' }}>
-              <motion.div style={{ background: COR_IN_NATURA }} initial={{ width: 0 }} animate={{ width: `${(x.receitaInNatura / max) * 100}%` }} transition={{ ...mola, delay: i * 0.07 }} />
-              <motion.div style={{ background: COR_POLPA }} initial={{ width: 0 }} animate={{ width: `${(x.receitaPolpa / max) * 100}%` }} transition={{ ...mola, delay: 0.1 + i * 0.07 }} />
-            </div>
-          </div>
-        ))}
-      </div>
-      {itens.some((x) => x.receitaPolpa > 0) && (
-        <div className="mt-2.5 flex gap-3 text-[10.5px] text-muted-foreground">
-          <Leg cor={COR_IN_NATURA} t="In natura" /><Leg cor={COR_POLPA} t="Polpa" />
-        </div>
-      )}
-    </div>
-  );
-}
 
 function Leg({ cor, t }) {
   return <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: cor }} />{t}</span>;

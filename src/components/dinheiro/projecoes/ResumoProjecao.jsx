@@ -8,7 +8,7 @@ import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso, fmtQtd, pct } from './form
  * Cartão principal: quanto entra no período e de onde vem — a conta inteira
  * em três passos (colheita → destino → dinheiro), animada.
  */
-export default function ResumoProjecao({ total, rotuloPeriodo, temPolpa }) {
+export default function ResumoProjecao({ total, rotuloPeriodo, temPolpa, children }) {
   const pctReceitaPolpa = pct(total.receitaPolpa, total.receita);
   // Colheita em kg e/ou frutos (abacaxi é vendido por fruto)
   const colheita = [total.kg > 0 && fmtPeso(total.kg), total.frutos > 0 && fmtQtd(total.frutos, true)].filter(Boolean);
@@ -20,7 +20,7 @@ export default function ResumoProjecao({ total, rotuloPeriodo, temPolpa }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
     >
-      <p className="text-[11.5px] font-semibold text-muted-foreground">Receita bruta prevista · {rotuloPeriodo}</p>
+      <p className="text-[11.5px] font-semibold text-muted-foreground">{rotuloPeriodo.includes(' a ') ? 'Total do período' : 'Receita bruta prevista'} · {rotuloPeriodo}</p>
       <NumeroAnimado
         valor={total.receita}
         formatar={fmtReais}
@@ -63,6 +63,7 @@ export default function ResumoProjecao({ total, rotuloPeriodo, temPolpa }) {
         <Seta i={1} />
         <Passo i={2} Icon={Wallet} titulo="Dinheiro" valor={fmtReais(total.receita)} sub="antes dos custos" />
       </div>
+      {children}
     </motion.div>
   );
 }

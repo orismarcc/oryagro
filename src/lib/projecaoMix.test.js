@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   mixPadrao, dividirColheita, comparativoKg, projetarAnosMix, somarPeriodo,
   lerMixSalvo, salvarMix, podePolpa, RENDIMENTO_PADRAO, frutosNoAno, diaColheitaGuia,
+  faseProducao, fatorPonderado, anoConsolidacao,
 } from './projecaoMix';
 
 const maracuja = { id: 'maracuja', venda: { precoUnitario: 7 } };
@@ -143,5 +144,29 @@ describe('frutosNoAno (abacaxi: 1 fruto por planta na colheita)', () => {
   it('dia da colheita vem do guia', () => {
     expect(diaColheitaGuia({ cronograma: [{ dia: 60, tipo: 'adubo' }, { dia: 450, tipo: 'colheita' }] })).toBe(450);
     expect(diaColheitaGuia({})).toBe(null);
+  });
+});
+
+describe('fase da produção e consolidação', () => {
+  it('faseProducao pelo fator da curva', () => {
+    expect(faseProducao(0).chave).toBe('sem');
+    expect(faseProducao(0.6, 0)).toMatchObject({ chave: 'inicio', pct: 60 });
+    expect(faseProducao(0.85, 0.6)).toMatchObject({ chave: 'crescendo', pct: 85 });
+    expect(faseProducao(1, 0.85)).toMatchObject({ chave: 'plena', rotulo: 'Produção plena' });
+    expect(faseProducao(1, 0).rotulo).toMatch(/1º ano/);
+  });
+  it('fatorPonderado: lote maior pesa mais', () => {
+    expect(fatorPonderado([{ fator: 1, peso: 3000 }, { fator: 0, peso: 1000 }])).toBeCloseTo(0.75);
+    expect(fatorPonderado([])).toBe(0);
+  });
+  it('anoConsolidacao: todos os lotes plenos; colheita única fica de fora', () => {
+    // maracujá plantado 2026 (0, .6, 1) e acerola 2026 (0, .1, .3, .6, .85, 1)
+    const curvas = { maracuja: [0, 0.6, 1, 1, 1, 1, 1], acerola: [0, 0.1, 0.3, 0.6, 0.85, 1, 1] };
+    const lotes = [{ c: 'maracuja', p: 2026 }, { c: 'acerola', p: 2026 }, { c: 'abacaxi', p: 2026 }];
+    const fatorDe = (l, ano) => (curvas[l.c] ? curvas[l.c][Math.min(ano - l.p, 6)] ?? 1 : 0);
+    const ignorar = (l) => l.c === 'abacaxi';
+    expect(anoConsolidacao({ lotes, fatorDe, ignorar, anoInicio: 2027 })).toBe(2031);
+    expect(anoConsolidacao({ lotes: lotes.slice(0, 1), fatorDe, anoInicio: 2027 })).toBe(2028);
+    expect(anoConsolidacao({ lotes: lotes.slice(2), fatorDe, ignorar, anoInicio: 2027 })).toBe(null);
   });
 });
