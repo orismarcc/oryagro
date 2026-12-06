@@ -1,5 +1,6 @@
 import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
+import { tirarComprasMae } from '../lib/despesasCategoria';
 
 /**
  * Carrega todos os dados brutos para a DRE:
@@ -31,7 +32,7 @@ export async function loadDreRawData() {
 
     supabase
       .from('despesas')
-      .select('id, plantio_id, categoria, subcategoria, descricao, prestador, valor, data')
+      .select('id, plantio_id, propriedade_id, despesa_origem_id, categoria, subcategoria, descricao, prestador, valor, data')
       .order('data', { ascending: false }),
 
     supabase
@@ -56,7 +57,9 @@ export async function loadDreRawData() {
   return {
     vendas:     vendasRes.data     || [],
     movimentos: movimentosRes.data || [],
-    despesas:   despesasRes.data   || [],
+    // Compra da propriedade: só as filhas (a mãe sem lote repetia o dinheiro
+    // e entrava como "custo indireto", contando a compra em dobro).
+    despesas:   tirarComprasMae(despesasRes.data || []),
     plantios:   plantiosRes.data   || [],
     insumosComCompra: [...new Set((comprasRes.data || []).map(r => r.insumo_id))],
   };

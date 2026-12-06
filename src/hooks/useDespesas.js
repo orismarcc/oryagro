@@ -1,5 +1,6 @@
 import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
+import { tirarComprasMae } from '../lib/despesasCategoria';
 import { insertOfflineSafe } from '../lib/outbox';
 import { upsertInsumo, addMovimento, loadEstoque } from './useGestao';
 import { qtdNaUnidadeDoEstoque } from './useAtividades';
@@ -212,9 +213,7 @@ export async function loadTodasDespesas(propriedadeId = null) {
   if (error) { logDbError('loadTodasDespesas', error); return []; }
   // Compra da propriedade distribuída entre lotes: conta só os destinos (a
   // "mãe" repete o mesmo dinheiro).
-  const rows = data || [];
-  const maes = new Set(rows.map(d => d.despesa_origem_id).filter(Boolean));
-  return rows.filter(d => !maes.has(d.id));
+  return tirarComprasMae(data || []);
 }
 
 const normNome = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();

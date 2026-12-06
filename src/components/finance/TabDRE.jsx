@@ -8,8 +8,10 @@ import { aggregateDreEntry } from '../../lib/financeiro';
 import { exportFinanceiroCsv } from '../../lib/exportCsv';
 import RentabilidadePorCultura from './RentabilidadePorCultura';
 import LoteCard from './LoteCard';
+import DespesasCategoriasCard from '../dinheiro/despesas/DespesasCategoriasCard';
 
-function TabDRE({ rawData, loading, propriedades }) {
+
+function TabDRE({ rawData, loading, propriedades }) {
   const [anoFiltro, setAnoFiltro] = useState('');
   const [propFiltro, setPropFiltro]       = useState('');
   const [culturaFiltro, setCulturaFiltro] = useState('');
@@ -158,6 +160,23 @@ import LoteCard from './LoteCard';
     exportFinanceiroCsv({ vendas, despesas, nomePlantio, produtoPlantio, sufixo });
   };
 
+  // Despesas do card "Para onde vai o dinheiro" — mesmos filtros da tela.
+  // Sem lote (custo da propriedade) entra pela propriedade da despesa e sai
+  // quando há filtro de cultura.
+  const despesasFiltradas = (rawData?.despesas || []).filter((d) => {
+    if (!d.data || !noPeriodo(d.data)) return false;
+    if (!d.plantio_id) {
+      if (culturaFiltro) return false;
+      return !propFiltro || String(d.propriedade_id || '__sem__') === propFiltro;
+    }
+    const lote = plantioById[String(d.plantio_id)];
+    if (culturaFiltro && lote?.cultura_id !== culturaFiltro) return false;
+    return plantioNoFiltroProp(d.plantio_id);
+  });
+  const rotuloPeriodo = anoFiltro
+    ? (periodMode === 'safra' ? `Safra ${anoFiltro}` : String(anoFiltro))
+    : (periodMode === 'safra' ? 'todas as safras' : 'todos os anos');
+
   if (loading) return <Spinner />;
   if (anosDisponiveis.length === 0) return <EmptyState />;
 
@@ -242,6 +261,12 @@ import LoteCard from './LoteCard';
           Exportar CSV (vendas e despesas)
         </button>
       </div>
+
+      <DespesasCategoriasCard
+        despesas={despesasFiltradas}
+        nomeLote={nomePlantio}
+        rotuloPeriodo={rotuloPeriodo}
+      />
 
       {/* Cards por propriedade */}
       {Object.entries(propriedadeGroups).map(([pid, lotesDoGrupo]) => {
