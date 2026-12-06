@@ -1,7 +1,7 @@
 import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
 import { insertOfflineSafe } from '../lib/outbox';
-import { upsertInsumo, addMovimento } from './useGestao';
+import { upsertInsumo, addMovimento, loadEstoque } from './useGestao';
 import { qtdNaUnidadeDoEstoque } from './useAtividades';
 
 // ── Category definitions ─────────────────────────────────────────────────────
@@ -219,6 +219,51 @@ export async function loadTodasDespesas(propriedadeId = null) {
 
 const normNome = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
+/** Categorias de despesa que são compra de material de estoque. */
+export const CATS_ESTOQUE = ['Insumos Agrícolas', 'Embalagem e Comercialização'];
+
+/**
+ * Item do estoque da compra: o escolhido (`insumoId`) ou um já existente com o
+ * mesmo nome e unidade na propriedade. null = criar um novo.
+ */
+export function acharItemEstoque(estoque = [], { insumoId = null, nome, unidade, propriedadeId = null }) {
+  if (insumoId) return estoque.find(i => String(i.id) === String(insumoId)) || null;
+  return estoque.find(i => normNome(i.nome) === normNome(nome) && normNome(i.unidade) === normNome(unidade)
+    && (!propriedadeId || !i.propriedade_id || i.propriedade_id === propriedadeId)) || null;
+}
+
+/**
+ * Dá entrada de uma compra JÁ GRAVADA no estoque da propriedade: acha o item
+ * (nome + unidade) ou cria; a entrada fica ligada à despesa (editar a despesa
+ * ajusta o estoque pelo gatilho do banco). Usada pela compra com divisão
+ * entre sócios (antes ela não dava entrada nenhuma).
+ *
+ * @returns {Promise<{ ok: boolean, motivo?: 'unidade'|'insumo'|'movimento', unidadeEstoque?: string }>}
+ */
+export async function darEntradaCompra({ propriedadeId, nome, quantidade, unidade, valor, data, despesaId, plantioId = null }) {
+  const qtd = Number(quantidade);
+  if (!(qtd > 0) || !nome?.trim() || !propriedadeId) return { ok: false, motivo: 'insumo' };
+  const valorNum = Number(valor) || 0;
+  let item = acharItemEstoque(await loadEstoque(propriedadeId), { nome, unidade, propriedadeId });
+  let qtdEstoque = qtd;
+  if (item) {
+    qtdEstoque = qtdNaUnidadeDoEstoque(qtd, unidade, item.unidade);
+    if (qtdEstoque == null) return { ok: false, motivo: 'unidade', unidadeEstoque: item.unidade };
+  } else {
+    item = await upsertInsumo({
+      nome: nome.trim(), unidade: unidade || 'un', propriedadeId,
+      preco_unitario: valorNum > 0 ? valorNum / qtd : 0,
+    });
+    if (!item) return { ok: false, motivo: 'insumo' };
+  }
+  const mov = await addMovimento({
+    insumoId: item.id, tipo: 'entrada', quantidade: qtdEstoque,
+    observacao: `Compra: ${nome.trim()}`, data, plantioId, despesaId,
+    precoUnitarioMovimento: valorNum > 0 ? valorNum / qtdEstoque : null,
+  });
+  return mov ? { ok: true } : { ok: false, motivo: 'movimento' };
+}
+
 /**
  * Registra uma COMPRA/DESPESA — usada pelo Anotar e pela aba Finanças do lote.
  *
@@ -248,10 +293,7 @@ export async function registrarCompra({
   let qtdEstoque = null;
   if (entradaEstoque && temQtd) {
     const nome = (nomeInsumo || produto || subcategoria || categoria || '').trim();
-    item = insumoId
-      ? estoque.find(i => String(i.id) === String(insumoId)) || null
-      : estoque.find(i => normNome(i.nome) === normNome(nome) && normNome(i.unidade) === normNome(unidade)
-          && (!propriedadeId || !i.propriedade_id || i.propriedade_id === propriedadeId)) || null;
+    item = acharItemEstoque(estoque, { insumoId, nome, unidade, propriedadeId });
     if (item) {
       qtdEstoque = qtdNaUnidadeDoEstoque(qtd, unidade, item.unidade);
       if (qtdEstoque == null) return { ok: false, motivo: 'unidade', unidadeEstoque: item.unidade };

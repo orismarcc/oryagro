@@ -10,7 +10,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Loader2, Check, Paperclip, Divide, Users, Layers } from 'lucide-react';
-import { CATEGORIAS_DESPESA, getUnidade } from '../../hooks/useDespesas';
+import { CATEGORIAS_DESPESA, CATS_ESTOQUE, getUnidade } from '../../hooks/useDespesas';
 import { loadLotesByPropriedade } from '../../hooks/useSupabaseSync';
 import { loadMembrosPorLotes, registrarCompraPropriedade, uploadComprovante } from '../../hooks/useRateio';
 import { hojeLocalISO } from '../../hooks/useAtividades';
@@ -34,6 +34,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
   const [form, setForm] = useState({
     data: hojeLocalISO(), produto: '', categoria: 'Insumos Agrícolas', subcategoria: '',
     quantidade: '', unidade: getUnidade('Insumos Agrícolas', ''), valor: '', prestador: '', observacao: '',
+    entradaEstoque: true,
   });
   // destinos[loteId] = { ativo, quantidade, valor, valorManual, rateio: { linhas, pagadorId } }
   const [destinos, setDestinos] = useState({});
@@ -58,6 +59,8 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
   const qtdTotal = numero(form.quantidade);
   const valorTotal = numero(form.valor);
   const temQtd = Number.isFinite(qtdTotal) && qtdTotal > 0;
+  // Compra de insumo/embalagem com quantidade entra no estoque da propriedade
+  const vaiProEstoque = temQtd && CATS_ESTOQUE.includes(form.categoria) && form.entradaEstoque && !!form.produto.trim();
 
   const setCampo = (k, v) => setForm(f => {
     const n = { ...f, [k]: v };
@@ -129,6 +132,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
         produto: form.produto, prestador: form.prestador, observacao: form.observacao,
         quantidade: temQtd ? qtdTotal : null, unidade: form.unidade, valor: valorTotal,
         descricao: notaRateio,
+        entradaEstoque: vaiProEstoque,
         destinos: modo === 'pessoas'
           ? Object.entries(rateioPessoas.porLote).map(([loteId, l]) => ({
               plantioId: loteId,
@@ -148,7 +152,12 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
         const up = await uploadComprovante(r.despesaId, f);
         if (!up || up.erro) toast.error(`O comprovante "${f.name}" não subiu (foto ou PDF de até 10 MB).`);
       }
-      toast.success('Compra lançada e distribuída ✓');
+      if (r.estoque && !r.estoque.ok) {
+        toast.warning(r.estoque.motivo === 'unidade'
+          ? `Compra salva, mas não entrou no estoque: ${form.unidade} não converte para ${r.estoque.unidadeEstoque}, a unidade do item.`
+          : 'Compra salva, mas não entrou no estoque. Dê a entrada pela tela Estoque.');
+      }
+      toast.success(vaiProEstoque && r.estoque?.ok ? 'Compra lançada, distribuída e no estoque ✓' : 'Compra lançada e distribuída ✓');
       onSaved?.();
       onClose();
     } finally {
@@ -204,6 +213,17 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
             </div>
             {temQtd && Number.isFinite(valorTotal) && valorTotal > 0 && (
               <p className="text-[11px] text-muted-foreground mt-1">= {fmtBRL(valorTotal / qtdTotal)} por {form.unidade || 'un'}</p>
+            )}
+            {temQtd && CATS_ESTOQUE.includes(form.categoria) && (
+              <label className="flex items-center gap-2 mt-2.5 text-[12.5px] font-semibold text-foreground">
+                <input type="checkbox" checked={form.entradaEstoque}
+                  onChange={e => setCampo('entradaEstoque', e.target.checked)}
+                  className="w-4 h-4" style={{ accentColor: BRAND }} />
+                Dar entrada no estoque da propriedade (cria o item se não existir)
+              </label>
+            )}
+            {temQtd && CATS_ESTOQUE.includes(form.categoria) && form.entradaEstoque && !form.produto.trim() && (
+              <p className="text-[11px] mt-1" style={{ color: 'var(--color-orange-800)' }}>Informe o produto para dar entrada no estoque.</p>
             )}
           </div>
 

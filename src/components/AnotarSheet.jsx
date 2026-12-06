@@ -19,7 +19,7 @@ import {
   CATEGORIAS_ATIVIDADE, getCategoria, STATUS, dataDoLancamento, hojeLocalISO,
   gerarDatas, qtdNaUnidadeDoEstoque, salvarLancamentos, editarLancamento,
 } from '../hooks/useAtividades';
-import { CATEGORIAS_DESPESA, getUnidade, registrarCompra } from '../hooks/useDespesas';
+import { CATEGORIAS_DESPESA, CATS_ESTOQUE, getUnidade, registrarCompra } from '../hooks/useDespesas';
 import { loadEstoque } from '../hooks/useGestao';
 import * as safeStorage from '../lib/safeStorage';
 
@@ -27,7 +27,6 @@ const BRAND = 'var(--color-accent-700)';
 const UNIDADES_DOSE    = ['g', 'kg', 'mL', 'L', 'un'];
 const UNIDADES_COLHEITA = ['kg', 'cx', 'un', 't'];
 const UNIDADES_COMPRA  = ['kg', 'g', 'L', 'mL', 'un', 'sc', 't'];
-const CATS_ESTOQUE = ['Insumos Agrícolas', 'Embalagem e Comercialização'];
 const LS_ULTIMOS = 'anotar_ultimos_lotes';
 
 const MODOS = [

@@ -8,6 +8,7 @@ import { logDbError } from '../lib/logger';
 import { clientUuid } from '../lib/outbox';
 import { hojeLocalISO } from './useAtividades';
 import { credoresDaParte } from '../lib/rateio';
+import { darEntradaCompra } from './useDespesas';
 
 const BUCKET = 'oryagro-attachments';
 
@@ -201,10 +202,12 @@ export async function removeComprovante(anexo) {
  * que conta no lote. Cada destino pode levar seu rateio entre membros.
  *
  * destinos = [{ plantioId, quantidade, valor, rateio: [{membroId, valor, status}], pagadorMembroId }]
+ * entradaEstoque = true → dá entrada da quantidade total no estoque da propriedade
+ *   (`estoque` no retorno: { ok, motivo, unidadeEstoque }).
  */
 export async function registrarCompraPropriedade({
   propriedadeId, data, categoria, subcategoria, produto, descricao, prestador,
-  quantidade, unidade, valor, observacao, destinos = [],
+  quantidade, unidade, valor, observacao, destinos = [], entradaEstoque = false,
 }) {
   const userId = await getUserId();
   if (!userId) return { ok: false, motivo: 'sessao' };
@@ -236,7 +239,16 @@ export async function registrarCompraPropriedade({
     if (d.rateio?.length) await salvarRateio(filha.id, d.rateio, d.pagadorMembroId);
     filhas.push(filha);
   }
-  return { ok: true, despesaId: mae.id, filhas };
+
+  // Entrada no estoque da propriedade (a quantidade TOTAL, ligada à despesa mãe).
+  let estoque = null;
+  if (entradaEstoque && qtd > 0) {
+    estoque = await darEntradaCompra({
+      propriedadeId, nome: produto || subcategoria || categoria, quantidade: qtd, unidade,
+      valor: mae.valor, data, despesaId: mae.id,
+    });
+  }
+  return { ok: true, despesaId: mae.id, filhas, estoque };
 }
 
 /** Compras da propriedade (mães) com seus destinos. */
