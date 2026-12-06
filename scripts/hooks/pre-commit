@@ -1,0 +1,23 @@
+#!/bin/sh
+# OryAgro — pre-commit (cópia versionada; instalar com:
+#   cp scripts/hooks/pre-commit .git/hooks/pre-commit)
+# 1) bloqueia harness de teste e avisa migration não registrada
+# 2) valida as migrations staged (scripts/validate-migrations.js)
+
+node scripts/hooks/checar-commit.mjs || exit 1
+
+STAGED=$(git diff --cached --name-only --diff-filter=ACM | grep "^supabase/migrations/" | grep "\.sql$")
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+
+echo ""
+echo "🔍 Migrations staged detectadas — executando validação..."
+echo ""
+node scripts/validate-migrations.js
+if [ $? -ne 0 ]; then
+  echo "❌ Commit bloqueado pelo Migration Validator."
+  echo "   Corrija os erros acima e tente novamente."
+  exit 1
+fi
+exit 0

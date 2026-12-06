@@ -9,6 +9,14 @@ App de gestão agrícola (PWA web — **não há app nativo/APK, por decisão do
 - Teste no navegador o que for visível. A maioria das telas exige login: sem credencial, valide com um harness temporário em `src/main.jsx` e **diga claramente o que não pôde ser testado**. Nunca commite o harness.
 - Banco: com o conector MCP do Supabase disponível (`.mcp.json`), aplique a migration você mesmo, **verifique o resultado com uma consulta** e salve o mesmo SQL em `supabase/migrations/AAAAMMDD_nome.sql`; registre em `supabase_migrations.schema_migrations` com `version` = `AAAAMMDD` + 2 dígitos de sequência no dia (ordem alfabética dos arquivos) e `name` = resto do nome (histórico local = remoto). Para testar gatilhos, use transação que termina em `RAISE EXCEPTION` (tudo é desfeito).
 - Não invente: em doses, regras agronômicas ou dados do usuário, siga o guia da cultura (`src/data/culturas.js`) e pergunte quando faltar informação.
+- **Skills do projeto** (`.claude/skills/`) — use antes de agir:
+  - `oryagro-impacto`: o que mais conferir quando mudar X (mapa de dependências).
+  - `oryagro-dados`: banco, backup, gatilhos, migrations; nunca criar contas/senhas.
+  - `oryagro-pronto`: checklist de pronto, commit, deploy e verificação.
+  - `oryagro-agronomia`: doses, defensivos, intervalos, culturas, polpa e preços.
+  - `oryagro-tela`: padrão visual/comportamento e harness.
+  - **Regra viva:** quando uma regra mudar (padrão visual, gatilho, processo, regra agronômica, dependência nova), atualize a skill correspondente **e** este arquivo **no mesmo commit**.
+- **Hooks:** o `pre-commit` (cópia versionada em `scripts/hooks/pre-commit`; instalar com `cp scripts/hooks/pre-commit .git/hooks/pre-commit`) bloqueia o harness (`src/__harness*` ou a linha `?harness` no `src/main.jsx`) e avisa migration não registrada no banco (`scripts/hooks/checar-commit.mjs`). No Claude Code, `.claude/settings.json` lembra de registrar migration e de atualizar a `oryagro-tela` ao editar estilos base (`scripts/hooks/lembrar-migration.mjs`).
 
 ## 3. Infraestrutura
 | Serviço | Identificador |
@@ -19,7 +27,7 @@ App de gestão agrícola (PWA web — **não há app nativo/APK, por decisão do
 | Vercel | projeto `oryagro` (`prj_12WbKrOQwd6vR4Zzw8Q7sdchPkAN`, time `team_Ljm5PgjI6A4F49Q2TwF7dNcR`) → https://oryagro.vercel.app — **sem integração Git**: só publica via `vercel --prod` |
 | APIs externas (sem chave) | Open-Meteo (clima/geocoding), tiles OSM e Esri ArcGIS |
 
-**Fora do Git (precisam acompanhar a pasta):** `.env.local` (URL/anon key do Supabase + `SUPABASE_ACCESS_TOKEN`), `.vercel/project.json`, `supabase/.temp/` (project-ref usado por `npm run schema:check`), `.git/hooks/pre-commit` (validador de migrations). Recriáveis: `node_modules/`, `dist/`.
+**Fora do Git (precisam acompanhar a pasta):** `.env.local` (URL/anon key do Supabase + `SUPABASE_ACCESS_TOKEN`), `.vercel/project.json`, `supabase/.temp/` (project-ref usado por `npm run schema:check`), `.git/hooks/pre-commit` (harness + migrations; recriar a partir de `scripts/hooks/pre-commit`). Recriáveis: `node_modules/`, `dist/`.
 
 ## 4. Segurança
 - O frontend só conhece `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (`src/lib/supabase.js`). **Nunca** coloque `SUPABASE_ACCESS_TOKEN`, service role ou qualquer segredo em variável `VITE_*` nem em código do `src/`. `.env*` e `*.key/*.pem/*.jks` estão no `.gitignore`.

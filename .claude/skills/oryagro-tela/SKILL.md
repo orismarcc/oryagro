@@ -1,0 +1,37 @@
+---
+name: oryagro-tela
+description: Padrão visual e de comportamento das telas do OryAgro (BoardUI, tokens de cor, Pele BoardUI, modais, rolagem, mobile/PWA, offline, animações) e como testar no harness. Use ao criar ou alterar qualquer componente, tela, modal, card ou estilo.
+---
+
+# OryAgro — padrão de tela
+
+Regras completas do design system: `AGENTS.md` (BoardUI) + CLAUDE.md §8. Resumo do que mais quebra:
+
+## Visual
+- **BoardUI** (`src/components/base/`): botão, input, select, switch, checkbox, tabs, modal, drawer, toast, chip… Tela nova usa esses; faltou → `npx boardui@latest add -y <nome>` (alias `@/`). Avisos = `useToast`.
+- **Cor só por token**: `var(--color-neutral-500)`, `var(--color-accent-700)`, `text-accent-700`… Nunca hex/`hsl()` soltos. Transparência: `color-mix(in srgb, X N%, transparent)`. Exceção (cor literal): recharts, SVG/canvas, Leaflet, PDF — lista `LITERAL` em `scripts/boardui-cores.mjs` (`node scripts/boardui-cores.mjs .` converte).
+- Verde principal = rampa `accent-*` (emerald; `--color-primary` = accent-700). Fonte Inter. Cards brancos `card` / `--radius-card`, fundo `neutral-50`, topo claro (`gradient-hero`). Cultura usa `cultura.cor` + `cultura.emoji`.
+- Cores de significado já usadas (manter): fresco/in natura `accent-600`, polpa `orange-500`; fases — 1º ano `orange-500`, crescendo `blue-500`, plena `accent-600`, colheita do ciclo `purple-500`.
+- **Pele BoardUI** (fim de `src/index.css`, com `!important`) reveste JSX antigo: se um estilo "não muda", conferir ali. Sem CAIXA ALTA, pesos 600, ícones 1.75.
+- Ícones: lucide-react no código existente (AGENTS.md cita remixicon para componentes BoardUI novos).
+- Trocou de ramo/pacotes → reiniciar o dev server (CSS velho).
+
+## Comportamento
+- **Mobile-first, poucos cliques.** Barra: Início · Agenda · [Anotar] · Estoque · Mais. Lote: Registros · Colheita · Finanças · Lote. Função nova entra no Anotar, no Início ou em Mais — não criar aba sem combinar. Abrir o Anotar: `useAnotar().anotar({...})`.
+- **Modal**: `createPortal` + `z-[70]` (barra inferior é `z-50`).
+- **Rolagem só no `<main>`**: `html/body/#root` com `height:100%` e `overflow:hidden`; contêiner `height:100%` (nunca `100dvh`); sem `scrollIntoView` em campo. Respeitar `env(safe-area-inset-*)`.
+- **Offline-safe**: gravações por `lib/outbox.js`; localStorage só via `lib/safeStorage.js`; tela não pode quebrar sem rede.
+- Guardas numéricas com `Number.isFinite` (não `!= null`); datas de hoje com `hojeLocalISO()`; effects que recarregam por id com flag `cancel`.
+- Seções secundárias começam recolhidas quando a tela é longa ("Mais detalhes").
+- Animação (framer-motion): entrada `opacity 0→1, y 10→0, 0.35s`, escalonar `delay: i*0.07`; barras crescem com `ease [0.16,1,0.3,1]`; números com `NumeroAnimado`; seletor com pílula `layoutId`; recolher com `AnimatePresence` + `height auto`.
+- Linguagem de produtor em pt-BR; números pt-BR.
+
+## Testar no navegador (harness)
+1. Inserir em `src/main.jsx` após a linha 7: `if (new URLSearchParams(location.search).has('harness')) await import('./__harness.jsx');`
+2. `preview_start` nome `oryagro-dev` (porta 5199) → `http://localhost:5199/?harness`. Fixtures em `src/__harness_fixtures.json` (backup antes de mexer; restaurar depois).
+3. Ver em `resize_window` mobile; checkbox/campos que o mobile esconde → 800×900. Esperar entre cliques em lote.
+4. Console sem erros; screenshot como prova; viewport de volta a desktop.
+5. **Remover o harness antes do commit** (`git checkout -- src/main.jsx`; nunca adicionar `src/__harness*`). Dizer o que não pôde ser testado (dados reais com login).
+
+## Manutenção
+**Mudou o padrão visual** (token, cor de significado, componente base, z-index, regra de rolagem, animação padrão, passo do harness) → **atualize esta skill, o CLAUDE.md §8 e, se for regra BoardUI, o AGENTS.md no mesmo commit**.
