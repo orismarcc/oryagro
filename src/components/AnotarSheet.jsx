@@ -6,21 +6,26 @@
  *    lotes de uma vez, com repetição "a cada N dias até…" e produto do estoque
  *    (a baixa — com conversão g→kg, mL→L — é feita pelo banco);
  *  - Colheita: quanto colheu → vira produção do lote automaticamente;
- *  - Compra: despesa + entrada no estoque, reaproveitando o item existente.
+ *  - Compra: despesa + entrada no estoque, reaproveitando o item existente;
+ *    vários itens da mesma nota ("+ Outro item") viram uma compra só, com
+ *    quem pagou / divisão entre os sócios e o comprovante uma vez para todos.
  * Funciona sem sinal: o que não sobe agora vai para a fila e sobe sozinho.
  * Também edita registros de atividade/colheita (modo `editar`).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Loader2, Check, ImagePlus, Repeat, CheckCircle2, CalendarClock, Package } from 'lucide-react';
+import { X, Loader2, Check, ImagePlus, Repeat, CheckCircle2, CalendarClock, Package, Plus, Pencil, Paperclip } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
 import { useToast } from '../context/ToastContext';
 import {
   CATEGORIAS_ATIVIDADE, getCategoria, STATUS, dataDoLancamento, hojeLocalISO,
   gerarDatas, qtdNaUnidadeDoEstoque, salvarLancamentos, editarLancamento,
 } from '../hooks/useAtividades';
-import { CATEGORIAS_DESPESA, CATS_ESTOQUE, getUnidade, registrarCompra } from '../hooks/useDespesas';
+import { CATEGORIAS_DESPESA, CATS_ESTOQUE, getUnidade } from '../hooks/useDespesas';
 import { loadEstoque } from '../hooks/useGestao';
+import { loadMembros, registrarNotaCompra } from '../hooks/useRateio';
+import { soSocios } from '../lib/rateio';
+import RateioEditor from './rateio/RateioEditor';
 import * as safeStorage from '../lib/safeStorage';
 
 const BRAND = 'var(--color-accent-700)';
@@ -47,6 +52,10 @@ const ontemISO = () => {
 const fmtBR = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 const fmtQ = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 const fmtBRL = (n) => Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const RATEIO_VAZIO = { linhas: [], pagadorId: '' };
+// Campos de UM item da compra (o resto do formulário é comum à nota toda)
+const CAMPOS_ITEM = ['catDespesa', 'subcatDespesa', 'produto', 'insumoId', 'quantidade', 'unidade', 'valor', 'entradaEstoque'];
 
 const formVazio = () => ({
   agendado: false,
@@ -85,11 +94,21 @@ export default function AnotarSheet({
   const [arquivos, setArquivos] = useState([]);
   const [estoque, setEstoque] = useState([]);
   const [saving, setSaving]   = useState(false);
+  // Compra: itens já adicionados à nota (o item em edição fica no `form`),
+  // sócios do lote, divisão/quem pagou e comprovantes da nota.
+  const [itens, setItens]       = useState([]);
+  const [membrosDe, setMembrosDe] = useState({ lote: null, lista: [] });
+  const [rateioDe, setRateioDe]   = useState({ lote: null, ...RATEIO_VAZIO });
+  const [comprovantes, setComprovantes] = useState([]);
+  const compRef = useRef(null);
 
   // ── Ao abrir: prepara o formulário ─────────────────────────────────────────
   useEffect(() => {
     if (!open) return;
     setArquivos([]);
+    setItens([]);
+    setRateioDe({ lote: null, ...RATEIO_VAZIO });
+    setComprovantes([]);
     setRepetir({ ativo: false, intervaloDias: 7, ate: '' });
     if (editar) {
       setModo(editar.categoria === 'colheita' ? 'colheita' : 'atividade');
@@ -150,6 +169,21 @@ export default function AnotarSheet({
   };
 
   const lotesSel = useMemo(() => lotes.filter(l => selIds.includes(l.id)), [lotes, selIds]);
+  const loteCompraId = ehCompra ? (lotesSel[0]?.id || null) : null;
+
+  // Sócios do lote da compra (para "quem pagou" e a divisão). A divisão é do
+  // lote em que foi feita: trocou de lote, começa de novo.
+  useEffect(() => {
+    if (!open || !loteCompraId) return undefined;
+    let cancel = false;
+    loadMembros(loteCompraId)
+      .then(ms => { if (!cancel) setMembrosDe({ lote: loteCompraId, lista: soSocios(ms) }); })
+      .catch(() => {});
+    return () => { cancel = true; };
+  }, [open, loteCompraId]);
+  const membros = loteCompraId && membrosDe.lote === loteCompraId ? membrosDe.lista : [];
+  const rateio = rateioDe.lote === loteCompraId ? { linhas: rateioDe.linhas, pagadorId: rateioDe.pagadorId } : RATEIO_VAZIO;
+  const setRateio = (v) => setRateioDe({ lote: loteCompraId, ...v });
   // Propriedade da compra: a do lote escolhido ou, sem lote, a única existente.
   const propsDosLotes = [...new Set(lotes.map(l => l.propriedade_id).filter(Boolean))];
   const propriedadeCompra = lotesSel[0]?.propriedade_id || (propsDosLotes.length === 1 ? propsDosLotes[0] : null);
@@ -203,33 +237,80 @@ export default function AnotarSheet({
     if (fotosPendentes) toast.warning(`${fotosPendentes} foto(s) não subiram${offline ? ' (sem sinal)' : ''}. Adicione depois em Editar.`);
   };
 
+  // ── Itens da compra (mesma nota) ───────────────────────────────────────────
+  const itemDoForm = () => Object.fromEntries(CAMPOS_ITEM.map(k => [k, form[k]]));
+  const itemVazio = !form.produto.trim() && !form.insumoId && !form.valor;
+  const nomeItem = (it) => (it.insumoId ? (estoque.find(i => String(i.id) === String(it.insumoId))?.nome || it.produto) : it.produto) || it.subcatDespesa || it.catDespesa;
+  /** Mensagem do que falta no item atual (null = ok). */
+  const faltaNoItem = () => {
+    if (!form.produto.trim() && !form.insumoId) return 'Informe o produto comprado.';
+    if (!(parseFloat(form.valor) > 0)) return 'Informe o valor pago.';
+    if (incompativel) return `${form.unidade} não converte para ${insumo?.unidade}: escolha uma unidade compatível.`;
+    return null;
+  };
+  const limparItem = () => set({ produto: '', insumoId: '', quantidade: '', valor: '', subcatDespesa: '', entradaEstoque: true });
+  const adicionarItem = () => {
+    const falta = faltaNoItem();
+    if (falta) { toast.error(falta); return; }
+    setItens(xs => [...xs, itemDoForm()]);
+    limparItem();
+  };
+  const editarItem = (i) => {
+    if (!itemVazio) {
+      const falta = faltaNoItem();
+      if (falta) { toast.error(`Termine o item em edição: ${falta.toLowerCase()}`); return; }
+    }
+    setItens(xs => {
+      const resto = xs.filter((_, k) => k !== i);
+      return itemVazio ? resto : [...resto, itemDoForm()];
+    });
+    set(itens[i]);
+  };
+  const removerItem = (i) => setItens(xs => xs.filter((_, k) => k !== i));
+  // O item em edição entra na nota se estiver preenchido (vazio + outros itens = ignorado)
+  const itensDaNota = itemVazio && itens.length ? itens : [...itens, itemDoForm()];
+  const totalNota = itensDaNota.reduce((s, it) => s + (parseFloat(it.valor) || 0), 0);
+
   const salvarCompra = async () => {
-    if (!form.produto.trim() && !form.insumoId) { toast.error('Informe o produto comprado.'); return; }
-    if (!(parseFloat(form.valor) > 0)) { toast.error('Informe o valor pago.'); return; }
-    if (!propriedadeCompra) { toast.error('Escolha o lote da compra.'); return; }
-    const r = await registrarCompra({
-      plantioId: lotesSel[0]?.id || null,
+    if (!(itemVazio && itens.length)) {
+      const falta = faltaNoItem();
+      if (falta) { toast.error(falta); return false; }
+    }
+    if (!propriedadeCompra) { toast.error('Escolha o lote da compra.'); return false; }
+    const r = await registrarNotaCompra({
+      plantioId: loteCompraId,
       propriedadeId: propriedadeCompra,
       data: form.data,
-      categoria: form.catDespesa,
-      subcategoria: form.subcatDespesa,
-      produto: form.produto.trim(),
-      quantidade: form.quantidade,
-      unidade: form.unidade,
-      valor: form.valor,
       observacao: form.observacao,
-      entradaEstoque: form.entradaEstoque && CATS_ESTOQUE.includes(form.catDespesa),
-      insumoId: form.insumoId || null,
       estoque: estoqueVisivel,
+      rateio: membros.length ? rateio : null,
+      arquivos: comprovantes,
+      itens: itensDaNota.map(it => ({
+        categoria: it.catDespesa,
+        subcategoria: it.subcatDespesa,
+        produto: String(it.produto || '').trim(),
+        quantidade: it.quantidade,
+        unidade: it.unidade,
+        valor: it.valor,
+        entradaEstoque: it.entradaEstoque && CATS_ESTOQUE.includes(it.catDespesa),
+        insumoId: it.insumoId || null,
+      })),
     });
+    const f = r.falhas[0];
     if (!r.ok) {
-      toast.error(r.motivo === 'unidade'
-        ? `${form.unidade} não converte para ${r.unidadeEstoque}, a unidade do item no estoque.`
+      toast.error(f?.motivo === 'unidade'
+        ? `${f.produto || 'Item'}: a unidade não converte para ${f.unidadeEstoque}, a do estoque.`
         : 'Não foi possível salvar a compra. Tente novamente.');
       return false;
     }
-    toast.success('Compra registrada!');
-    if (r.offline) toast.info('Sem sinal: ficou salva no aparelho e sobe sozinha quando a conexão voltar.');
+    if (r.falhas.length) toast.warning(`${r.salvos} item(ns) salvos; ${r.falhas.map(x => x.produto || 'item').join(', ')} não. Lance de novo.`);
+    else toast.success(r.salvos > 1 ? `Compra com ${r.salvos} itens registrada!` : 'Compra registrada!');
+    if (r.offline) {
+      toast.info('Sem sinal: ficou salva no aparelho e sobe sozinha quando a conexão voltar.'
+        + ((membros.length || comprovantes.length) ? ' A divisão e o comprovante você completa depois na aba Finanças do lote.' : ''));
+    } else if (r.extrasFalharam) {
+      toast.warning('Compra salva, mas a divisão ou o comprovante não subiram. Complete na aba Finanças do lote.');
+    }
     return true;
   };
 
@@ -278,7 +359,7 @@ export default function AnotarSheet({
   const nLotes = Math.max(1, lotesSel.length);
   const total = datas.length * nLotes;
   const textoBotao = editando ? 'Salvar alterações'
-    : ehCompra ? 'Registrar compra'
+    : ehCompra ? (itensDaNota.length > 1 ? `Registrar compra · ${itensDaNota.length} itens · ${fmtBRL(totalNota)}` : 'Registrar compra')
     : total > 1
       ? `${form.agendado ? 'Agendar' : 'Registrar'} ${total} (${nLotes} lote${nLotes > 1 ? 's' : ''} × ${datas.length} data${datas.length > 1 ? 's' : ''})`
       : (form.agendado ? 'Agendar' : ehColheita ? 'Registrar colheita' : 'Registrar');
@@ -432,6 +513,34 @@ export default function AnotarSheet({
                 </div>
               )}
 
+              {/* Compra: itens já adicionados nesta nota (compactos) */}
+              {ehCompra && itens.length > 0 && (
+                <div className="mb-3">
+                  <label className={LBL}>Itens desta compra</label>
+                  <div className="rounded-2xl divide-y" style={{ ...CAIXA, background: '#fff' }}>
+                    {itens.map((it, i) => (
+                      <motion.div key={i} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
+                        className="flex items-center gap-2 pl-3 pr-1 py-1.5" style={{ borderColor: 'var(--color-neutral-200)' }}>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[12.5px] font-bold text-foreground truncate">{nomeItem(it)}</p>
+                          <p className="text-[10.5px] text-muted-foreground truncate">
+                            {[it.subcatDespesa || it.catDespesa, it.quantidade ? `${fmtQ(it.quantidade)} ${it.unidade}` : null].filter(Boolean).join(' · ')}
+                          </p>
+                        </div>
+                        <span className="text-[12.5px] font-extrabold tabular-nums" style={{ color: BRAND }}>{fmtBRL(parseFloat(it.valor) || 0)}</span>
+                        <button type="button" onClick={() => editarItem(i)} aria-label={`Editar ${nomeItem(it)}`}
+                          className="w-9 h-9 flex items-center justify-center rounded-lg text-muted-foreground"><Pencil size={14} /></button>
+                        <button type="button" onClick={() => removerItem(i)} aria-label={`Tirar ${nomeItem(it)} da compra`}
+                          className="w-9 h-9 flex items-center justify-center rounded-lg text-muted-foreground"><X size={15} /></button>
+                      </motion.div>
+                    ))}
+                  </div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mt-3">
+                    {itemVazio ? 'Mais um item (opcional)' : `Item ${itens.length + 1}`}
+                  </p>
+                </div>
+              )}
+
               {/* Compra: tipo de despesa */}
               {ehCompra && (
                 <div className="grid grid-cols-2 gap-2 mb-4">
@@ -542,6 +651,26 @@ export default function AnotarSheet({
                 </div>
               )}
 
+              {/* Compra: + outro item da mesma nota, total e quem pagou */}
+              {ehCompra && (
+                <>
+                  <button type="button" onClick={adicionarItem}
+                    className="w-full flex items-center justify-center gap-1.5 py-2 -mt-2 mb-4 rounded-xl text-[12px] font-bold border border-dashed"
+                    style={{ borderColor: `color-mix(in srgb, ${BRAND} 30%, transparent)`, color: BRAND }}>
+                    <Plus size={14} /> Outro item desta compra
+                  </button>
+                  {itensDaNota.length > 1 && (
+                    <p className="flex items-baseline justify-between text-[12.5px] font-bold mb-4 px-1">
+                      <span className="text-muted-foreground">Total da compra · {itensDaNota.length} itens</span>
+                      <span className="text-[15px] font-extrabold tabular-nums" style={{ color: BRAND }}>{fmtBRL(totalNota)}</span>
+                    </p>
+                  )}
+                  {membros.length > 0 && (
+                    <RateioEditor key={loteCompraId} membros={membros} total={totalNota} value={rateio} onChange={setRateio} cor={BRAND} />
+                  )}
+                </>
+              )}
+
               {/* Título (atividade/colheita) */}
               {!ehCompra && (
                 <>
@@ -596,6 +725,20 @@ export default function AnotarSheet({
                 onChange={e => set({ observacao: e.target.value })}
                 className={`${INP} resize-none mb-4`} style={INP_STYLE} />
 
+              {/* Comprovante da compra (a nota vale para todos os itens) */}
+              {ehCompra && (
+                <>
+                  <button type="button" onClick={() => compRef.current?.click()}
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-[12.5px] font-bold border border-dashed"
+                    style={{ background: `color-mix(in srgb, ${BRAND} 3%, transparent)`, borderColor: `color-mix(in srgb, ${BRAND} 33%, transparent)`, color: BRAND }}>
+                    <Paperclip size={16} />
+                    {comprovantes.length ? `${comprovantes.length} comprovante(s) — trocar` : 'Comprovante / nota fiscal (foto ou PDF)'}
+                  </button>
+                  <input ref={compRef} type="file" accept="image/*,application/pdf" multiple className="hidden"
+                    onChange={e => { setComprovantes([...(e.target.files || [])]); e.target.value = ''; }} />
+                </>
+              )}
+
               {/* Fotos (registros do lote) */}
               {!ehCompra && (
                 <>
@@ -614,7 +757,7 @@ export default function AnotarSheet({
             {/* Rodapé fixo */}
             <div className="px-5 pt-3 border-t" style={{ borderColor: 'var(--color-neutral-200)', paddingBottom: 'max(env(safe-area-inset-bottom), 14px)' }}>
               <motion.button whileTap={{ scale: 0.98 }} onClick={salvar}
-                disabled={saving || (!ehCompra && !lotesSel.length) || (ehCompra && incompativel)}
+                disabled={saving || (!ehCompra && !lotesSel.length) || (ehCompra && incompativel && !(itemVazio && itens.length))}
                 className="w-full py-3.5 rounded-2xl text-[14px] font-extrabold text-white flex items-center justify-center gap-2 disabled:opacity-40"
                 style={{ background: BRAND, boxShadow: `0 10px 20px -10px ${BRAND}` }}>
                 {saving ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />}

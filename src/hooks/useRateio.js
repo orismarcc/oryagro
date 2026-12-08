@@ -8,7 +8,8 @@ import { logDbError } from '../lib/logger';
 import { clientUuid } from '../lib/outbox';
 import { hojeLocalISO } from './useAtividades';
 import { credoresDaParte } from '../lib/rateio';
-import { darEntradaCompra } from './useDespesas';
+import { ratearItens } from '../lib/notaCompra';
+import { darEntradaCompra, registrarCompra } from './useDespesas';
 
 const BUCKET = 'oryagro-attachments';
 
@@ -124,7 +125,7 @@ export async function definirCobertura(rateioId, membroIds = []) {
 export async function loadPendencias() {
   const { data, error } = await supabase
     .from('despesa_rateios')
-    .select('*, membro:lote_membros(id, nome, user_id), despesa:despesas(id, data, valor, produto, descricao, categoria, subcategoria, plantio_id, pagador_membro_id)')
+    .select('*, membro:lote_membros(id, nome, user_id), despesa:despesas(id, data, valor, produto, descricao, categoria, subcategoria, plantio_id, pagador_membro_id, nota_id)')
     .eq('status', 'pendente')
     .order('created_at', { ascending: true });
   if (error) { logDbError('loadPendencias', error); return []; }
@@ -192,6 +193,53 @@ export async function removeComprovante(anexo) {
   if (error) { logDbError('removeComprovante', error); return false; }
   await supabase.storage.from(BUCKET).remove([anexo.storage_path]).catch(() => {});
   return true;
+}
+
+// ── Compra com vários itens (mesma nota) ─────────────────────────────────────
+
+/**
+ * Anotar → Compra: grava cada item como uma despesa (com entrada no estoque,
+ * se for o caso) ligados pelo mesmo `nota_id`; reparte a divisão entre os
+ * sócios (feita sobre o TOTAL) entre os itens, na proporção do valor; o
+ * comprovante vai uma vez só, no 1º item (o card da nota mostra para todos).
+ * Sem sinal: os itens ficam na fila; divisão e comprovante precisam de conexão.
+ *
+ * itens = [{ categoria, subcategoria, produto, quantidade, unidade, valor, entradaEstoque, insumoId }]
+ * rateio = { linhas, pagadorId } do RateioEditor (ou null)
+ * @returns {{ ok, salvos, falhas: [{ produto, motivo, unidadeEstoque }], offline, despesaIds, extrasFalharam }}
+ */
+export async function registrarNotaCompra({
+  plantioId = null, propriedadeId, data, observacao, itens = [], rateio = null, estoque = [], arquivos = [],
+}) {
+  const notaId = itens.length > 1 ? clientUuid() : null;
+  const salvos = [];
+  const falhas = [];
+  let offline = false;
+  for (const it of itens) {
+    const r = await registrarCompra({
+      plantioId, propriedadeId, data, observacao, notaId, estoque,
+      categoria: it.categoria, subcategoria: it.subcategoria, produto: it.produto,
+      quantidade: it.quantidade, unidade: it.unidade, valor: it.valor,
+      entradaEstoque: it.entradaEstoque, insumoId: it.insumoId || null,
+    });
+    if (r.ok) { salvos.push({ id: r.despesaId, valor: Number(it.valor) || 0 }); offline = offline || !!r.offline; }
+    else falhas.push({ produto: it.produto, motivo: r.motivo, unidadeEstoque: r.unidadeEstoque });
+  }
+
+  let extrasFalharam = 0;
+  if (salvos.length && !offline) {
+    if (plantioId && rateio?.linhas?.length) {
+      const porItem = ratearItens(rateio.linhas, salvos.map(s => s.valor));
+      for (let i = 0; i < salvos.length; i++) {
+        if (!(await salvarRateio(salvos[i].id, porItem[i], rateio.pagadorId || null))) extrasFalharam += 1;
+      }
+    }
+    for (const f of arquivos) {
+      const up = await uploadComprovante(salvos[0].id, f);
+      if (!up || up.erro) extrasFalharam += 1;
+    }
+  }
+  return { ok: salvos.length > 0, salvos: salvos.length, falhas, offline, despesaIds: salvos.map(s => s.id), extrasFalharam };
 }
 
 // ── Compra da propriedade distribuída entre lotes ───────────────────────────

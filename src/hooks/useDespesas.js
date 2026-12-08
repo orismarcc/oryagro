@@ -271,6 +271,7 @@ export async function darEntradaCompra({ propriedadeId, nome, quantidade, unidad
  *    (`insumoId`) ou um item já existente com o mesmo nome e unidade — só cria
  *    um novo se não houver (antes cada compra criava um item novo, genérico);
  * 3. o preço unitário da entrada = valor ÷ quantidade (alimenta o preço médio).
+ * `notaId`: itens comprados juntos (mesma nota) — ver `registrarNotaCompra` (useRateio).
  * Tudo é offline-safe; saldo, preço médio e mínimo são atualizados no banco.
  *
  * @returns {{ ok: boolean, offline?: boolean, despesaId?: string, motivo?: string }}
@@ -278,7 +279,7 @@ export async function darEntradaCompra({ propriedadeId, nome, quantidade, unidad
 export async function registrarCompra({
   plantioId = null, propriedadeId = null, data, categoria, subcategoria, produto,
   descricao, prestador, quantidade, unidade, valor, observacao,
-  entradaEstoque = false, insumoId = null, nomeInsumo = null, estoque = [],
+  entradaEstoque = false, insumoId = null, nomeInsumo = null, estoque = [], notaId = null,
 }) {
   const userId = await getUserId();
   if (!userId) return { ok: false, motivo: 'sessao' };
@@ -317,6 +318,7 @@ export async function registrarCompra({
     valor:          valorNum,
     data,
     observacao:     observacao    || null,
+    ...(notaId ? { nota_id: notaId } : {}),
   });
   if (error || !despesa) { logDbError('registrarCompra', error); return { ok: false, motivo: 'despesa' }; }
 

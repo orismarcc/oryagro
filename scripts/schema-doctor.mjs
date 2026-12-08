@@ -62,7 +62,7 @@ const EXPECT = {
   ],
   rpcs: ['adjust_insumo_quantidade', 'delete_movimento_with_balance', 'lookup_user_by_email'],
   columns: {
-    despesas: ['quantidade', 'unidade'],
+    despesas: ['quantidade', 'unidade', 'nota_id', 'despesa_origem_id', 'pagador_membro_id'],
     plantios: ['talhao_id', 'tipo_cultura', 'safra_numero'],
     estoque_movimentos: ['despesa_id', 'cronograma_atividade_id', 'preco_unitario_movimento'],
     cronograma_atividades: ['is_custom', 'data_execucao'],

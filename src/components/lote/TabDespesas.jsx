@@ -19,6 +19,8 @@ import {
 import RateioEditor from '../rateio/RateioEditor';
 import DespesaExtras from '../rateio/DespesaExtras';
 import QuemPagouCard from '../rateio/QuemPagouCard';
+import NotaCompraCard from '../rateio/NotaCompraCard';
+import { agruparPorNota } from '../../lib/notaCompra';
 import { soSocios } from '../../lib/rateio';
 
 const RATEIO_VAZIO = { linhas: [], pagadorId: '' };
@@ -580,7 +582,10 @@ function TabDespesas({ lote, cor, canDelete }) {
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          {registros.map(r => (
+          {agruparPorNota(registros).map(g => (g.notaId ? (
+            <NotaCompraCard key={g.chave} grupo={g} rateios={rateios} anexos={anexos} membros={todosMembros}
+              cor={cor} canDelete={canDelete} editId={editId} onEditar={startEdit} onExcluir={handleDelete} onMudou={fetchRegistros} />
+          ) : [g.itens[0]].map(r => (
             <motion.div
               key={r.id}
               layout
@@ -677,7 +682,7 @@ function TabDespesas({ lote, cor, canDelete }) {
               {/* Divisão entre os sócios e comprovantes — largura toda do cartão */}
               <DespesaExtras despesa={r} rateio={rateios[r.id]} anexos={anexos[r.id]} membros={membros} cor={cor} onMudou={fetchRegistros} />
             </motion.div>
-          ))}
+          ))[0]))}
         </div>
       )}
     </div>

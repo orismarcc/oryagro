@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Check, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { loadPendencias, quitarRateio } from '../../hooks/useRateio';
 import { pendenciasPorPessoa } from '../../lib/rateio';
+import { agruparPendencias } from '../../lib/notaCompra';
 import { useToast } from '../../context/ToastContext';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -30,11 +31,14 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
   if (!itens.length) return null;
 
   const porPessoa = pendenciasPorPessoa(itens);
+  // Compra com vários itens: a parte da pessoa na nota inteira vira uma linha só
+  const linhas = agruparPendencias(itens);
   const total = itens.reduce((s, r) => s + Number(r.valor || 0), 0);
 
   const quitar = async (r) => {
     setQuitando(r.id);
-    const ok = await quitarRateio(r.id, true);
+    let ok = true;
+    for (const id of r.ids) ok = (await quitarRateio(id, true)) && ok;
     setQuitando(null);
     if (!ok) { toast.error('Não foi possível quitar.'); return; }
     toast.success(`Quitado: ${r.membro?.nome || ''} ✓`);
@@ -60,7 +64,7 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
 
       {aberto && (
         <div className="px-3 pb-3 flex flex-col gap-1.5">
-          {itens.map(r => {
+          {linhas.map(r => {
             const d = r.despesa || {};
             const lote = lotePorId[d.plantio_id];
             return (
@@ -70,7 +74,7 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
                     {r.membro?.nome} deve {fmtBRL(r.valor)}{r.credores?.length ? ` a ${r.credores.map(c => c.nome).join(' e ')}` : ''}
                   </p>
                   <p className="text-[11px] text-muted-foreground truncate">
-                    {fmtDiaMes(d.data)} · {d.produto || d.descricao || d.subcategoria || d.categoria}
+                    {fmtDiaMes(d.data)} · {r.nItens > 1 ? `compra com ${r.nItens} itens` : (d.produto || d.descricao || d.subcategoria || d.categoria)}
                     {lote ? ` · ${lote.nome || 'lote'}` : ''}
                   </p>
                 </div>
