@@ -1,11 +1,14 @@
 /**
  * DespesaExtras — dentro de cada despesa da lista: quanto cada sócio paga
  * (com "Quitar" nas pendentes) e os comprovantes (foto/PDF) anexados.
+ * Despesa parcelada (partes com `parcela`): uma linha por sócio, somando os
+ * pedaços — "Quitar" só no que já venceu (PartesDaCompra).
  */
 import React, { useRef, useState } from 'react';
 import { Check, Clock, Paperclip, FileText, Loader2, X } from 'lucide-react';
 import { quitarRateio, uploadComprovante, removeComprovante, definirCobertura } from '../../hooks/useRateio';
 import CobertoPorSelect from './CobertoPorSelect';
+import PartesDaCompra from './PartesDaCompra';
 import { useToast } from '../../context/ToastContext';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -56,10 +59,12 @@ export default function DespesaExtras({ despesa, rateio = [], anexos = [], membr
   };
 
   const pendentes = rateio.filter(r => r.status === 'pendente');
+  const parcelado = rateio.some(r => r.parcela != null);
 
   return (
     <div className="mt-2">
-      {rateio.length > 0 && (
+      {parcelado && <PartesDaCompra itens={[despesa]} rateios={{ [despesa.id]: rateio }} onMudou={onMudou} />}
+      {!parcelado && rateio.length > 0 && (
         <div className="flex flex-col gap-1 mt-1">
           {rateio.map(r => {
             const pago = r.status === 'pago';

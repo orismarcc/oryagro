@@ -1,6 +1,6 @@
 /**
- * SociosPainel — aba "Sócios" da tela Dinheiro: quem deve a quem (pendências,
- * com "Quitar") e, por lote, quanto cada sócio colocou (QuemPagouCard).
+ * SociosPainel — aba "Sócios" da tela Dinheiro: quem deve a quem (saldo
+ * líquido entre cada par, com "Acertar"), histórico de acertos e, por lote, quanto cada sócio colocou (QuemPagouCard).
  * Editar a divisão de uma despesa continua no lote → Finanças.
  */
 import React, { useEffect, useState } from 'react';
@@ -13,6 +13,7 @@ import { soSocios } from '../../lib/rateio';
 import { logDbError } from '../../lib/logger';
 import PendenciasCard from '../rateio/PendenciasCard';
 import QuemPagouCard from '../rateio/QuemPagouCard';
+import AcertosCard from '../rateio/AcertosCard';
 
 export default function SociosPainel({ onAbrirLote }) {
   const [blocos, setBlocos] = useState(null); // [{ lote, despesas, rateios, membros }]
@@ -50,6 +51,8 @@ export default function SociosPainel({ onAbrirLote }) {
     <div className="flex flex-col gap-1">
       {/* Quem deve a quem — some sozinho quando não há pendência */}
       <PendenciasCard lotePorId={lotePorId} versao={versao} onMudou={() => setVersao(v => v + 1)} />
+      {/* Acertos feitos (compensação), com "Desfazer" */}
+      <AcertosCard versao={versao} onMudou={() => setVersao(v => v + 1)} />
 
       {blocos.length === 0 ? (
         <div className="card p-6 text-center">

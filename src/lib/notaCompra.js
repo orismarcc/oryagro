@@ -78,25 +78,32 @@ export function agruparPorNota(despesas = []) {
 
 /**
  * Quanto cada sócio paga na nota inteira (soma dos itens) e o que falta quitar.
- * @param rateiosPorDespesa { [despesaId]: [{ id, membro_id, valor, status, membro }] }
- * @returns [{ membroId, nome, valor, pendente, idsPendentes }]
+ * Compra parcelada: pedaços com `vence_em` depois de `hoje` ficam em `aVencer`
+ * (não entram em `pendente` nem em `idsPendentes` — ainda não são devidos).
+ * @param rateiosPorDespesa { [despesaId]: [{ id, membro_id, valor, status, membro, parcela, vence_em }] }
+ * @returns [{ membroId, nome, valor, pendente, aVencer, idsPendentes, parcelas, pagas }]
  */
-export function rateioDaNota(itens = [], rateiosPorDespesa = {}) {
+export function rateioDaNota(itens = [], rateiosPorDespesa = {}, hoje = null) {
   const m = new Map();
   for (const it of itens) {
     for (const r of rateiosPorDespesa[it.id] || []) {
       if (!m.has(r.membro_id)) {
-        m.set(r.membro_id, { membroId: r.membro_id, nome: r.membro?.nome || '—', valor: 0, pendente: 0, idsPendentes: [] });
+        m.set(r.membro_id, { membroId: r.membro_id, nome: r.membro?.nome || '—', valor: 0, pendente: 0, aVencer: 0, idsPendentes: [], nums: new Set(), numsAbertos: new Set() });
       }
       const x = m.get(r.membro_id);
       x.valor += Number(r.valor) || 0;
-      if (r.status === 'pendente') {
-        x.pendente += Number(r.valor) || 0;
-        x.idsPendentes.push(r.id);
-      }
+      if (r.parcela != null) x.nums.add(r.parcela);
+      if (r.status !== 'pendente') continue;
+      if (r.parcela != null) x.numsAbertos.add(r.parcela);
+      if (r.vence_em && hoje && r.vence_em > hoje) { x.aVencer += Number(r.valor) || 0; continue; }
+      x.pendente += Number(r.valor) || 0;
+      x.idsPendentes.push(r.id);
     }
   }
-  return [...m.values()].map((x) => ({ ...x, valor: cents(x.valor) / 100, pendente: cents(x.pendente) / 100 }));
+  return [...m.values()].map(({ nums, numsAbertos, ...x }) => ({
+    ...x, valor: cents(x.valor) / 100, pendente: cents(x.pendente) / 100, aVencer: cents(x.aVencer) / 100,
+    parcelas: nums.size, pagas: nums.size - numsAbertos.size,
+  }));
 }
 
 /**
@@ -109,18 +116,22 @@ export function agruparPendencias(rows = []) {
   const porChave = new Map();
   for (const r of rows) {
     const nota = r.despesa?.nota_id;
-    if (!nota) { out.push({ ...r, ids: [r.id], nItens: 1 }); continue; }
-    const chave = `${nota}:${r.membro_id}`;
+    // compra parcelada: as parcelas vencidas da mesma despesa viram uma linha
+    const chave = nota ? `${nota}:${r.membro_id}` : r.parcela != null ? `d:${r.despesa_id}:${r.membro_id}` : null;
+    if (!chave) { out.push({ ...r, ids: [r.id], nItens: 1, nParcelas: 0 }); continue; }
     if (!porChave.has(chave)) {
-      const g = { ...r, id: chave, ids: [], nItens: 0, valor: 0, credores: [] };
+      const g = { ...r, id: chave, ids: [], valor: 0, credores: [], despesas: new Set(), parcelas: new Set() };
       porChave.set(chave, g);
       out.push(g);
     }
     const g = porChave.get(chave);
     g.ids.push(r.id);
-    g.nItens += 1;
+    g.despesas.add(r.despesa_id ?? r.id);
+    if (r.parcela != null) g.parcelas.add(r.parcela);
     g.valor = (cents(g.valor) + cents(r.valor)) / 100;
     for (const c of r.credores || []) if (!g.credores.some((x) => x.id === c.id)) g.credores.push(c);
   }
-  return out;
+  return out.map(({ despesas, parcelas, ...g }) => (despesas
+    ? { ...g, nItens: despesas.size, nParcelas: parcelas.size }
+    : g));
 }

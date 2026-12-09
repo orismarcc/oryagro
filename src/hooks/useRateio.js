@@ -10,6 +10,7 @@ import { hojeLocalISO } from './useAtividades';
 import { credoresDaParte } from '../lib/rateio';
 import { ratearItens } from '../lib/notaCompra';
 import { darEntradaCompra, registrarCompra } from './useDespesas';
+import { salvarRateioParcelado } from './useParcelamento';
 
 const BUCKET = 'oryagro-attachments';
 
@@ -75,6 +76,15 @@ export async function loadRateios(despesaIds = []) {
  * `linhas` = [{ membroId, valor, status }]; partes com valor 0 são ignoradas.
  */
 export async function salvarRateio(despesaId, linhas = [], pagadorMembroId = null) {
+  // Despesa parcelada: a divisão é gravada por parcela (cada pedaço com vencimento)
+  const parcelado = await salvarRateioParcelado(despesaId, linhas);
+  if (parcelado !== null) {
+    if (!parcelado) return false;
+    const { error: pErr } = await supabase.from('despesas')
+      .update({ pagador_membro_id: pagadorMembroId || null }).eq('id', despesaId);
+    if (pErr) logDbError('salvarRateio(pagador)', pErr);
+    return true;
+  }
   const { error: delErr } = await supabase.from('despesa_rateios').delete().eq('despesa_id', despesaId);
   if (delErr) { logDbError('salvarRateio(del)', delErr); return false; }
   const hoje = hojeLocalISO();
@@ -104,7 +114,7 @@ export async function quitarRateio(rateioId, quitar = true) {
   const { error } = await supabase.from('despesa_rateios')
     .update(quitar
       ? { status: 'pago', quitado_em: hojeLocalISO(), quitado_por: userId }
-      : { status: 'pendente', quitado_em: null, quitado_por: null })
+      : { status: 'pendente', quitado_em: null, quitado_por: null, acerto_id: null })
     .eq('id', rateioId);
   if (error) { logDbError('quitarRateio', error); return false; }
   return true;
@@ -125,20 +135,62 @@ export async function definirCobertura(rateioId, membroIds = []) {
 export async function loadPendencias() {
   const { data, error } = await supabase
     .from('despesa_rateios')
-    .select('*, membro:lote_membros(id, nome, user_id), despesa:despesas(id, data, valor, produto, descricao, categoria, subcategoria, plantio_id, pagador_membro_id, nota_id)')
+    .select('*, membro:lote_membros(id, nome, email, user_id), despesa:despesas(id, data, valor, produto, descricao, categoria, subcategoria, plantio_id, pagador_membro_id, nota_id)')
     .eq('status', 'pendente')
+    // compra parcelada: só o pedaço cuja parcela já venceu é devido
+    .or(`vence_em.is.null,vence_em.lte.${hojeLocalISO()}`)
     .order('created_at', { ascending: true });
   if (error) { logDbError('loadPendencias', error); return []; }
   const rows = data || [];
   // A quem cada um deve (quem pagou a parte dele), com o nome
   const porLinha = rows.map(r => credoresDaParte(r, r.despesa?.pagador_membro_id));
   const ids = [...new Set(porLinha.flat())];
-  let nomes = {};
+  let porId = {};
   if (ids.length) {
-    const { data: ms } = await supabase.from('lote_membros').select('id, nome').in('id', ids);
-    nomes = Object.fromEntries((ms || []).map(m => [m.id, m.nome]));
+    const { data: ms } = await supabase.from('lote_membros').select('id, nome, email, user_id').in('id', ids);
+    porId = Object.fromEntries((ms || []).map(m => [m.id, m]));
   }
-  return rows.map((r, i) => ({ ...r, credores: porLinha[i].map(id => ({ id, nome: nomes[id] || '—' })) }));
+  // email/user_id identificam a mesma pessoa em lotes diferentes (compensação)
+  return rows.map((r, i) => ({
+    ...r,
+    credores: porLinha[i].map(id => ({ id, nome: porId[id]?.nome || '—', email: porId[id]?.email || null, user_id: porId[id]?.user_id || null })),
+  }));
+}
+
+// ── Acerto entre dois sócios (compensação) ──────────────────────────────────
+
+/**
+ * Quita de uma vez TODAS as partes pendentes entre duas pessoas (os dois
+ * sentidos), depois que quem deve pagou o saldo líquido (`lib/compensacao.js`).
+ * Tudo ou nada no banco: se alguma parte mudou nesse meio-tempo, nada é gravado.
+ * @returns {{ ok: boolean, id?: string, mudou?: boolean }}
+ */
+export async function acertarPendencias({ ids, devedorNome, credorNome, valor, descontado }) {
+  const { data, error } = await supabase.rpc('acertar_pendencias', {
+    p_ids: ids, p_devedor: devedorNome, p_credor: credorNome,
+    p_valor: valor, p_descontado: descontado, p_data: hojeLocalISO(),
+  });
+  if (error) {
+    if (String(error.message || '').includes('pendencias_mudaram')) return { ok: false, mudou: true };
+    logDbError('acertarPendencias', error);
+    return { ok: false };
+  }
+  return { ok: true, id: data };
+}
+
+/** Desfaz um acerto: as partes voltam a pendente. */
+export async function desfazerAcerto(id) {
+  const { error } = await supabase.rpc('desfazer_acerto', { p_id: id });
+  if (error) { logDbError('desfazerAcerto', error); return false; }
+  return true;
+}
+
+/** Acertos recentes que o usuário enxerga (mais novos primeiro). */
+export async function loadAcertos(limite = 20) {
+  const { data, error } = await supabase
+    .from('acertos').select('*').order('created_at', { ascending: false }).limit(limite);
+  if (error) { logDbError('loadAcertos', error); return []; }
+  return data || [];
 }
 
 // ── Comprovantes ─────────────────────────────────────────────────────────────

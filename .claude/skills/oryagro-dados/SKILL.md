@@ -12,6 +12,7 @@ Projeto Supabase `yjwwbynuqnfqkjdoexhm` (Postgres 15, plano gratuito — pausa a
 - Imprimir `SUPABASE_ACCESS_TOKEN`, anon key ou service role (estão em `.env.local`).
 - Dar baixa, estorno ou ajuste de saldo "na mão" (UPDATE em `estoque_insumos.quantidade`). Saldo = efeito das movimentações (gatilho). Corrigir = inserir/editar/excluir a **movimentação** ou o **registro** de origem.
 - Somar despesa mãe + filhas (compra da propriedade). Só filhas contam no financeiro; a entrada no estoque fica ligada à mãe.
+- Mexer à mão em despesa parcelada (`despesa_parcelas`/`despesa_rateios` com `parcela`): valor, parcelas e partes andam juntos — use a RPC `salvar_parcelamento` (payload de `montarParcelamento`). Mudas de abacaxi: não parcelar até o usuário passar o valor com juros.
 - `CREATE POLICY IF NOT EXISTS` (não existe no PG15) — `DROP POLICY IF EXISTS …; CREATE POLICY …`.
 
 ## Antes de mudar dados do usuário

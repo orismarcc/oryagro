@@ -141,11 +141,13 @@ export function credoresDaParte(r, pagadorId = null) {
  *  - diferença para a média (positivo = parte maior que a média dos sócios).
  * `rateiosPorDespesa` = { [despesaId]: [{ membro_id, valor, status, coberto_por }] }
  * Despesas sem divisão entram em `semDivisao`.
+ * Compra parcelada: pedaço pendente com `vence_em` depois de `hoje` vai para
+ * `aVencer` (ainda não é devido — não entra em pendente/deve).
  */
-export function resumoPorSocio(despesas = [], rateiosPorDespesa = {}, membros = []) {
+export function resumoPorSocio(despesas = [], rateiosPorDespesa = {}, membros = [], hoje = null) {
   const socios = soSocios(membros);
   const nomes = new Map(membros.map(m => [m.id, m.nome]));
-  const nova = (id, nome) => ({ membroId: id, nome, parte: 0, pago: 0, pendente: 0, cobriu: 0, deve: new Map(), cobriuDe: new Map() });
+  const nova = (id, nome) => ({ membroId: id, nome, parte: 0, pago: 0, pendente: 0, aVencer: 0, cobriu: 0, deve: new Map(), cobriuDe: new Map() });
   const linhas = new Map(socios.map(m => [m.id, nova(m.id, m.nome)]));
   // sócio removido ou que virou "só acesso": mantém o que ele pagou
   const pegar = (id, nome) => {
@@ -162,6 +164,7 @@ export function resumoPorSocio(despesas = [], rateiosPorDespesa = {}, membros = 
       const v = cents(r.valor);
       l.parte += v;
       if (r.status !== 'pendente') { l.pago += v; continue; }
+      if (r.vence_em && hoje && r.vence_em > hoje) { l.aVencer += v; continue; }
       l.pendente += v;
       const credores = credoresDaParte(r, d.pagador_membro_id);
       const fatias = dividirIgual(v / 100, credores.length);
@@ -188,6 +191,7 @@ export function resumoPorSocio(despesas = [], rateiosPorDespesa = {}, membros = 
       parte: l.parte / 100,
       pago: l.pago / 100,
       pendente: l.pendente / 100,
+      aVencer: l.aVencer / 100,
       cobriu: l.cobriu / 100,
       desembolso: (l.pago + l.cobriu) / 100,
       deve: paraLista(l.deve),

@@ -20,7 +20,11 @@ import RateioEditor from '../rateio/RateioEditor';
 import DespesaExtras from '../rateio/DespesaExtras';
 import QuemPagouCard from '../rateio/QuemPagouCard';
 import NotaCompraCard from '../rateio/NotaCompraCard';
-import { agruparPorNota } from '../../lib/notaCompra';
+import ParcelamentoInfo from '../rateio/ParcelamentoInfo';
+import { loadParcelas } from '../../hooks/useParcelamento';
+import { colapsarRateio } from '../../lib/parcelamento';
+import { buscarGrupos } from '../../lib/despesasBusca';
+import { SearchField } from '@/components/base/search-field/search-field';
 import { soSocios } from '../../lib/rateio';
 
 const RATEIO_VAZIO = { linhas: [], pagadorId: '' };
@@ -30,6 +34,7 @@ function TabDespesas({ lote, cor, canDelete }) {
   const toast = useToast();
 
   const [registros, setRegistros] = useState([]);
+  const [busca, setBusca] = useState('');            // localizar item por nome/descrição
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -40,6 +45,7 @@ function TabDespesas({ lote, cor, canDelete }) {
   const [rateioForm, setRateioForm] = useState(RATEIO_VAZIO);
   const [rateios, setRateios] = useState({});
   const [anexos, setAnexos] = useState({});
+  const [parcelas, setParcelas] = useState({}); // compra a prazo: { [despesaId]: parcela[] }
   const [arquivos, setArquivos] = useState([]); // comprovantes escolhidos no formulário
 
   const [form, setForm] = useState({
@@ -95,9 +101,10 @@ function TabDespesas({ lote, cor, canDelete }) {
       setMembros(soSocios(ms));
       setTodosMembros(ms);
       const ids = (data ?? []).map(d => d.id);
-      const [rs, an] = await Promise.all([loadRateios(ids), loadComprovantes(ids)]);
+      const [rs, an, ps] = await Promise.all([loadRateios(ids), loadComprovantes(ids), loadParcelas(ids)]);
       setRateios(rs);
       setAnexos(an);
+      setParcelas(ps);
     } finally {
       setLoading(false);
     }
@@ -168,7 +175,8 @@ function TabDespesas({ lote, cor, canDelete }) {
     setConfirmDeleteId(null);
     setEditId(r.id);
     setArquivos([]);
-    const atual = rateios[r.id] || [];
+    // despesa parcelada tem um pedaço por sócio por parcela: soma numa linha por sócio
+    const atual = colapsarRateio(rateios[r.id] || []).map(l => ({ membro_id: l.membroId, valor: l.valor, status: l.status, coberto_por: l.cobertoPor }));
     setRateioForm(atual.length
       ? {
           pagadorId: r.pagador_membro_id || '',
@@ -255,6 +263,8 @@ function TabDespesas({ lote, cor, canDelete }) {
   // Quem adiantou o dinheiro pode estar fora da divisão: o nome vem dos membros do lote.
   const nomePagador = (r) => todosMembros.find(m => m.id === r.pagador_membro_id)?.nome;
 
+  const grupos = buscarGrupos(registros, busca);
+  const editandoParcelada = !!(editId && parcelas[editId]?.length);
   const totalDespesas = registros.reduce((s, r) => s + (r.valor ?? 0), 0);
 
   // Group by category for summary display
@@ -326,9 +336,13 @@ function TabDespesas({ lote, cor, canDelete }) {
               placeholder="0,00"
               value={form.valor}
               onChange={e => setForm(f => ({ ...f, valor: e.target.value }))}
-              className="w-full rounded-xl border px-3 py-2.5 text-[13px] font-semibold focus:outline-none focus:ring-2"
+              disabled={editandoParcelada}
+              className="w-full rounded-xl border px-3 py-2.5 text-[13px] font-semibold focus:outline-none focus:ring-2 disabled:opacity-60"
               style={{ background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': cor }}
             />
+            {editandoParcelada && (
+              <p className="text-[10.5px] text-muted-foreground mt-1">Compra parcelada: o valor é o total das parcelas — mude em “Parcelamento” no cartão.</p>
+            )}
           </div>
         </div>
 
@@ -571,20 +585,33 @@ function TabDespesas({ lote, cor, canDelete }) {
 
       {/* List */}
       <p className="section-label mb-3">Registros</p>
+      {!loading && registros.length > 0 && (
+        <div className="mb-3">
+          <SearchField aria-label="Localizar despesa" clearLabel="Limpar busca" shape="rounded"
+            placeholder="Localizar por nome, descrição, fornecedor…" value={busca} onChange={setBusca} />
+          {busca.trim() && (
+            <p className="text-[11px] text-muted-foreground mt-1.5 px-1">
+              {grupos.length === 0 ? 'Nada encontrado' : `${grupos.length} ${grupos.length === 1 ? 'resultado' : 'resultados'}`} para “{busca.trim()}”
+            </p>
+          )}
+        </div>
+      )}
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 size={24} className="animate-spin text-muted-foreground" />
         </div>
-      ) : registros.length === 0 ? (
+      ) : registros.length === 0 || grupos.length === 0 ? (
         <div className="text-center py-12">
           <Receipt size={32} className="mx-auto mb-3 text-muted-foreground opacity-30" />
-          <p className="text-[13px] text-muted-foreground">Nenhuma despesa registrada ainda</p>
+          <p className="text-[13px] text-muted-foreground">
+            {registros.length === 0 ? 'Nenhuma despesa registrada ainda' : 'Nenhuma despesa com esse nome ou descrição'}
+          </p>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          {agruparPorNota(registros).map(g => (g.notaId ? (
+          {grupos.map(g => (g.notaId ? (
             <NotaCompraCard key={g.chave} grupo={g} rateios={rateios} anexos={anexos} membros={todosMembros}
-              cor={cor} canDelete={canDelete} editId={editId} onEditar={startEdit} onExcluir={handleDelete} onMudou={fetchRegistros} />
+              parcelas={parcelas} cor={cor} canDelete={canDelete} editId={editId} onEditar={startEdit} onExcluir={handleDelete} onMudou={fetchRegistros} />
           ) : [g.itens[0]].map(r => (
             <motion.div
               key={r.id}
@@ -679,6 +706,9 @@ function TabDespesas({ lote, cor, canDelete }) {
                   )
                 )}
               </div>
+              {/* Compra a prazo: parcelas (ou o botão Parcelar) */}
+              <ParcelamentoInfo despesas={[r]} parcelasPorDespesa={parcelas} temSocios={(rateios[r.id] || []).length > 0}
+                cor={cor} podeEditar={!!canDelete} onMudou={fetchRegistros} />
               {/* Divisão entre os sócios e comprovantes — largura toda do cartão */}
               <DespesaExtras despesa={r} rateio={rateios[r.id]} anexos={anexos[r.id]} membros={membros} cor={cor} onMudou={fetchRegistros} />
             </motion.div>

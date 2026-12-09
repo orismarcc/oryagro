@@ -58,15 +58,16 @@ const EXPECT = {
     'propriedades', 'farm_members', 'ciclos_historico', 'atividade_fotos',
     'compradores', 'mao_obra_registros', 'simulador_configs',
     'curvas_producao', 'producao_registros', 'profiles',
-    'whatsapp_config', 'whatsapp_notificacoes',
+    'whatsapp_config', 'whatsapp_notificacoes', 'acertos', 'despesa_parcelas',
   ],
-  rpcs: ['adjust_insumo_quantidade', 'delete_movimento_with_balance', 'lookup_user_by_email'],
+  rpcs: ['adjust_insumo_quantidade', 'delete_movimento_with_balance', 'lookup_user_by_email', 'acertar_pendencias', 'desfazer_acerto', 'salvar_parcelamento'],
   columns: {
-    despesas: ['quantidade', 'unidade', 'nota_id', 'despesa_origem_id', 'pagador_membro_id'],
+    despesas: ['quantidade', 'unidade', 'nota_id', 'despesa_origem_id', 'pagador_membro_id', 'valor_a_vista'],
     plantios: ['talhao_id', 'tipo_cultura', 'safra_numero'],
     estoque_movimentos: ['despesa_id', 'cronograma_atividade_id', 'preco_unitario_movimento'],
     cronograma_atividades: ['is_custom', 'data_execucao'],
     talhoes: ['espacamento_linhas', 'espacamento_plantas'],
+    despesa_rateios: ['coberto_por', 'acerto_id', 'parcela', 'vence_em'],
   },
   // constraint → substring que precisa conter
   checkContains: {

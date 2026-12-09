@@ -12,7 +12,7 @@ Regras completas do design system: `AGENTS.md` (BoardUI) + CLAUDE.md §8. Resumo
 - **Cor só por token**: `var(--color-neutral-500)`, `var(--color-accent-700)`, `text-accent-700`… Nunca hex/`hsl()` soltos. Transparência: `color-mix(in srgb, X N%, transparent)`. Exceção (cor literal): recharts, SVG/canvas, Leaflet, PDF — lista `LITERAL` em `scripts/boardui-cores.mjs` (`node scripts/boardui-cores.mjs .` converte).
 - Verde principal = rampa `accent-*` (emerald; `--color-primary` = accent-700). Fonte Inter. Cards brancos `card` / `--radius-card`, fundo `neutral-50`, topo claro (`gradient-hero`). Cultura usa `cultura.cor` + `cultura.emoji`.
 - Cores de significado já usadas (manter): fresco/in natura `accent-600`, polpa `orange-500`; fases — 1º ano `orange-500`, crescendo `blue-500`, plena `accent-600`, colheita do ciclo `purple-500`. Categorias de despesa: cor fixa em `components/dinheiro/despesas/cores.js` (Insumos `accent-600`, Máquinas `indigo-500`, Mão de Obra `amber-500`…) — a mesma em todos os gráficos.
-- **Pele BoardUI** (fim de `src/index.css`, com `!important`) reveste JSX antigo: se um estilo "não muda", conferir ali. Sem CAIXA ALTA, pesos 600, ícones 1.75.
+- **Pele BoardUI** (fim de `src/index.css`, com `!important`) reveste JSX antigo: se um estilo "não muda", conferir ali. Sem CAIXA ALTA, pesos 600, ícones 1.75. O input/textarea interno dos campos BoardUI (`border-0 bg-transparent`) é excluído da regra de campos — não reestilize esse input, a moldura é o wrapper.
 - Ícones: lucide-react no código existente (AGENTS.md cita remixicon para componentes BoardUI novos).
 - Trocou de ramo/pacotes → reiniciar o dev server (CSS velho).
 

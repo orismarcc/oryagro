@@ -5,6 +5,7 @@
 import React from 'react';
 import { Scale } from 'lucide-react';
 import { resumoPorSocio } from '../../lib/rateio';
+import { hojeLocalISO } from '../../hooks/useAtividades';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 // Parte pendente que ninguém cobriu ainda (a coberta aparece como "Deve … a …")
@@ -12,7 +13,7 @@ const semCredor = (s) => s.pendente - s.deve.reduce((t, d) => t + d.valor, 0);
 const fmtPct = (v) => `${Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
-  const r = resumoPorSocio(despesas, rateios, membros);
+  const r = resumoPorSocio(despesas, rateios, membros, hojeLocalISO());
   if (!r.socios.length || r.totalDividido <= 0) return null;
 
   const media = r.totalDividido / r.socios.length;
@@ -43,6 +44,7 @@ export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
               <p className="text-[11px] mt-1 flex flex-wrap gap-x-3">
                 <span style={{ color: 'var(--color-accent-700)' }}>Pagou {fmtBRL(s.desembolso)}</span>
                 {semCredor(s) > 0.005 && <span className="font-bold" style={{ color: 'var(--color-orange-700)' }}>Falta {fmtBRL(semCredor(s))}</span>}
+                {s.aVencer > 0.005 && <span className="text-muted-foreground">A vencer {fmtBRL(s.aVencer)}</span>}
                 <span style={{ color: corDif }}>
                   {Math.abs(dif) < 0.01 ? 'Igual à média' : `${dif > 0 ? '+' : '−'}${fmtBRL(Math.abs(dif))} ${dif > 0 ? 'acima' : 'abaixo'} da média`}
                 </span>

@@ -1,44 +1,31 @@
 /**
  * NotaCompraCard — uma compra com vários itens (mesma nota fiscal) mostrada
  * como UMA compra: total, cada item (com editar/excluir), quanto cada sócio
- * paga na nota inteira (Quitar quita todas as partes dele) e o comprovante.
+ * paga na nota inteira (Quitar quita as partes dele já vencidas), o
+ * parcelamento ("Parcelar") e o comprovante.
  */
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, Clock, Loader2, Pencil, Trash2, Receipt, ChevronDown } from 'lucide-react';
-import { rateioDaNota } from '../../lib/notaCompra';
-import { quitarRateio } from '../../hooks/useRateio';
-import { useToast } from '../../context/ToastContext';
+import { Pencil, Trash2, Receipt, ChevronDown } from 'lucide-react';
 import DespesaExtras from './DespesaExtras';
+import PartesDaCompra from './PartesDaCompra';
+import ParcelamentoInfo from './ParcelamentoInfo';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtQ = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 const fmtData = (iso) => { const [y, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}/${y}` : '—'; };
 
 export default function NotaCompraCard({
-  grupo, rateios = {}, anexos = {}, membros = [], cor, canDelete, editId, onEditar, onExcluir, onMudou,
+  grupo, rateios = {}, anexos = {}, parcelas = {}, membros = [], cor, canDelete, editId, onEditar, onExcluir, onMudou,
 }) {
-  const toast = useToast();
   const [aberto, setAberto] = useState(true);
   const [confirmar, setConfirmar] = useState(null);
-  const [quitando, setQuitando] = useState(null);
   const { itens, total } = grupo;
   const primeiro = itens[0];
-  const partes = rateioDaNota(itens, rateios);
-  const falta = partes.reduce((s, p) => s + p.pendente, 0);
+  const temSocios = itens.some(it => (rateios[it.id] || []).length > 0);
   const pagador = membros.find(m => m.id === primeiro.pagador_membro_id)?.nome;
   // Comprovantes de qualquer item valem para a nota toda; novos vão no 1º item.
   const todosAnexos = itens.flatMap(it => anexos[it.id] || []);
-
-  const quitar = async (p) => {
-    setQuitando(p.membroId);
-    let ok = true;
-    for (const id of p.idsPendentes) ok = (await quitarRateio(id, true)) && ok;
-    setQuitando(null);
-    if (!ok) { toast.error('Não foi possível quitar tudo. Tente de novo.'); }
-    else toast.success(`Quitado: ${p.nome} ✓`);
-    onMudou?.();
-  };
 
   return (
     <motion.div layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="card p-4">
@@ -101,33 +88,12 @@ export default function NotaCompraCard({
               ))}
             </div>
 
-            {/* Quanto cada sócio paga na compra inteira */}
-            {partes.length > 0 && (
-              <div className="flex flex-col gap-1 mt-2.5">
-                {partes.map(p => {
-                  const pago = p.pendente <= 0;
-                  return (
-                    <div key={p.membroId} className="flex items-center gap-2 text-[12px]">
-                      <span className="flex-1 min-w-0 truncate">{p.nome}</span>
-                      <span className="font-bold tabular-nums">{fmtBRL(p.valor)}</span>
-                      <button onClick={() => !pago && quitar(p)} disabled={pago || quitando === p.membroId}
-                        className="min-w-[84px] flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold"
-                        style={pago
-                          ? { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }
-                          : { background: 'var(--color-orange-500)', color: '#fff' }}>
-                        {quitando === p.membroId ? <Loader2 size={11} className="animate-spin" /> : pago ? <Check size={11} /> : <Clock size={11} />}
-                        {pago ? 'Pago' : `Quitar ${fmtBRL(p.pendente)}`}
-                      </button>
-                    </div>
-                  );
-                })}
-                {falta > 0 && (
-                  <p className="text-[10.5px] font-semibold mt-0.5" style={{ color: 'var(--color-orange-700)' }}>
-                    ⚠ Falta quitar {fmtBRL(falta)}
-                  </p>
-                )}
-              </div>
-            )}
+            {/* Parcelamento (cartão/boleto) da compra inteira */}
+            <ParcelamentoInfo despesas={itens} parcelasPorDespesa={parcelas} temSocios={temSocios} cor={cor}
+              podeEditar={!!canDelete} onMudou={onMudou} />
+
+            {/* Quanto cada sócio paga na compra inteira (parcelada: Quitar só o que venceu) */}
+            <PartesDaCompra itens={itens} rateios={rateios} onMudou={onMudou} />
 
             {/* Comprovante da nota (anexa no 1º item; vale para todos) */}
             <DespesaExtras despesa={primeiro} anexos={todosAnexos} cor={cor} onMudou={onMudou} />

@@ -26,6 +26,7 @@ import { useAnotar } from '../context/AnotarContext';
 import { useToast } from '../context/ToastContext';
 import Logo from './Logo';
 import PendenciasCard from './rateio/PendenciasCard';
+import ContasPagarCard from './rateio/ContasPagarCard';
 import PropriedadeResumoCard from './PropriedadeResumoCard';
 
 const BRAND = 'var(--color-accent-700)';
@@ -190,6 +191,8 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
 
         {/* ── Pagamentos pendentes entre sócios (sempre em destaque) ── */}
         <PendenciasCard lotePorId={lotePorId} versao={versao} />
+        {/* Parcelas de compras a prazo (cartão/boleto) de quem pagou */}
+        <ContasPagarCard lotePorId={lotePorId} versao={versao} />
 
         {loading ? (
           <div className="flex justify-center py-16"><Loader2 size={24} className="animate-spin" style={{ color: BRAND }} /></div>

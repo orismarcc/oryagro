@@ -55,13 +55,33 @@ describe('rateioDaNota', () => {
       y: [{ id: 'r3', membro_id: 'b', valor: 5.2, status: 'pendente', membro: { nome: 'Beto' } }],
     });
     expect(r).toEqual([
-      { membroId: 'a', nome: 'Ana', valor: 10, pendente: 0, idsPendentes: [] },
-      { membroId: 'b', nome: 'Beto', valor: 15.3, pendente: 15.3, idsPendentes: ['r2', 'r3'] },
+      { membroId: 'a', nome: 'Ana', valor: 10, pendente: 0, aVencer: 0, idsPendentes: [], parcelas: 0, pagas: 0 },
+      { membroId: 'b', nome: 'Beto', valor: 15.3, pendente: 15.3, aVencer: 0, idsPendentes: ['r2', 'r3'], parcelas: 0, pagas: 0 },
     ]);
+  });
+
+  it('parcelada: o que ainda não venceu fica em aVencer e fora do Quitar', () => {
+    const r = rateioDaNota([{ id: 'x' }], {
+      x: [
+        { id: 'p1', membro_id: 'b', valor: 425, status: 'pago', parcela: 1, vence_em: '2026-11-10' },
+        { id: 'p2', membro_id: 'b', valor: 425, status: 'pendente', parcela: 2, vence_em: '2026-12-10' },
+        { id: 'p3', membro_id: 'b', valor: 425, status: 'pendente', parcela: 3, vence_em: '2027-01-10' },
+      ],
+    }, '2026-12-10');
+    expect(r[0]).toMatchObject({ valor: 1275, pendente: 425, aVencer: 425, idsPendentes: ['p2'], parcelas: 3, pagas: 1 });
   });
 });
 
 describe('agruparPendencias', () => {
+  it('parcelas vencidas da mesma despesa viram uma linha', () => {
+    const g = agruparPendencias([
+      { id: 'p1', despesa_id: 'd', membro_id: 'b', valor: 425, parcela: 1, despesa: {} },
+      { id: 'p2', despesa_id: 'd', membro_id: 'b', valor: 425, parcela: 2, despesa: {} },
+    ]);
+    expect(g).toHaveLength(1);
+    expect(g[0]).toMatchObject({ ids: ['p1', 'p2'], valor: 850, nItens: 1, nParcelas: 2 });
+  });
+
   it('mesma pessoa na mesma nota vira uma linha; avulsas ficam', () => {
     const rows = [
       { id: 'r1', membro_id: 'b', valor: 10.1, despesa: { nota_id: 'n1' }, credores: [{ id: 'a', nome: 'Ana' }] },

@@ -14,7 +14,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Loader2, Check, ImagePlus, Repeat, CheckCircle2, CalendarClock, Package, Plus, Pencil, Paperclip } from 'lucide-react';
+import { X, Loader2, Check, ImagePlus, Repeat, CheckCircle2, CalendarClock, Package, Plus, Pencil, Paperclip, CreditCard } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
 import { useToast } from '../context/ToastContext';
 import {
@@ -26,6 +26,9 @@ import { loadEstoque } from '../hooks/useGestao';
 import { loadMembros, registrarNotaCompra } from '../hooks/useRateio';
 import { soSocios } from '../lib/rateio';
 import RateioEditor from './rateio/RateioEditor';
+import CamposParcelamento from './rateio/CamposParcelamento';
+import { parcelarCompra } from '../hooks/useParcelamento';
+import { lerParcelamento, proximoMes } from '../lib/parcelamento';
 import * as safeStorage from '../lib/safeStorage';
 
 const BRAND = 'var(--color-accent-700)';
@@ -100,6 +103,8 @@ export default function AnotarSheet({
   const [membrosDe, setMembrosDe] = useState({ lote: null, lista: [] });
   const [rateioDe, setRateioDe]   = useState({ lote: null, ...RATEIO_VAZIO });
   const [comprovantes, setComprovantes] = useState([]);
+  // Compra a prazo (cartão/boleto): total com juros, nº de parcelas, 1º vencimento
+  const [prazo, setPrazo] = useState({ ativo: false, total: '', n: '12', primeiro: '' });
   const compRef = useRef(null);
 
   // ── Ao abrir: prepara o formulário ─────────────────────────────────────────
@@ -109,6 +114,7 @@ export default function AnotarSheet({
     setItens([]);
     setRateioDe({ lote: null, ...RATEIO_VAZIO });
     setComprovantes([]);
+    setPrazo({ ativo: false, total: '', n: '12', primeiro: proximoMes(hojeLocalISO()) });
     setRepetir({ ativo: false, intervaloDias: 7, ate: '' });
     if (editar) {
       setModo(editar.categoria === 'colheita' ? 'colheita' : 'atividade');
@@ -270,6 +276,8 @@ export default function AnotarSheet({
   // O item em edição entra na nota se estiver preenchido (vazio + outros itens = ignorado)
   const itensDaNota = itemVazio && itens.length ? itens : [...itens, itemDoForm()];
   const totalNota = itensDaNota.reduce((s, it) => s + (parseFloat(it.valor) || 0), 0);
+  // total vazio = sem juros (o total da compra)
+  const prazoLido = prazo.ativo ? lerParcelamento({ ...prazo, total: prazo.total || String(totalNota) }) : null;
 
   const salvarCompra = async () => {
     if (!(itemVazio && itens.length)) {
@@ -277,6 +285,7 @@ export default function AnotarSheet({
       if (falta) { toast.error(falta); return false; }
     }
     if (!propriedadeCompra) { toast.error('Escolha o lote da compra.'); return false; }
+    if (prazo.ativo && !prazoLido) { toast.error('Confira o parcelamento: total, nº de parcelas e 1º vencimento.'); return false; }
     const r = await registrarNotaCompra({
       plantioId: loteCompraId,
       propriedadeId: propriedadeCompra,
@@ -307,9 +316,14 @@ export default function AnotarSheet({
     else toast.success(r.salvos > 1 ? `Compra com ${r.salvos} itens registrada!` : 'Compra registrada!');
     if (r.offline) {
       toast.info('Sem sinal: ficou salva no aparelho e sobe sozinha quando a conexão voltar.'
-        + ((membros.length || comprovantes.length) ? ' A divisão e o comprovante você completa depois na aba Finanças do lote.' : ''));
-    } else if (r.extrasFalharam) {
-      toast.warning('Compra salva, mas a divisão ou o comprovante não subiram. Complete na aba Finanças do lote.');
+        + ((membros.length || comprovantes.length || prazo.ativo) ? ' A divisão, o comprovante e o parcelamento você completa depois na aba Finanças do lote.' : ''));
+    } else {
+      if (r.extrasFalharam) toast.warning('Compra salva, mas a divisão ou o comprovante não subiram. Complete na aba Finanças do lote.');
+      // Parcelado: o valor vira o total das parcelas e a parte de cada sócio vence com cada parcela
+      if (prazo.ativo && prazoLido && r.despesaIds.length) {
+        const ok = await parcelarCompra({ despesaIds: r.despesaIds, total: prazoLido.total, n: prazoLido.n, primeiroVencimento: prazoLido.primeiro });
+        if (!ok) toast.warning('Compra salva, mas o parcelamento não. Use “Parcelar” no cartão da compra (aba Finanças do lote).');
+      }
     }
     return true;
   };
@@ -668,6 +682,29 @@ export default function AnotarSheet({
                   {membros.length > 0 && (
                     <RateioEditor key={loteCompraId} membros={membros} total={totalNota} value={rateio} onChange={setRateio} cor={BRAND} />
                   )}
+
+                  {/* Compra a prazo */}
+                  <div className="mb-4">
+                    <button type="button" onClick={() => setPrazo(p => ({ ...p, ativo: !p.ativo }))}
+                      className="flex items-center gap-2 text-[12.5px] font-bold"
+                      style={{ color: prazo.ativo ? BRAND : 'var(--color-neutral-500)' }}>
+                      <span className="w-9 h-5 rounded-full relative transition-colors"
+                        style={{ background: prazo.ativo ? BRAND : 'var(--color-neutral-300)' }}>
+                        <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all"
+                          style={{ left: prazo.ativo ? 18 : 2 }} />
+                      </span>
+                      <CreditCard size={14} /> Pagamento parcelado (cartão, boleto)
+                    </button>
+                    {prazo.ativo && (
+                      <div className="mt-2.5 rounded-2xl p-3" style={CAIXA}>
+                        <CamposParcelamento value={prazo} onChange={v => setPrazo({ ...v, ativo: true })} aVista={totalNota} cor={BRAND} />
+                        <p className="text-[10.5px] text-muted-foreground mt-2 leading-snug">
+                          Deixe o total vazio se não houver juros. Os juros entram no custo
+                          {membros.length > 0 ? ' e a parte de cada sócio vence junto com cada parcela.' : '.'}
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </>
               )}
 
