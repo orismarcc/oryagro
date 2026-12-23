@@ -6,11 +6,13 @@
  * Não confundir com as pendências entre sócios (PendenciasCard).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { CreditCard, Check, Loader2, ChevronDown, ChevronUp, Undo2 } from 'lucide-react';
+import { CreditCard, Check, Loader2, Undo2 } from 'lucide-react';
 import { supabase, getUserId } from '../../lib/supabase';
 import { loadContasPagar, pagarParcelas } from '../../hooks/useParcelamento';
 import { hojeLocalISO } from '../../hooks/useAtividades';
 import { useToast } from '../../context/ToastContext';
+import LinhaInicio from '../inicio/LinhaInicio';
+import Recolher from '../inicio/Recolher';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtDia = (iso) => { const [, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}` : '—'; };
@@ -84,24 +86,15 @@ export default function ContasPagarCard({ lotePorId = {}, versao }) {
   const nome = (g) => (g.nItens > 1 ? `Compra com ${g.nItens} itens` : (g.despesa.produto || g.despesa.subcategoria || g.despesa.categoria || 'Compra'));
 
   return (
-    <div className="mb-5 rounded-2xl overflow-hidden"
-      style={{ background: 'var(--color-blue-50)', border: '1px solid var(--color-blue-200)' }}>
-      <button onClick={() => setAberto(a => !a)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
-        <CreditCard size={20} className="flex-shrink-0" style={{ color: 'var(--color-blue-700)' }} />
-        <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-extrabold" style={{ color: 'var(--color-blue-800)' }}>
-            {grupos.length ? `Contas a pagar · ${fmtBRL(total)}` : 'Parcela paga'}
-          </p>
-          <p className="text-[11.5px]" style={{ color: 'var(--color-blue-800)' }}>
-            {grupos.length
-              ? `${grupos.length} parcela(s)${vencidas ? ` · ${vencidas} vencida(s)` : ''} · próximos 7 dias`
-              : 'Toque para ver ou desfazer'}
-          </p>
-        </div>
-        {aberto ? <ChevronUp size={16} style={{ color: 'var(--color-blue-700)' }} /> : <ChevronDown size={16} style={{ color: 'var(--color-blue-700)' }} />}
-      </button>
-      {aberto && (
-        <div className="px-3 pb-3 flex flex-col gap-1.5">
+    <div className="card overflow-hidden mb-2.5">
+      <LinhaInicio Icon={CreditCard} tom="blue" destaque aberto={aberto} onClick={() => setAberto(a => !a)}
+        titulo={grupos.length ? `${fmtBRL(total)} em contas a pagar` : 'Parcela paga'}
+        sub={grupos.length
+          ? `${grupos.length} ${grupos.length === 1 ? 'parcela' : 'parcelas'}${vencidas ? ` · ${vencidas} vencida${vencidas === 1 ? '' : 's'}` : ''} · próximos 7 dias`
+          : 'Toque para ver ou desfazer'} />
+
+      <Recolher aberto={aberto}>
+        <div className="px-3 py-3 flex flex-col gap-1.5" style={{ background: 'var(--color-blue-50)' }}>
           {pagas.map(g => (
             <div key={`p-${g.chave}`} className="flex items-center gap-2 rounded-xl px-3 py-2"
               style={{ background: 'var(--color-accent-50)', border: '1px solid var(--color-accent-200)' }}>
@@ -135,7 +128,7 @@ export default function ContasPagarCard({ lotePorId = {}, versao }) {
             );
           })}
         </div>
-      )}
+      </Recolher>
     </div>
   );
 }

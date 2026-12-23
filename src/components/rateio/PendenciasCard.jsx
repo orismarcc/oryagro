@@ -7,12 +7,14 @@
  * Some sozinho quando não há pendência.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Check, Loader2, ChevronDown, ChevronUp, ArrowRightLeft, Undo2 } from 'lucide-react';
+import { Check, HandCoins, Loader2, ArrowRightLeft, Undo2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { loadPendencias, quitarRateio, acertarPendencias, desfazerAcerto } from '../../hooks/useRateio';
 import { agruparPendencias } from '../../lib/notaCompra';
 import { compensarPendencias, totalLiquidoPorPessoa } from '../../lib/compensacao';
 import { useToast } from '../../context/ToastContext';
+import LinhaInicio from '../inicio/LinhaInicio';
+import Recolher from '../inicio/Recolher';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtDiaMes = (iso) => { const [, m, d] = String(iso || '').split('-'); return d && m ? `${d}/${m}` : '—'; };
@@ -119,25 +121,15 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
   });
 
   return (
-    <div className="mb-5 rounded-2xl overflow-hidden"
-      style={{ background: 'var(--color-orange-50)', border: '2px solid var(--color-orange-400)', boxShadow: '0 8px 20px -14px var(--color-orange-600)' }}>
-      <button onClick={() => setAberto(a => !a)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
-        <AlertTriangle size={20} className="flex-shrink-0" style={{ color: 'var(--color-orange-600)' }} />
-        <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-extrabold" style={{ color: 'var(--color-orange-800)' }}>
-            {total > 0 ? `Pagamentos pendentes · ${fmtBRL(total)}` : itens.length ? 'Pendências que se anulam' : 'Acerto feito'}
-          </p>
-          <p className="text-[11.5px] truncate" style={{ color: 'var(--color-orange-800)' }}>
-            {porPessoa.length
-              ? porPessoa.map(p => `${p.nome} ${fmtBRL(p.total)}`).join(' · ')
-              : itens.length ? 'Toque para acertar' : 'Toque para ver ou desfazer'}
-          </p>
-        </div>
-        {aberto ? <ChevronUp size={16} style={{ color: 'var(--color-orange-600)' }} /> : <ChevronDown size={16} style={{ color: 'var(--color-orange-600)' }} />}
-      </button>
+    <div className="card overflow-hidden mb-2.5">
+      <LinhaInicio Icon={HandCoins} tom="orange" destaque aberto={aberto} onClick={() => setAberto(a => !a)}
+        titulo={total > 0 ? `${fmtBRL(total)} para acertar` : itens.length ? 'Pendências que se anulam' : 'Acerto feito'}
+        sub={porPessoa.length
+          ? porPessoa.map(p => `${p.nome} ${fmtBRL(p.total)}`).join(' · ')
+          : itens.length ? 'Toque para acertar' : 'Toque para ver ou desfazer'} />
 
-      {aberto && (
-        <div className="px-3 pb-3 flex flex-col gap-1.5">
+      <Recolher aberto={aberto}>
+        <div className="px-3 py-3 flex flex-col gap-1.5" style={{ background: 'var(--color-orange-50)' }}>
           {recentes.map(a => (
             <div key={a.id} className="flex items-center gap-2 rounded-xl px-3 py-2"
               style={{ background: 'var(--color-accent-50)', border: '1px solid var(--color-accent-200)' }}>
@@ -210,7 +202,7 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
 
           {outras.map(r => <LinhaParte key={r.id} r={r} lotePorId={lotePorId} quitando={quitando} onQuitar={quitar} />)}
         </div>
-      )}
+      </Recolher>
     </div>
   );
 }

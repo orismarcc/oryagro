@@ -23,7 +23,7 @@ Regras completas do design system: `AGENTS.md` (BoardUI) + CLAUDE.md §8. Resumo
 - **Offline-safe**: gravações por `lib/outbox.js`; localStorage só via `lib/safeStorage.js`; tela não pode quebrar sem rede.
 - Guardas numéricas com `Number.isFinite` (não `!= null`); datas de hoje com `hojeLocalISO()`; effects que recarregam por id com flag `cancel`.
 - Seções secundárias começam recolhidas quando a tela é longa ("Mais detalhes").
-- Animação (framer-motion): entrada `opacity 0→1, y 10→0, 0.35s`, escalonar `delay: i*0.07`; barras crescem com `ease [0.16,1,0.3,1]`; números com `NumeroAnimado`; seletor com pílula `layoutId`; recolher com `AnimatePresence` + `height auto`.
+- Animação (Campo vivo): molas e tempos só de `lib/movimento.js`; peças de `components/movimento/` (`Pressable tecla` na ação principal, `ListaItem`, `JanelaBaixo`, `NumeroAnimado`). Recolher = `components/inicio/Recolher`; linha de resumo = `components/inicio/LinhaInicio`. Seletor com pílula `layoutId`. Respeitar menos movimento. Ação principal com relevo, mas discreta no tamanho.
 - Linguagem de produtor em pt-BR; números pt-BR.
 
 ## Testar no navegador (harness)

@@ -1,30 +1,32 @@
 /**
  * Dashboard.jsx — Início: a central do dia.
  *
- * Tudo o que importa sem precisar navegar:
- *  1. Anotar / Agendar (a ação principal do app);
- *  2. Para fazer: agendados atrasados, de hoje e da semana — "Feito" em 1 toque;
- *  3. Avisos reais: estoque abaixo do mínimo e parcelas a receber;
- *  4. Lotes (toque abre o lote) com o último registro de cada um;
- *  5. Últimos registros de todos os lotes.
+ * "Uma tarefa por vez" (Campo vivo, etapa 2 — dez/2026):
+ *  1. A próxima tarefa em destaque: Feito (com Desfazer), Pular, Ver todas;
+ *  2. Anotar / Agendar;
+ *  3. Linhas curtas do que pede atenção: acertos entre sócios, contas a pagar,
+ *     estoque abaixo do mínimo e parcelas a receber;
+ *  4. Propriedades (toque abre os lotes) e lotes sem propriedade;
+ *  5. Últimos registros, recolhidos.
  * Não há previsões do sistema: só o que o produtor anotou ou agendou.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import {
-  Plus, CalendarClock, CheckCircle2, Loader2, Package, ChevronRight, ChevronDown, Wallet, PencilLine,
-} from 'lucide-react';
+import { Plus, CalendarClock, Package, ChevronRight, History, Wallet, PencilLine } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
 import { loadTodosLotes, loadPropriedades } from '../hooks/useSupabaseSync';
 import { loadEstoque } from '../hooks/useGestao';
 import {
-  loadAtividadesPorLotes, getCategoria, STATUS, dataDoLancamento, hojeLocalISO, concluirLancamento,
+  loadAtividadesPorLotes, getCategoria, STATUS, dataDoLancamento, hojeLocalISO, concluirLancamento, reabrirLancamento,
 } from '../hooks/useAtividades';
 import { resolveLifecycle, getFaseColor } from '../lib/lifecycle';
 import { supabase } from '../lib/supabase';
 import { useAnotar } from '../context/AnotarContext';
 import { useToast } from '../context/ToastContext';
 import Pressable from './movimento/Pressable';
+import ListaEscalonada, { ListaItem } from './movimento/ListaEscalonada';
+import TarefaDestaque from './inicio/TarefaDestaque';
+import LinhaInicio from './inicio/LinhaInicio';
+import Recolher from './inicio/Recolher';
 import Logo from './Logo';
 import PendenciasCard from './rateio/PendenciasCard';
 import ContasPagarCard from './rateio/ContasPagarCard';
@@ -58,6 +60,8 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
   const [parcelas, setParcelas]   = useState([]);
   const [loading, setLoading]     = useState(true);
   const [concluindo, setConcluindo] = useState(null);
+  const [ultimaFeita, setUltimaFeita] = useState(null); // tarefa como era antes do "Feito" (para Desfazer)
+  const [verRecentes, setVerRecentes] = useState(false);
 
   const hoje = hojeLocalISO();
   const limiteSemana = somaDias(hoje, 7);
@@ -110,15 +114,6 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
     .filter(a => a.status === STATUS.AGENDADO && a.data_prevista && a.data_prevista <= limiteSemana && lotePorId[a.plantio_id])
     .sort((a, b) => a.data_prevista.localeCompare(b.data_prevista)), [atividades, limiteSemana, lotePorId]);
 
-  // Resumo do "Para fazer" quando recolhido: atrasados e de hoje primeiro
-  const nAtrasados = paraFazer.filter(a => a.data_prevista < hoje).length;
-  const nHoje = paraFazer.filter(a => a.data_prevista === hoje).length;
-  const resumoParaFazer = paraFazer.length === 0
-    ? 'Nada agendado para os próximos dias'
-    : [nAtrasados && `${nAtrasados} atrasado${nAtrasados > 1 ? 's' : ''}`, nHoje && `${nHoje} para hoje`,
-       (paraFazer.length - nAtrasados - nHoje) && `${paraFazer.length - nAtrasados - nHoje} na semana`]
-      .filter(Boolean).join(' · ');
-
   const recentes = useMemo(() => atividades
     .filter(a => a.status === STATUS.REALIZADO && lotePorId[a.plantio_id])
     .sort((a, b) => (dataDoLancamento(b) || '').localeCompare(dataDoLancamento(a) || '')
@@ -138,12 +133,29 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
   const estoqueBaixo = estoque.filter(i => Number(i.quantidade_minima) > 0 && Number(i.quantidade) <= Number(i.quantidade_minima));
   const totalReceber = parcelas.reduce((s, p) => s + (Number(p.valor) || 0), 0);
 
+  const trocar = (row) => setAtividades(as => as.map(x => (x.id === row.id ? { ...x, ...row } : x)));
+
   const concluir = async (a) => {
     setConcluindo(a.id);
     try {
       const r = await concluirLancamento(a, hoje);
       if (!r) { toast.error('Não foi possível marcar como feito.'); return; }
-      toast.success('Feito! ✓');
+      trocar({ ...a, ...r });     // a próxima tarefa entra na hora, sem esperar a releitura
+      setUltimaFeita(a);
+      avisarMudanca();
+    } finally {
+      setConcluindo(null);
+    }
+  };
+
+  const desfazer = async () => {
+    const a = ultimaFeita;
+    setConcluindo(a.id);
+    try {
+      const r = await reabrirLancamento(a); // `a` ainda tem a data prevista original
+      if (!r) { toast.error('Não foi possível desfazer.'); return; }
+      trocar({ ...a, ...r });
+      setUltimaFeita(null);
       avisarMudanca();
     } finally {
       setConcluindo(null);
@@ -153,7 +165,11 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
   const hora = new Date().getHours();
   const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   const dataHojeRaw = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+  const dataCurta = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replaceAll('.', '');
   const dataHoje = dataHojeRaw.charAt(0).toUpperCase() + dataHojeRaw.slice(1);
+  const n = paraFazer.length;
+  const titulo = loading || !lotes.length ? `${saudacao}${userName ? `, ${userName}` : ''}`
+    : n === 0 ? 'Tudo em dia' : n === 1 ? '1 tarefa esperando' : `${n} tarefas esperando`;
 
   return (
     <div className="min-h-screen bg-background">
@@ -163,10 +179,10 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
           <div className="flex items-center gap-3">
             <Logo size={38} className="flex-shrink-0" style={{ borderRadius: 10 }} />
             <div className="min-w-0">
-              <p className="text-white/60 text-[12px] font-medium truncate">
-                {saudacao}{userName ? `, ${userName}` : ''} 👋
+              <p className="text-white/60 text-[12.5px] font-medium truncate">
+                {loading || !lotes.length ? dataHoje : `${saudacao}${userName ? `, ${userName}` : ''} · ${dataCurta}`}
               </p>
-              <p className="text-white text-[15px] font-bold truncate">{dataHoje}</p>
+              <h1 className="text-white text-[20px] font-bold leading-tight">{titulo}</h1>
             </div>
           </div>
         </div>
@@ -174,145 +190,110 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
 
       <div className="px-4 -mt-12 relative z-10 max-w-2xl mx-auto" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 110px)' }}>
 
-        {/* ── 1. Ação principal ── */}
-        <div className="card p-3 mb-5">
-          <div className="grid grid-cols-[1fr_auto] gap-2">
-            <Pressable tecla onClick={() => anotar()}
-              className="flex items-center justify-center gap-2 py-3 rounded-2xl text-[15px] font-extrabold text-white"
-              style={{ background: BRAND }}>
-              <PencilLine size={19} /> Anotar o que fiz
-            </Pressable>
-            <motion.button whileTap={{ scale: 0.97 }} onClick={() => anotar({ agendado: true })}
-              className="flex flex-col items-center justify-center px-4 rounded-2xl text-[11px] font-bold"
-              style={{ background: 'var(--color-accent-50)', color: BRAND }}>
-              <CalendarClock size={18} /> Agendar
-            </motion.button>
-          </div>
-        </div>
-
-        {/* ── Pagamentos pendentes entre sócios (sempre em destaque) ── */}
-        <PendenciasCard lotePorId={lotePorId} versao={versao} />
-        {/* Parcelas de compras a prazo (cartão/boleto) de quem pagou */}
-        <ContasPagarCard lotePorId={lotePorId} versao={versao} />
-
         {loading ? (
-          <div className="flex justify-center py-16"><Loader2 size={24} className="animate-spin" style={{ color: BRAND }} /></div>
+          <div className="card h-[212px] mb-3 animate-pulse" role="status" aria-label="Carregando" />
         ) : lotes.length === 0 ? (
-          <div className="card p-6 text-center">
+          <div className="card p-6 mb-3 text-center">
             <p className="text-[30px] mb-1">🌱</p>
-            <p className="text-[15px] font-bold text-foreground">Comece cadastrando um lote</p>
-            <p className="text-[12.5px] text-muted-foreground mt-1 mb-4">Cada plantio é um lote. Depois é só anotar o que fizer nele.</p>
-            <button onClick={onAddLote} className="px-5 py-3 rounded-xl text-[13px] font-bold text-white" style={{ background: BRAND }}>
-              <Plus size={14} className="inline mr-1" /> Novo lote
-            </button>
+            <p className="text-[16px] font-bold text-foreground">Comece cadastrando um lote</p>
+            <p className="text-[13px] text-muted-foreground mt-1 mb-4">Cada plantio é um lote. Depois é só anotar o que fizer nele.</p>
+            <Pressable tecla tamanho="grande" onClick={onAddLote} className="px-6 rounded-2xl text-[14px] font-bold text-white" style={{ background: BRAND }}>
+              <Plus size={16} className="inline mr-1" /> Novo lote
+            </Pressable>
           </div>
         ) : (
-          <>
-            {/* ── 2. Para fazer ── */}
-            <Secao titulo="Para fazer" extra={paraFazer.length ? `${paraFazer.length}` : null}
-              acao={{ lbl: 'Agenda', onClick: onGoAgenda }} recolhivel resumo={resumoParaFazer} alerta={nAtrasados > 0}>
-              {paraFazer.length === 0 ? (
-                <p className="px-4 py-4 text-[12.5px] text-muted-foreground text-center">
-                  Nada agendado para os próximos dias. Use <strong>Agendar</strong> para lembrar do que vem.
-                </p>
-              ) : paraFazer.map((a, i) => {
-                const l = lotePorId[a.plantio_id];
-                const c = getCategoria(a.categoria);
-                const atrasado = a.data_prevista < hoje;
-                const ehHoje = a.data_prevista === hoje;
-                return (
-                  <div key={a.id} className="flex items-center gap-3 px-4 py-3"
-                    style={{ borderBottom: i < paraFazer.length - 1 ? '1px solid var(--color-neutral-200)' : 'none' }}>
-                    <span className="text-[19px] flex-shrink-0">{c.emoji}</span>
-                    <button className="flex-1 min-w-0 text-left" onClick={() => anotar({ editar: a })}>
-                      <p className="text-[13px] font-bold text-foreground truncate">{a.etapa}</p>
-                      <p className="text-[11px] text-muted-foreground truncate">
-                        {CULTURAS[l.cultura_id]?.emoji} {l.nome}
-                        {a.quantidade != null ? ` · ${fmtQ(a.quantidade)} ${a.unidade || ''}` : ''}
-                      </p>
-                      <p className="text-[10.5px] font-bold mt-0.5"
-                        style={{ color: atrasado ? 'var(--color-red-600)' : ehHoje ? 'var(--color-orange-600)' : 'var(--color-blue-600)' }}>
-                        {atrasado ? `Atrasado · ${fmtDiaMes(a.data_prevista)}` : ehHoje ? 'Hoje' : fmtDiaMes(a.data_prevista)}
-                      </p>
-                    </button>
-                    <button onClick={() => concluir(a)} disabled={concluindo === a.id}
-                      className="flex items-center gap-1 px-3 py-2 rounded-xl text-[12px] font-bold text-white flex-shrink-0 disabled:opacity-50"
-                      style={{ background: BRAND }}>
-                      {concluindo === a.id ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={14} />} Feito
-                    </button>
-                  </div>
-                );
-              })}
-            </Secao>
+          <TarefaDestaque tarefas={paraFazer} lotePorId={lotePorId} hoje={hoje} concluindo={concluindo}
+            onFeito={concluir} onEditar={(a) => anotar({ editar: a })} onAgenda={onGoAgenda}
+            onAgendar={() => anotar({ agendado: true })} ultimaFeita={ultimaFeita} onDesfazer={desfazer} />
+        )}
 
-            {/* ── 3. Avisos reais ── */}
-            {(estoqueBaixo.length > 0 || parcelas.length > 0) && (
-              <div className="grid gap-2 mb-5">
-                {estoqueBaixo.length > 0 && (
-                  <Aviso cor="var(--color-orange-700)" fundo="var(--color-amber-50)" borda="var(--color-amber-200)" Icon={Package} onClick={onGoEstoque}
-                    titulo={`${estoqueBaixo.length} ${estoqueBaixo.length > 1 ? 'itens' : 'item'} com estoque baixo`}
-                    sub={estoqueBaixo.slice(0, 3).map(i => `${i.nome} (${fmtQ(i.quantidade)} ${i.unidade})`).join(' · ')} />
-                )}
-                {parcelas.length > 0 && (
-                  <Aviso cor="var(--color-blue-700)" fundo="var(--color-blue-50)" borda="var(--color-blue-200)" Icon={Wallet} onClick={onGoCompradores}
-                    titulo={`${fmtBRL(totalReceber)} a receber`}
-                    sub={`${parcelas.length} parcela(s) vencida(s) ou nos próximos 7 dias`} />
-                )}
-              </div>
+        {/* ── Anotar / Agendar ── */}
+        <div className="grid grid-cols-2 gap-2.5 mb-6">
+          <Pressable tamanho="grande" onClick={() => anotar()}
+            className="card flex items-center justify-center gap-2 text-[14px] font-bold" style={{ color: BRAND }}>
+            <PencilLine size={18} /> Anotar o que fiz
+          </Pressable>
+          <Pressable tamanho="grande" onClick={() => anotar({ agendado: true })}
+            className="card flex items-center justify-center gap-2 text-[14px] font-bold" style={{ color: BRAND }}>
+            <CalendarClock size={18} /> Agendar
+          </Pressable>
+        </div>
+
+        {/* ── O que pede atenção (cada linha some quando não há nada) ── */}
+        <PendenciasCard lotePorId={lotePorId} versao={versao} />
+        <ContasPagarCard lotePorId={lotePorId} versao={versao} />
+
+        {!loading && (
+          <ListaEscalonada>
+            {estoqueBaixo.length > 0 && (
+              <ListaItem indice={0} className="mb-2.5">
+                <LinhaInicio Icon={Package} tom="amber" className="card" onClick={onGoEstoque}
+                  titulo={estoqueBaixo.length === 1 ? '1 produto acabando' : `${estoqueBaixo.length} produtos acabando`}
+                  sub={estoqueBaixo.slice(0, 3).map(i => `${i.nome} (${fmtQ(i.quantidade)} ${i.unidade})`).join(' · ')} />
+              </ListaItem>
+            )}
+            {parcelas.length > 0 && (
+              <ListaItem indice={1} className="mb-2.5">
+                <LinhaInicio Icon={Wallet} tom="blue" className="card" onClick={onGoCompradores}
+                  titulo={`${fmtBRL(totalReceber)} a receber`}
+                  sub={`${parcelas.length} ${parcelas.length === 1 ? 'parcela' : 'parcelas'}, vencidas ou nos próximos 7 dias`} />
+              </ListaItem>
             )}
 
-            {/* ── 4. Propriedades (toque abre a propriedade com os lotes dela) ── */}
+            {/* ── Propriedades (toque abre a propriedade com os lotes dela) ── */}
             {props.length > 0 && (
-              <div className="mb-5">
-                <div className="flex items-center justify-between mb-2 px-1">
-                  <p className="section-label">Propriedades · {props.length}</p>
-                  <button onClick={onAddLote} className="text-[11.5px] font-bold" style={{ color: BRAND }}>+ Novo lote</button>
+              <ListaItem indice={2} className="mt-5 mb-5">
+                <TituloSecao acao="Novo lote" onAcao={onAddLote}>{props.length === 1 ? 'Sua propriedade' : 'Suas propriedades'}</TituloSecao>
+                <div className="grid gap-2.5">
+                  {props.map(p => (
+                    <PropriedadeResumoCard key={p.id} propriedade={p}
+                      lotes={todosLotes.filter(l => l.propriedade_id === p.id)}
+                      onClick={() => onSelectPropriedade?.(p)} />
+                  ))}
                 </div>
-                {props.map(p => (
-                  <PropriedadeResumoCard key={p.id} propriedade={p}
-                    lotes={todosLotes.filter(l => l.propriedade_id === p.id)}
-                    onClick={() => onSelectPropriedade?.(p)} />
-                ))}
-              </div>
+              </ListaItem>
             )}
 
             {/* Lotes que não estão em nenhuma propriedade continuam aqui */}
             {semPropriedade.length > 0 && (
-              <Secao titulo={props.length ? 'Lotes sem propriedade' : 'Lotes'} extra={`${semPropriedade.length}`}
-                acao={props.length ? null : { lbl: '+ Novo', onClick: onAddLote }}>
-                {semPropriedade.map((l, i) => (
-                  <LoteLinha key={l.id} lote={l} ultimo={ultimoPorLote[l.id]} ultima={i === semPropriedade.length - 1}
-                    prop={null} onClick={() => onSelectLote(l)} />
-                ))}
-              </Secao>
+              <ListaItem indice={3} className="mb-5">
+                <TituloSecao acao={props.length ? null : 'Novo lote'} onAcao={onAddLote}>{props.length ? 'Lotes sem propriedade' : 'Seus lotes'}</TituloSecao>
+                <div className="card overflow-hidden">
+                  {semPropriedade.map((l, i) => (
+                    <LoteLinha key={l.id} lote={l} ultimo={ultimoPorLote[l.id]} ultima={i === semPropriedade.length - 1}
+                      prop={null} onClick={() => onSelectLote(l)} />
+                  ))}
+                </div>
+              </ListaItem>
             )}
 
-            {/* ── 5. Últimos registros ── */}
+            {/* ── Últimos registros ── */}
             {recentes.length > 0 && (
-              <Secao titulo="Últimos registros" recolhivel
-                resumo={`${recentes.length} registro${recentes.length === 1 ? '' : 's'} recente${recentes.length === 1 ? '' : 's'} · último: ${recentes[0]?.etapa || '—'}`}>
-                {recentes.map((a, i) => {
-                  const l = lotePorId[a.plantio_id];
-                  const c = getCategoria(a.categoria);
-                  return (
-                    <button key={a.id} onClick={() => anotar({ editar: a })}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 text-left"
-                      style={{ borderBottom: i < recentes.length - 1 ? '1px solid var(--color-neutral-200)' : 'none' }}>
-                      <span className="text-[16px] flex-shrink-0">{c.emoji}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[12.5px] font-semibold text-foreground truncate">{a.etapa}</p>
-                        <p className="text-[10.5px] text-muted-foreground truncate">
-                          {CULTURAS[l.cultura_id]?.emoji} {l.nome}
-                          {a.quantidade != null ? ` · ${fmtQ(a.quantidade)} ${a.unidade || ''}` : ''}
-                        </p>
-                      </div>
-                      <span className="text-[10.5px] font-bold text-muted-foreground flex-shrink-0">{fmtDiaMes(dataDoLancamento(a))}</span>
-                    </button>
-                  );
-                })}
-              </Secao>
+              <ListaItem indice={4} className="card overflow-hidden">
+                <LinhaInicio Icon={History} titulo="Últimos registros" sub={`${fmtDiaMes(dataDoLancamento(recentes[0]))} · ${recentes[0].etapa}`}
+                  aberto={verRecentes} onClick={() => setVerRecentes(v => !v)} />
+                <Recolher aberto={verRecentes}>
+                  {recentes.map(a => {
+                    const l = lotePorId[a.plantio_id];
+                    return (
+                      <button key={a.id} onClick={() => anotar({ editar: a })}
+                        className="w-full flex items-center gap-3 px-4 py-3 text-left border-t border-border-button-default">
+                        <span className="text-[17px] flex-shrink-0">{getCategoria(a.categoria).emoji}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[13px] font-semibold text-foreground truncate">{a.etapa}</p>
+                          <p className="text-[11.5px] text-muted-foreground truncate">
+                            {CULTURAS[l.cultura_id]?.emoji} {l.nome}
+                            {a.quantidade != null ? ` · ${fmtQ(a.quantidade)} ${a.unidade || ''}` : ''}
+                          </p>
+                        </div>
+                        <span className="text-[11.5px] font-bold text-muted-foreground flex-shrink-0">{fmtDiaMes(dataDoLancamento(a))}</span>
+                      </button>
+                    );
+                  })}
+                </Recolher>
+              </ListaItem>
             )}
-          </>
+          </ListaEscalonada>
         )}
       </div>
     </div>
@@ -321,48 +302,16 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
 
 // ── Peças ────────────────────────────────────────────────────────────────────
 
-/** Seção do Início. `recolhivel`: começa fechada; o título abre/fecha e `resumo` aparece fechado. */
-function Secao({ titulo, extra, acao, children, recolhivel = false, resumo = null, alerta = false }) {
-  const [aberta, setAberta] = useState(!recolhivel);
+function TituloSecao({ children, acao, onAcao }) {
   return (
-    <div className="mb-5">
-      <div className="flex items-center justify-between mb-2 px-1">
-        {recolhivel ? (
-          <button onClick={() => setAberta(a => !a)} aria-expanded={aberta} className="flex items-center gap-1">
-            <p className="section-label">{titulo}{extra ? ` · ${extra}` : ''}</p>
-            <ChevronDown size={14} className={`text-muted-foreground transition-transform ${aberta ? 'rotate-180' : ''}`} />
-          </button>
-        ) : (
-          <p className="section-label">{titulo}{extra ? ` · ${extra}` : ''}</p>
-        )}
-        {acao?.onClick && (
-          <button onClick={acao.onClick} className="text-[11.5px] font-bold" style={{ color: BRAND }}>{acao.lbl}</button>
-        )}
-      </div>
-      {aberta ? (
-        <div className="card overflow-hidden">{children}</div>
-      ) : (
-        <button onClick={() => setAberta(true)} className="card w-full flex items-center gap-2 px-4 py-3 text-left">
-          <span className={`flex-1 min-w-0 text-[12.5px] truncate ${alerta ? 'font-bold' : 'text-muted-foreground'}`}
-            style={alerta ? { color: 'var(--color-red-600)' } : undefined}>{resumo || 'Toque para ver'}</span>
-          <ChevronDown size={16} className="text-muted-foreground flex-shrink-0" />
+    <div className="flex items-center justify-between px-1">
+      <h2 className="text-[15px] font-bold text-foreground py-2">{children}</h2>
+      {acao && (
+        <button type="button" onClick={onAcao} className="h-11 px-2 -mr-2 flex items-center gap-1 text-[13px] font-bold" style={{ color: BRAND }}>
+          <Plus size={15} aria-hidden="true" /> {acao}
         </button>
       )}
     </div>
-  );
-}
-
-function Aviso({ cor, fundo, borda, Icon, titulo, sub, onClick }) {
-  return (
-    <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-left"
-      style={{ background: fundo, border: `1px solid ${borda}` }}>
-      <Icon size={18} style={{ color: cor }} className="flex-shrink-0" />
-      <div className="flex-1 min-w-0">
-        <p className="text-[13px] font-bold" style={{ color: cor }}>{titulo}</p>
-        {sub && <p className="text-[11px] text-muted-foreground truncate">{sub}</p>}
-      </div>
-      <ChevronRight size={15} style={{ color: cor }} />
-    </button>
   );
 }
 
