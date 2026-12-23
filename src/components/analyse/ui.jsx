@@ -16,7 +16,7 @@ export function StatCard({ icon: Icon, label, value, accent }) {
 
 export function SectionLabel({ children }) {
   return (
-    <p className="text-[10px] font-bold uppercase tracking-widest text-accent-700/60 mb-2 px-1">
+    <p className="text-[10px] font-bold uppercase tracking-widest text-accent-700 mb-2 px-1">
       {children}
     </p>
   );

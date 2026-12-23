@@ -9,11 +9,11 @@ const TooltipContent = React.forwardRef(({ className, sideOffset = 4, ...props }
   <TooltipPrimitive.Portal>
     <TooltipPrimitive.Content
       ref={ref} sideOffset={sideOffset}
-      className={cn('z-50 overflow-hidden rounded bg-[var(--color-neutral-800)] px-3 py-2 text-xs text-white shadow-md max-w-[260px] leading-relaxed animate-in fade-in-0 zoom-in-95', className)}
+      className={cn('z-50 overflow-hidden rounded bg-[var(--color-background-full)] px-3 py-2 text-xs text-white shadow-md max-w-[260px] leading-relaxed animate-in fade-in-0 zoom-in-95', className)}
       {...props}
     >
       {props.children}
-      <TooltipPrimitive.Arrow className="fill-[var(--color-neutral-800)]" />
+      <TooltipPrimitive.Arrow className="fill-[var(--color-background-full)]" />
     </TooltipPrimitive.Content>
   </TooltipPrimitive.Portal>
 ));

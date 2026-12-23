@@ -183,12 +183,12 @@ export function resolveLifecycle(lote, cultura) {
 // ── Phase color helper ────────────────────────────────────────────────────────
 
 const FASE_COLORS = [
-  { bg: '#eff6ff', text: '#1d4ed8' }, // Viveiro → blue
-  { bg: '#f0fdf4', text: '#15803d' }, // Estabelecimento → green
-  { bg: '#fefce8', text: '#a16207' }, // Vegetativo → yellow
-  { bg: '#fff7ed', text: '#c2410c' }, // Pré-produção → orange
-  { bg: '#fef2f2', text: '#b91c1c' }, // Produção inicial → red
-  { bg: '#f0fdf4', text: '#166534' }, // Produção plena → deep green
+  { bg: 'var(--color-blue-50)', text: 'var(--color-blue-700)' }, // Viveiro → blue
+  { bg: 'var(--color-green-50)', text: 'var(--color-green-700)' }, // Estabelecimento → green
+  { bg: 'var(--color-yellow-50)', text: 'var(--color-yellow-700)' }, // Vegetativo → yellow
+  { bg: 'var(--color-orange-50)', text: 'var(--color-orange-700)' }, // Pré-produção → orange
+  { bg: 'var(--color-red-50)', text: 'var(--color-red-700)' }, // Produção inicial → red
+  { bg: 'var(--color-green-50)', text: 'var(--color-green-800)' }, // Produção plena → deep green
 ];
 
 export function getFaseColor(faseIndex) {

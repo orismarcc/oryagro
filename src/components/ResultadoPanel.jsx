@@ -23,11 +23,11 @@ function CountUpBRL({ value, duration = 0.9 }) {
 }
 
 const MetricRow = ({ label, value, highlight }) => (
-  <div className="flex items-center justify-between py-2.5" style={{ borderBottom: '1px solid #ebebeb' }}>
+  <div className="flex items-center justify-between py-2.5" style={{ borderBottom: '1px solid var(--color-neutral-200)' }}>
     <span className="text-[12px] text-muted-foreground">{label}</span>
     <span
       className="text-[12px] font-semibold"
-      style={{ color: highlight ? '#007a55' : '#002c22' }}
+      style={{ color: highlight ? 'var(--color-accent-700)' : 'var(--color-text-primary)' }}
     >
       {value}
     </span>
@@ -51,7 +51,7 @@ export default function ResultadoPanel({ resultado, cultura }) {
   } = resultado;
 
   const isProfit = lucro >= 0;
-  const margemColor = margem >= 50 ? '#007a55' : margem >= 20 ? '#ff8904' : '#fb2c36';
+  const margemColor = margem >= 50 ? 'var(--color-accent-700)' : margem >= 20 ? 'var(--color-orange-500)' : 'var(--color-red-500)';
   const cor = cultura.cor;
 
   const periodoSuf = resultado.periodo ? `/${resultado.periodo}` : '';
@@ -77,25 +77,25 @@ export default function ResultadoPanel({ resultado, cultura }) {
         className="rounded-2xl p-5 relative overflow-hidden"
         style={{
           background: isProfit
-            ? 'linear-gradient(135deg, #ecfdf5 0%, #ecfdf5 100%)'
-            : 'linear-gradient(135deg, #fef2f2 0%, #ffe2e2 100%)',
-          border: `1px solid ${isProfit ? '#007a5533' : '#fb2c3633'}`,
+            ? 'var(--color-accent-50)'
+            : 'var(--color-red-50)',
+          border: `1px solid ${isProfit ? 'var(--color-accent-200)' : 'var(--color-red-200)'}`,
         }}
       >
         <div className="absolute right-4 bottom-2 opacity-[0.07] pointer-events-none">
-          {isProfit ? <TrendingUp size={72} color={isProfit ? '#007a55' : '#fb2c36'} /> : <TrendingDown size={72} color="#fb2c36" />}
+          {isProfit ? <TrendingUp size={72} color={isProfit ? 'var(--color-accent-700)' : 'var(--color-red-500)'} /> : <TrendingDown size={72} color="var(--color-red-500)" />}
         </div>
 
         <p
           className="text-[10px] font-bold uppercase tracking-widest mb-1.5"
-          style={{ color: isProfit ? '#007a55' : '#fb2c36' }}
+          style={{ color: isProfit ? 'var(--color-accent-700)' : 'var(--color-red-500)' }}
         >
           {isProfit ? 'Lucro estimado' : 'Prejuízo estimado'}{resultado.periodo ? ` · por ${resultado.periodo}` : ''}
         </p>
 
         <div
           className="font-display text-4xl font-black leading-none mb-2"
-          style={{ color: isProfit ? '#007a55' : '#fb2c36' }}
+          style={{ color: isProfit ? 'var(--color-accent-700)' : 'var(--color-red-500)' }}
         >
           <CountUpBRL value={lucro} />
         </div>
@@ -105,7 +105,7 @@ export default function ResultadoPanel({ resultado, cultura }) {
             Margem: <strong style={{ color: margemColor }}>{margem.toFixed(1)}%</strong>
           </span>
           {margem < 20 && (
-            <span className="flex items-center gap-1 text-[10px] font-semibold" style={{ color: '#ff8904' }}>
+            <span className="flex items-center gap-1 text-[10px] font-semibold" style={{ color: 'var(--color-orange-500)' }}>
               <AlertCircle size={10} /> Margem baixa
             </span>
           )}
@@ -196,7 +196,7 @@ export default function ResultadoPanel({ resultado, cultura }) {
                 <stop offset="100%" stopColor={cor} stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#737373' }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#a3b8ab' }} axisLine={false} tickLine={false} />
             <Area type="monotone" dataKey="v" stroke={cor} strokeWidth={2} fill={`url(#grad-${cultura.id})`} dot={{ fill: cor, r: 3 }} />
             <Tooltip content={<CustomTooltip formatBRL={formatBRL} />} />
           </AreaChart>

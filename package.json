@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "schema:check": "node scripts/schema-doctor.mjs",
     "pwa:icons": "python scripts/generate-pwa-icons.py",
+    "tema": "node scripts/gerar-tema.mjs",
     "icones": "node scripts/gerar-icones.mjs"
   },
   "dependencies": {

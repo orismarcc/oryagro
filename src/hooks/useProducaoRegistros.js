@@ -14,10 +14,10 @@ import { insertOfflineSafe } from '../lib/outbox';
 // Qualidades: 'A' (premium), 'B' (comercial), 'C' (baixa qualidade), 'descarte'
 
 const QUALIDADE_CONFIG = {
-  A:        { label: 'Premium (A)',  color: '#16a34a', bg: '#dcfce7' },
-  B:        { label: 'Comercial (B)', color: '#d97706', bg: '#fef3c7' },
-  C:        { label: 'Baixa (C)',    color: '#dc2626', bg: '#fee2e2' },
-  descarte: { label: 'Descarte',     color: '#6b7280', bg: '#f3f4f6' },
+  A:        { label: 'Premium (A)',  color: 'var(--color-green-600)', bg: 'var(--color-green-100)' },
+  B:        { label: 'Comercial (B)', color: 'var(--color-amber-600)', bg: 'var(--color-amber-100)' },
+  C:        { label: 'Baixa (C)',    color: 'var(--color-red-600)', bg: 'var(--color-red-100)' },
+  descarte: { label: 'Descarte',     color: 'var(--color-neutral-500)', bg: 'var(--color-neutral-100)' },
 };
 export { QUALIDADE_CONFIG };
 

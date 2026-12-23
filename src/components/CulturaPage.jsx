@@ -116,7 +116,7 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
       <div
         className="sticky top-0 z-20 px-4 py-2.5"
         style={{
-          background: 'rgb(244, 246, 248)',
+          background: 'var(--color-background-full)',
           borderBottom: '1px solid var(--color-neutral-200)',
           transform: 'translateZ(0)',
         }}

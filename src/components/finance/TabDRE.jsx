@@ -319,15 +319,15 @@ function TabDRE({ rawData, loading, propriedades }) {
         <Card>
           <div className="grid grid-cols-2 gap-3 p-4">
             <div className="bg-accent-50 rounded-xl px-3 py-2">
-              <p className="text-[10px] text-accent-700/60 font-medium">Receita total</p>
+              <p className="text-[10px] text-accent-700 font-medium">Receita total</p>
               <p className="text-[15px] font-bold text-accent-700">{fmtBRL(totais.receita)}</p>
             </div>
             <div className="bg-red-50 rounded-xl px-3 py-2">
-              <p className="text-[10px] text-red-600/60 font-medium">Custo insumos</p>
+              <p className="text-[10px] text-red-600 font-medium">Custo insumos</p>
               <p className="text-[15px] font-bold text-red-600">{fmtBRL(totais.custo_insumos)}</p>
             </div>
             <div className="bg-orange-50 rounded-xl px-3 py-2">
-              <p className="text-[10px] text-orange-600/60 font-medium">Despesas lotes</p>
+              <p className="text-[10px] text-orange-600 font-medium">Despesas lotes</p>
               <p className="text-[15px] font-bold text-orange-600">{fmtBRL(totais.custo_despesas)}</p>
             </div>
             {totais.custo_mao_obra > 0 && (
@@ -337,7 +337,7 @@ function TabDRE({ rawData, loading, propriedades }) {
               </div>
             )}
             <div className={`rounded-xl px-3 py-2 ${lucroLiquido >= 0 ? 'bg-accent-50' : 'bg-red-50'}`}>
-              <p className={`text-[10px] font-medium ${lucroLiquido >= 0 ? 'text-accent-700/60' : 'text-red-600/60'}`}>
+              <p className={`text-[10px] font-medium ${lucroLiquido >= 0 ? 'text-accent-700' : 'text-red-600'}`}>
                 Lucro líquido
               </p>
               <p className={`text-[15px] font-bold ${lucroLiquido >= 0 ? 'text-accent-700' : 'text-red-700'}`}>

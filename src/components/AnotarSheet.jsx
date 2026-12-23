@@ -1,7 +1,10 @@
 /**
  * AnotarSheet.jsx — a ação principal do app, aberta de qualquer tela.
  *
- * Três modos, um formulário curto cada:
+ * Uma pergunta por vez (Campo vivo, etapa 3): 1) o que fez — ou "Igual à última
+ * vez", que preenche tudo com a data de hoje; 2) onde; 3) quanto e quando. O passo
+ * "onde" é pulado quando o lote já é conhecido; editar abre o formulário inteiro.
+ * Os passos ficam em components/anotar/. Três modos:
  *  - Atividade: adubação, defensivo, poda… (feita ou agendada), em vários
  *    lotes de uma vez, com repetição "a cada N dias até…" e produto do estoque
  *    (a baixa — com conversão g→kg, mL→L — é feita pelo banco);
@@ -13,13 +16,13 @@
  * Também edita registros de atividade/colheita (modo `editar`).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Loader2, Check, ImagePlus, Repeat, CheckCircle2, CalendarClock, Package, Plus, Pencil, Paperclip, CreditCard } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { X, Loader2, Check, ImagePlus, Repeat, CheckCircle2, CalendarClock, Package, Plus, Pencil, Paperclip, CreditCard, ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
 import { useToast } from '../context/ToastContext';
 import {
   CATEGORIAS_ATIVIDADE, getCategoria, STATUS, dataDoLancamento, hojeLocalISO,
-  gerarDatas, qtdNaUnidadeDoEstoque, salvarLancamentos, editarLancamento,
+  gerarDatas, qtdNaUnidadeDoEstoque, salvarLancamentos, editarLancamento, loadAtividadesPorLotes,
 } from '../hooks/useAtividades';
 import { CATEGORIAS_DESPESA, CATS_ESTOQUE, getUnidade } from '../hooks/useDespesas';
 import { loadEstoque } from '../hooks/useGestao';
@@ -30,6 +33,12 @@ import CamposParcelamento from './rateio/CamposParcelamento';
 import { parcelarCompra } from '../hooks/useParcelamento';
 import { lerParcelamento, proximoMes } from '../lib/parcelamento';
 import * as safeStorage from '../lib/safeStorage';
+import { ultimosParaRepetir } from '../lib/repetirRegistro';
+import { DUR, MOLA } from '../lib/movimento';
+import Pressable from './movimento/Pressable';
+import Recolher from './inicio/Recolher';
+import PassoOque from './anotar/PassoOque';
+import PassoOnde from './anotar/PassoOnde';
 
 const BRAND = 'var(--color-accent-700)';
 const UNIDADES_DOSE    = ['g', 'kg', 'mL', 'L', 'un'];
@@ -37,15 +46,12 @@ const UNIDADES_COLHEITA = ['kg', 'cx', 'un', 't'];
 const UNIDADES_COMPRA  = ['kg', 'g', 'L', 'mL', 'un', 'sc', 't'];
 const LS_ULTIMOS = 'anotar_ultimos_lotes';
 
-const MODOS = [
-  { v: 'atividade', lbl: '📝 Atividade' },
-  { v: 'colheita',  lbl: '🌾 Colheita' },
-  { v: 'compra',    lbl: '🛒 Compra' },
-];
-
-const LBL = 'text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1.5';
+const LBL = 'text-[12px] font-bold text-muted-foreground block mb-1.5';
 const INP = 'w-full rounded-xl border px-3 py-2.5 text-[14px] focus:outline-none focus:ring-2';
 const INP_STYLE = { background: 'var(--color-neutral-100)', borderColor: 'var(--color-neutral-200)', '--tw-ring-color': BRAND };
+const CHIP = 'min-h-[40px] flex items-center gap-1.5 px-3.5 rounded-full text-[13px] font-bold text-foreground';
+const CHIP_STYLE = { background: 'var(--color-accent-50)', border: '1px solid var(--color-accent-200)' };
+const rotuloCat = (c) => c.label.replace(/ \/.*$/, '').replace(' (solo)', '');
 const CAIXA = { background: 'var(--color-neutral-100)', border: '1px solid var(--color-neutral-200)' };
 
 const ontemISO = () => {
@@ -106,6 +112,12 @@ export default function AnotarSheet({
   // Compra a prazo (cartão/boleto): total com juros, nº de parcelas, 1º vencimento
   const [prazo, setPrazo] = useState({ ativo: false, total: '', n: '12', primeiro: '' });
   const compRef = useRef(null);
+  const reduzir = useReducedMotion();
+  // Passos: 'oque' → 'onde' → 'detalhes' (editar fica só no último, completo)
+  const [passo, setPasso]   = useState('oque');
+  const [direcao, setDirecao] = useState(1);
+  const [maisDetalhes, setMaisDetalhes] = useState(false);
+  const [historico, setHistorico] = useState([]); // para "Igual à última vez"
 
   // ── Ao abrir: prepara o formulário ─────────────────────────────────────────
   useEffect(() => {
@@ -116,6 +128,10 @@ export default function AnotarSheet({
     setComprovantes([]);
     setPrazo({ ativo: false, total: '', n: '12', primeiro: proximoMes(hojeLocalISO()) });
     setRepetir({ ativo: false, intervaloDias: 7, ate: '' });
+    setDirecao(1);
+    setMaisDetalhes(!!editar || !!preenchido?.etapa || !!preenchido?.observacao);
+    // Etapa do guia já vem com "o que": falta só o lote (se não veio) e conferir
+    setPasso(editar || (preenchido && loteInicialId) ? 'detalhes' : preenchido ? 'onde' : 'oque');
     if (editar) {
       setModo(editar.categoria === 'colheita' ? 'colheita' : 'atividade');
       setSelIds([editar.plantio_id]);
@@ -155,6 +171,21 @@ export default function AnotarSheet({
     loadEstoque(null).then(r => { if (!cancel) setEstoque(r || []); }).catch(() => {});
     return () => { cancel = true; };
   }, [open]);
+
+  // Últimos registros (sem rede: a lista simplesmente não aparece)
+  useEffect(() => {
+    if (!open || editar) return undefined;
+    let cancel = false;
+    const ids = loteInicialId ? [loteInicialId] : lotes.map(l => l.id);
+    loadAtividadesPorLotes(ids).then(r => { if (!cancel) setHistorico(r || []); }).catch(() => {});
+    return () => { cancel = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, aberturaId]);
+  const lotePorId = useMemo(() => Object.fromEntries(todosLotes.map(l => [l.id, l])), [todosLotes]);
+  const repetiveis = useMemo(
+    () => ultimosParaRepetir(historico.filter(a => (loteInicialId ? a.plantio_id === loteInicialId : lotes.some(l => l.id === a.plantio_id)))),
+    [historico, lotes, loteInicialId],
+  );
 
   const set = (patch) => setForm(f => ({ ...f, ...patch }));
   const hoje = hojeLocalISO();
@@ -233,6 +264,33 @@ export default function AnotarSheet({
       : ehCompra ? ins.unidade
       : ({ kg: 'g', l: 'mL' }[String(ins.unidade).toLowerCase()] || ins.unidade);
     set({ insumoId: id, produto: ins ? ins.nome : form.produto, unidade });
+  };
+
+  // ── Passos ─────────────────────────────────────────────────────────────────
+  // Lote já conhecido: pula o "onde" (na compra, um lote só ainda pode ser despesa geral)
+  const pulaOnde = !!loteInicialId || (lotes.length === 1 && !ehCompra);
+  const irPara = (p, dir = 1) => { setDirecao(dir); setPasso(p); };
+  const voltar = () => irPara(passo === 'detalhes' && !pulaOnde ? 'onde' : 'oque', -1);
+  const escolherOque = (valor) => {
+    const novoModo = valor === 'colheita' || valor === 'compra' ? valor : 'atividade';
+    const mudou = novoModo !== modo || (novoModo === 'atividade' && valor !== form.categoria);
+    trocarModo(novoModo);
+    if (mudou) set({ etapa: '', produto: '', insumoId: '', quantidade: '' });
+    if (novoModo === 'atividade') set({ categoria: valor });
+    irPara(loteInicialId || (lotes.length === 1 && novoModo !== 'compra') ? 'detalhes' : 'onde');
+  };
+  const escolherOnde = (id) => {
+    if (!ehCompra) { toggleLote(id); return; }
+    setSelIds(id ? [id] : []);
+    irPara('detalhes');
+  };
+  const repetirRegistro = (r) => {
+    const p = r.preencher;
+    const existe = !estoque.length || estoque.some(i => String(i.id) === String(p.insumoId));
+    setModo(p.categoria === 'colheita' ? 'colheita' : 'atividade');
+    set({ ...p, insumoId: existe ? p.insumoId : '' });
+    setSelIds(loteInicialId ? [loteInicialId] : r.plantioIds);
+    irPara('detalhes');
   };
 
   const avisarResultado = ({ criados, falhas, offline, fotosPendentes }, agendado) => {
@@ -378,6 +436,14 @@ export default function AnotarSheet({
       ? `${form.agendado ? 'Agendar' : 'Registrar'} ${total} (${nLotes} lote${nLotes > 1 ? 's' : ''} × ${datas.length} data${datas.length > 1 ? 's' : ''})`
       : (form.agendado ? 'Agendar' : ehColheita ? 'Registrar colheita' : 'Registrar');
 
+  const nPassos = pulaOnde ? 2 : 3;
+  const nPasso = passo === 'oque' ? 1 : passo === 'onde' ? 2 : nPassos;
+  const pergunta = editando ? 'Editar registro'
+    : passo === 'oque' ? (form.agendado ? 'O que vai fazer?' : 'O que você fez?')
+    : passo === 'onde' ? (ehCompra ? 'Para qual lote?' : form.agendado ? 'Em qual lote vai ser?' : 'Em qual lote?')
+    : ehCompra ? 'O que comprou?' : form.agendado ? (mostraProduto ? 'Quanto vai usar e quando?' : 'Para quando?')
+    : ehColheita ? 'Quanto colheu?' : mostraProduto ? 'Quanto usou e quando?' : 'Quando foi?';
+
   const subcats = CATEGORIAS_DESPESA.find(c => c.label === form.catDespesa)?.subcategorias || [];
   const unidades = ehColheita ? UNIDADES_COLHEITA : ehCompra ? UNIDADES_COMPRA : UNIDADES_DOSE;
 
@@ -392,63 +458,72 @@ export default function AnotarSheet({
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
             className="fixed left-0 right-0 bottom-0 z-[90] mx-auto flex flex-col rounded-t-3xl bg-white"
-            style={{ maxWidth: 640, maxHeight: '94dvh' }}
+            style={{ maxWidth: 640, maxHeight: '94dvh', ...(editando ? {} : { height: 'min(94dvh, 760px)' }) }}
             role="dialog" aria-label={editando ? 'Editar registro' : 'Anotar'}>
 
-            {/* Cabeçalho */}
-            <div className="px-5 pt-4 pb-3 border-b" style={{ borderColor: 'var(--color-neutral-200)' }}>
-              <div className="flex items-center justify-between">
-                <p className="text-[17px] font-extrabold text-foreground leading-tight">
-                  {editando ? 'Editar registro' : 'Anotar'}
-                </p>
-                <button onClick={() => !saving && onClose?.()} aria-label="Fechar"
-                  className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--color-neutral-200)' }}>
-                  <X size={17} />
+            {/* Cabeçalho: voltar, a pergunta do passo e fechar */}
+            <div className="px-4 pt-4 pb-3 border-b" style={{ borderColor: 'var(--color-neutral-200)' }}>
+              <div className="flex items-center gap-2.5">
+                {!editando && passo !== 'oque' && (
+                  <button type="button" onClick={voltar} aria-label="Voltar um passo"
+                    className="w-11 h-11 -ml-1 rounded-full flex items-center justify-center" style={{ background: 'var(--color-neutral-100)' }}>
+                    <ArrowLeft size={19} />
+                  </button>
+                )}
+                <div className="flex-1 min-w-0 pl-1" aria-live="polite">
+                  {!editando && <p className="text-[12px] font-semibold text-muted-foreground">Passo {nPasso} de {nPassos}</p>}
+                  <h2 className="text-[19px] font-bold text-foreground leading-tight">{pergunta}</h2>
+                </div>
+                <button type="button" onClick={() => !saving && onClose?.()} aria-label="Fechar"
+                  className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: 'var(--color-neutral-100)' }}>
+                  <X size={18} />
                 </button>
               </div>
               {!editando && (
-                <div className="flex gap-1 p-1 mt-2.5 rounded-xl" style={{ background: 'var(--color-neutral-200)' }}>
-                  {MODOS.map(m => (
-                    <button key={m.v} type="button" onClick={() => trocarModo(m.v)}
-                      className="flex-1 py-2 rounded-lg text-[12.5px] font-bold transition-all"
-                      style={modo === m.v
-                        ? { background: '#fff', color: BRAND, boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)' }
-                        : { color: 'var(--color-neutral-500)' }}>
-                      {m.lbl}
-                    </button>
-                  ))}
+                <div className="h-1 mt-3 rounded-full overflow-hidden" style={{ background: 'var(--color-neutral-200)' }} aria-hidden="true">
+                  <motion.div className="h-full rounded-full origin-left" style={{ background: 'var(--color-accent-500)' }}
+                    initial={false} animate={{ scaleX: nPasso / nPassos }} transition={reduzir ? { duration: 0 } : MOLA.entrada} />
                 </div>
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 pt-4 pb-4" style={{ overscrollBehavior: 'contain' }}>
+            <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+            <AnimatePresence mode="wait" initial={false} custom={direcao}>
+            <motion.div key={passo} custom={direcao} variants={{
+              entra: (d) => ({ opacity: 0, x: reduzir ? 0 : 36 * d }),
+              fica: { opacity: 1, x: 0, transition: reduzir ? { duration: DUR.rapida } : MOLA.entrada },
+              sai: (d) => ({ opacity: 0, x: reduzir ? 0 : -28 * d, transition: { duration: DUR.rapida } }),
+            }} initial="entra" animate="fica" exit="sai"
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-5 pt-4 pb-4" style={{ overscrollBehavior: 'contain' }}>
 
-              {/* Lotes */}
-              <label className={LBL}>
-                {editando ? 'Lote' : ehCompra ? 'Para qual lote? (opcional)' : 'Onde? (pode marcar vários)'}
-              </label>
-              <div className="flex flex-wrap gap-2 mb-4">
-                {(editando ? lotes.filter(l => selIds.includes(l.id)) : lotes).map(l => {
-                  const c = CULTURAS[l.cultura_id];
-                  const on = selIds.includes(l.id);
-                  const cor = c?.cor || BRAND;
-                  return (
-                    <button key={l.id} type="button" onClick={() => toggleLote(l.id)}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[12.5px] font-bold border transition-all"
-                      style={on
-                        ? { background: cor, borderColor: cor, color: '#fff' }
-                        : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
-                      <span>{c?.emoji || '🌱'}</span>
-                      <span className="max-w-[230px] truncate">{l.nome}</span>
-                      {on && !editando && <Check size={13} />}
-                    </button>
-                  );
-                })}
-                {!lotes.length && <p className="text-[12px] text-muted-foreground">Cadastre um lote primeiro.</p>}
-              </div>
-              {ehCompra && !lotesSel.length && (
-                <p className="text-[11px] text-muted-foreground -mt-2 mb-4">Sem lote, a compra fica como despesa geral da propriedade.</p>
+              {passo === 'oque' && (
+                <PassoOque agendado={form.agendado} repetiveis={form.agendado ? [] : repetiveis} loteFixo={loteInicialId}
+                  lotePorId={lotePorId} onEscolher={escolherOque} onRepetir={repetirRegistro} />
               )}
+              {passo === 'onde' && (
+                <PassoOnde lotes={lotes} selIds={selIds} umSo={ehCompra} permiteSemLote={propsDosLotes.length === 1} onEscolher={escolherOnde} />
+              )}
+
+              {passo === 'detalhes' && (<>
+
+              {/* Resumo do que já foi respondido: tocar volta ao passo */}
+              <div className="flex flex-wrap gap-2 mb-4">
+                {!editando && (
+                  <button type="button" onClick={() => irPara('oque', -1)} aria-label={`Trocar o que foi feito: ${ehCompra ? 'Compra' : cat.label}`} className={CHIP} style={CHIP_STYLE}>
+                    {ehCompra ? '🛒 Compra' : `${cat.emoji} ${rotuloCat(cat)}`} <Pencil size={12} aria-hidden="true" />
+                  </button>
+                )}
+                {lotesSel.map(l => (
+                  <button key={l.id} type="button" disabled={editando} onClick={() => irPara('onde', -1)} aria-label={`Trocar o lote: ${l.nome}`} className={CHIP} style={CHIP_STYLE}>
+                    <span className="truncate max-w-[230px]">{CULTURAS[l.cultura_id]?.emoji || '🌱'} {l.nome}</span> {!editando && <Pencil size={12} aria-hidden="true" />}
+                  </button>
+                ))}
+                {ehCompra && !lotesSel.length && (
+                  <button type="button" onClick={() => irPara('onde', -1)} aria-label="Escolher um lote" className={CHIP} style={CHIP_STYLE}>
+                    🏡 Propriedade toda <Pencil size={12} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
 
               {/* Feito x Agendar (compra é sempre algo já feito) */}
               {!ehCompra && (
@@ -473,7 +548,7 @@ export default function AnotarSheet({
                     className="px-3 rounded-xl text-[12.5px] font-bold border"
                     style={form.data === iso
                       ? { background: `color-mix(in srgb, ${BRAND} 8%, transparent)`, borderColor: BRAND, color: BRAND }
-                      : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
+                      : { background: 'var(--color-card)', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
                     {lbl}
                   </button>
                 ))}
@@ -482,7 +557,7 @@ export default function AnotarSheet({
               </div>
 
               {/* Atividade: categoria */}
-              {modo === 'atividade' && (
+              {editando && modo === 'atividade' && (
                 <>
                   <label className={LBL}>O que foi feito</label>
                   <div className="grid grid-cols-3 gap-1.5 mb-4">
@@ -493,10 +568,10 @@ export default function AnotarSheet({
                           className="flex flex-col items-center justify-center gap-0.5 px-1 py-2 rounded-xl border text-center transition-all"
                           style={on
                             ? { background: `color-mix(in srgb, ${BRAND} 7%, transparent)`, borderColor: BRAND }
-                            : { background: '#fff', borderColor: 'var(--color-neutral-200)' }}>
+                            : { background: 'var(--color-card)', borderColor: 'var(--color-neutral-200)' }}>
                           <span className="text-[18px] leading-none">{c.emoji}</span>
                           <span className="text-[10px] font-bold leading-tight" style={{ color: on ? BRAND : 'var(--color-neutral-600)' }}>
-                            {c.label.replace(/ \/.*$/, '').replace(' (solo)', '')}
+                            {rotuloCat(c)}
                           </span>
                         </button>
                       );
@@ -515,7 +590,7 @@ export default function AnotarSheet({
                     <input type="number" inputMode="numeric" min="0" step="1" value={form.quantidade} placeholder="0"
                       onChange={e => set({ quantidade: e.target.value })}
                       className="w-28 flex-shrink-0 rounded-xl border px-3 py-2.5 text-[15px] font-bold focus:outline-none focus:ring-2"
-                      style={{ ...INP_STYLE, background: '#fff' }} />
+                      style={{ ...INP_STYLE, background: 'var(--color-card)' }} />
                     <span className="text-[13px] font-bold" style={{ color: BRAND }}>mudas</span>
                   </div>
                   <p className="text-[11px] mt-2 text-muted-foreground">
@@ -531,7 +606,7 @@ export default function AnotarSheet({
               {ehCompra && itens.length > 0 && (
                 <div className="mb-3">
                   <label className={LBL}>Itens desta compra</label>
-                  <div className="rounded-2xl divide-y" style={{ ...CAIXA, background: '#fff' }}>
+                  <div className="rounded-2xl divide-y" style={{ ...CAIXA, background: 'var(--color-card)' }}>
                     {itens.map((it, i) => (
                       <motion.div key={i} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
                         className="flex items-center gap-2 pl-3 pr-1 py-1.5" style={{ borderColor: 'var(--color-neutral-200)' }}>
@@ -588,7 +663,7 @@ export default function AnotarSheet({
                         {ehCompra ? 'Item do estoque (ou digite um novo abaixo)' : 'Produto do estoque (dá baixa)'}
                       </label>
                       <select value={form.insumoId} onChange={e => escolherInsumo(e.target.value)}
-                        className={`${INP} mb-2.5`} style={{ ...INP_STYLE, background: '#fff' }}>
+                        className={`${INP} mb-2.5`} style={{ ...INP_STYLE, background: 'var(--color-card)' }}>
                         <option value="">{ehCompra ? '— Produto novo —' : '— Não usar o estoque —'}</option>
                         {estoqueVisivel.map(i => (
                           <option key={i.id} value={i.id}>{i.nome} · {fmtQ(i.quantidade)} {i.unidade}</option>
@@ -602,7 +677,7 @@ export default function AnotarSheet({
                       <input type="text" value={form.produto}
                         placeholder={ehCompra ? 'Ex: Sulfato de amônia 21-00-00' : 'Ex: Sulfato de amônia'}
                         onChange={e => set({ produto: e.target.value })}
-                        className={`${INP} mb-2.5`} style={{ ...INP_STYLE, background: '#fff' }} />
+                        className={`${INP} mb-2.5`} style={{ ...INP_STYLE, background: 'var(--color-card)' }} />
                     </>
                   )}
                   <label className={LBL}>
@@ -613,14 +688,14 @@ export default function AnotarSheet({
                     <input type="number" inputMode="decimal" min="0" step="any" value={form.quantidade} placeholder="0"
                       onChange={e => set({ quantidade: e.target.value })}
                       className="w-24 flex-shrink-0 rounded-xl border px-3 py-2.5 text-[15px] font-bold focus:outline-none focus:ring-2"
-                      style={{ ...INP_STYLE, background: '#fff' }} />
+                      style={{ ...INP_STYLE, background: 'var(--color-card)' }} />
                     <div className="flex gap-1 flex-1 min-w-0 flex-wrap">
                       {unidades.map(u => (
                         <button key={u} type="button" onClick={() => set({ unidade: u })}
                           className="px-2.5 py-2 rounded-lg text-[12px] font-bold border"
                           style={form.unidade === u
                             ? { background: BRAND, borderColor: BRAND, color: '#fff' }
-                            : { background: '#fff', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
+                            : { background: 'var(--color-card)', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
                           {u}
                         </button>
                       ))}
@@ -646,7 +721,7 @@ export default function AnotarSheet({
                       <label className={`${LBL} mt-3`}>Valor pago (R$)</label>
                       <input type="number" inputMode="decimal" min="0" step="0.01" value={form.valor} placeholder="0,00"
                         onChange={e => set({ valor: e.target.value })}
-                        className={`${INP} font-bold`} style={{ ...INP_STYLE, background: '#fff' }} />
+                        className={`${INP} font-bold`} style={{ ...INP_STYLE, background: 'var(--color-card)' }} />
                       {precoUnit != null && (
                         <p className="text-[11px] mt-1.5 font-semibold" style={{ color: BRAND }}>
                           {fmtBRL(precoUnit)} por {form.unidade}
@@ -708,6 +783,19 @@ export default function AnotarSheet({
                 </>
               )}
 
+              {/* Secundário: título, repetição e observação */}
+              <button type="button" onClick={() => setMaisDetalhes(v => !v)} aria-expanded={maisDetalhes}
+                className="w-full min-h-[44px] mb-2 flex items-center gap-2 text-[13.5px] font-bold" style={{ color: BRAND }}>
+                {ehCompra ? 'Observação' : 'Mais detalhes'}
+                {!maisDetalhes && (
+                  <span className="flex-1 min-w-0 truncate text-left text-[12px] font-medium text-muted-foreground">
+                    {[!ehCompra && form.etapa, repetir.ativo && 'repetição ligada', form.observacao].filter(Boolean).join(' · ')
+                      || (ehCompra ? 'fornecedor, nota…' : 'título, repetir, observação')}
+                  </span>
+                )}
+                <ChevronDown size={16} aria-hidden="true" className={`ml-auto flex-shrink-0 transition-transform duration-300 ${maisDetalhes ? 'rotate-180' : ''}`} />
+              </button>
+              <Recolher aberto={maisDetalhes}>
               {/* Título (atividade/colheita) */}
               {!ehCompra && (
                 <>
@@ -738,11 +826,11 @@ export default function AnotarSheet({
                         <span>A cada</span>
                         <input type="number" min="1" max="90" value={repetir.intervaloDias}
                           onChange={e => setRepetir(r => ({ ...r, intervaloDias: e.target.value }))}
-                          className="w-16 rounded-lg border px-2 py-1.5 text-center font-bold" style={{ ...INP_STYLE, background: '#fff' }} />
+                          className="w-16 rounded-lg border px-2 py-1.5 text-center font-bold" style={{ ...INP_STYLE, background: 'var(--color-card)' }} />
                         <span>dias, até</span>
                         <input type="date" value={repetir.ate} min={form.data}
                           onChange={e => setRepetir(r => ({ ...r, ate: e.target.value }))}
-                          className="rounded-lg border px-2 py-1.5 font-bold" style={{ ...INP_STYLE, background: '#fff' }} />
+                          className="rounded-lg border px-2 py-1.5 font-bold" style={{ ...INP_STYLE, background: 'var(--color-card)' }} />
                       </div>
                       <p className="text-[11px] text-muted-foreground mt-2">
                         {repetir.ate
@@ -761,6 +849,8 @@ export default function AnotarSheet({
                 placeholder={ehCompra ? 'Fornecedor, nota fiscal…' : 'Como foi, dose, clima, quem fez…'}
                 onChange={e => set({ observacao: e.target.value })}
                 className={`${INP} resize-none mb-4`} style={INP_STYLE} />
+
+              </Recolher>
 
               {/* Comprovante da compra (a nota vale para todos os itens) */}
               {ehCompra && (
@@ -789,18 +879,31 @@ export default function AnotarSheet({
                     onChange={e => setArquivos([...(e.target.files || [])])} />
                 </>
               )}
+              </>)}
+            </motion.div>
+            </AnimatePresence>
             </div>
 
-            {/* Rodapé fixo */}
+            {/* Rodapé fixo (no 1º passo e na escolha do lote da compra, tocar já avança) */}
+            {(passo === 'detalhes' || (passo === 'onde' && !ehCompra)) && (
             <div className="px-5 pt-3 border-t" style={{ borderColor: 'var(--color-neutral-200)', paddingBottom: 'max(env(safe-area-inset-bottom), 14px)' }}>
-              <motion.button whileTap={{ scale: 0.98 }} onClick={salvar}
-                disabled={saving || (!ehCompra && !lotesSel.length) || (ehCompra && incompativel && !(itemVazio && itens.length))}
-                className="w-full py-3.5 rounded-2xl text-[14px] font-extrabold text-white flex items-center justify-center gap-2 disabled:opacity-40"
-                style={{ background: BRAND, boxShadow: `0 10px 20px -10px ${BRAND}` }}>
-                {saving ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />}
-                {textoBotao}
-              </motion.button>
+              {passo === 'onde' ? (
+                <Pressable tecla tamanho="grande" onClick={() => irPara('detalhes')} disabled={!lotesSel.length}
+                  className="w-full rounded-2xl text-[15px] font-bold text-white flex items-center justify-center gap-2 disabled:opacity-40"
+                  style={{ background: BRAND }}>
+                  {lotesSel.length > 1 ? `Continuar com ${lotesSel.length} lotes` : lotesSel.length ? 'Continuar' : 'Escolha um lote'} <ArrowRight size={18} />
+                </Pressable>
+              ) : (
+                <Pressable tecla tamanho="grande" onClick={salvar}
+                  disabled={saving || (!ehCompra && !lotesSel.length) || (ehCompra && incompativel && !(itemVazio && itens.length))}
+                  className="w-full rounded-2xl text-[15px] font-bold text-white flex items-center justify-center gap-2 disabled:opacity-40"
+                  style={{ background: BRAND }}>
+                  {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
+                  {textoBotao}
+                </Pressable>
+              )}
             </div>
+            )}
           </motion.div>
         </>
       )}

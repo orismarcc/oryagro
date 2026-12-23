@@ -65,7 +65,7 @@ function WeatherWidget({ cidade, estado }) {
       {alert && (
         <div
           className="flex items-center gap-2 px-3 py-2 rounded-xl mb-2 text-[11px] font-semibold"
-          style={{ background: 'rgba(251,191,36,0.18)', border: '1px solid rgba(251,191,36,0.35)', color: 'var(--color-amber-200)' }}
+          style={{ background: 'rgba(251,191,36,0.18)', border: '1px solid rgba(251,191,36,0.35)', color: 'var(--color-amber-700)' }}
         >
           <AlertTriangle size={12} />
           <span>{alert.msg}</span>
@@ -470,7 +470,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
       <div
         className="sticky top-0 z-20 px-4 py-2.5"
         style={{
-          background: 'rgb(244, 246, 248)',
+          background: 'var(--color-background-full)',
           borderBottom: '1px solid var(--color-neutral-200)',
           transform: 'translateZ(0)',
         }}

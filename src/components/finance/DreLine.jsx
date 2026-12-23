@@ -61,7 +61,7 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
               {/* Vendas */}
               {vendas.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-accent-700/60 mb-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-accent-700 mb-1.5">
                     Vendas ({vendas.length})
                   </p>
                   <div className="flex flex-col gap-1">
@@ -90,7 +90,7 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
               {/* Saídas de insumos */}
               {movimentos.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-red-600/60 mb-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-red-600 mb-1.5">
                     Insumos usados ({movimentos.length})
                   </p>
                   <div className="flex flex-col gap-1">
@@ -116,7 +116,7 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
               {/* Despesas */}
               {despesas.length > 0 ? (
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-orange-600/60 mb-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-orange-600 mb-1.5">
                     Despesas ({despesas.length})
                   </p>
                   <div className="flex flex-col gap-1">
@@ -143,7 +143,7 @@ import { fmtBRL, fmtPct, formatDateBR } from './helpers';
                 </div>
               ) : isLegacyMO && (
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-orange-600/60 mb-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-orange-600 mb-1.5">
                     Despesas (legado)
                   </p>
                   <div className="flex items-center gap-2 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">

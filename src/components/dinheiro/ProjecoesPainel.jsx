@@ -286,7 +286,7 @@ function CollapsibleCard({ label, delay = 0, defaultOpen = true, children }) {
         className="w-full flex items-center justify-between px-1 mb-2"
         aria-expanded={open}
       >
-        <span className="text-[10px] font-bold uppercase tracking-widest text-accent-700/60">{label}</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-accent-700">{label}</span>
         <ChevronDown
           size={14}
           className="text-neutral-400"

@@ -155,14 +155,14 @@ function RentabilidadePorCultura({ rawData, anoFiltro, periodMode = 'ano' }) {
                           tickFormatter={(v) =>
                             v === 0 ? '0' : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(Math.round(v))
                           }
-                          tick={{ fontSize: 9, fill: '#a1a1a1' }}
+                          tick={{ fontSize: 9, fill: '#a3b8ab' }}
                           axisLine={false}
                           tickLine={false}
                         />
                         <YAxis
                           type="category"
                           dataKey="nome"
-                          tick={{ fontSize: 11, fill: '#404040' }}
+                          tick={{ fontSize: 11, fill: '#a3b8ab' }}
                           width={72}
                           axisLine={false}
                           tickLine={false}
@@ -177,7 +177,7 @@ function RentabilidadePorCultura({ rawData, anoFiltro, periodMode = 'ano' }) {
                             const item = dados.find((d) => d.nome === label);
                             return item ? `${item.emoji} ${label}` : label;
                           }}
-                          contentStyle={{ fontSize: 11, borderRadius: 8, border: '1px solid #ebebeb' }}
+                          contentStyle={{ fontSize: 11, borderRadius: 8, border: '1px solid var(--color-neutral-200)', background: 'var(--color-card)' }}
                         />
                         <Bar dataKey="margem" radius={[0, 4, 4, 0]} maxBarSize={22}>
                           {dados.map((entry) => (

@@ -154,17 +154,17 @@ export default function CurvaProducaoChart({
                 <stop offset="95%" stopColor={culturaCor} stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#ebebeb" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#456152" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 10, fill: '#a1a1a1' }}
+              tick={{ fontSize: 10, fill: '#a3b8ab' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v) => v.replace('Ano ', 'A')}
             />
             <YAxis
               domain={[0, 100]}
-              tick={{ fontSize: 10, fill: '#a1a1a1' }}
+              tick={{ fontSize: 10, fill: '#a3b8ab' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v) => `${v}%`}
@@ -243,7 +243,7 @@ export default function CurvaProducaoChart({
       {producaoPlena && (
         <div
           className="mt-3 pt-3 rounded-xl px-3 py-2.5"
-          style={{ borderTop: '1px solid #ebebeb', background: `${culturaCor}06` }}
+          style={{ borderTop: '1px solid var(--color-neutral-200)', background: `${culturaCor}06` }}
         >
           <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground mb-1.5">
             Como é calculada

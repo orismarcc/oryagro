@@ -253,16 +253,16 @@ export default function TabProducao({
                     <stop offset="95%" stopColor={cor} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#ebebeb" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#456152" vertical={false} />
                 <XAxis
                   dataKey="data"
-                  tick={{ fontSize: 9, fill: '#a1a1a1' }}
+                  tick={{ fontSize: 9, fill: '#a3b8ab' }}
                   axisLine={false} tickLine={false}
                   tickFormatter={fmtDateShort}
                   interval={6}
                 />
                 <YAxis
-                  tick={{ fontSize: 9, fill: '#a1a1a1' }}
+                  tick={{ fontSize: 9, fill: '#a3b8ab' }}
                   axisLine={false} tickLine={false}
                   tickFormatter={v => v > 0 ? `${v}kg` : ''}
                 />
