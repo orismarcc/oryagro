@@ -101,6 +101,20 @@ export async function loadAtividadesPorLotes(plantioIds = []) {
   return comPendentes(data || [], id => set.has(id));
 }
 
+/** O último uso do produto: { categoria, plantio_id } ou null. */
+export async function ultimoUsoDoInsumo(insumoId) {
+  try {
+    const { data } = await supabase
+      .from('cronograma_atividades')
+      .select('categoria, plantio_id, data_execucao')
+      .eq('insumo_id', insumoId)
+      .eq('status', STATUS.REALIZADO)
+      .order('data_execucao', { ascending: false })
+      .limit(1);
+    return data?.[0] || null;
+  } catch { return null; } // sem sinal: o Anotar pergunta
+}
+
 /**
  * Resumo dos AGENDADOS (de um lote ou de vários): quantos estão atrasados e
  * quais são o de hoje, o de amanhã e o próximo.
@@ -145,6 +159,7 @@ export function qtdNaUnidadeDoEstoque(qtd, unidade, unidadeEstoque) {
     'kg>t': 1 / 1000, 't>kg': 1000,
     'kg>ton': 1 / 1000, 'ton>kg': 1000,
     't>ton': 1, 'ton>t': 1,
+    'mudas>un': 1, 'un>mudas': 1,
   };
   const f = FATOR[`${de}>${para}`];
   return f ? Math.round(q * f * 1e6) / 1e6 : null;

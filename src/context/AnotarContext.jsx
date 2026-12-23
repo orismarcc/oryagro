@@ -8,6 +8,8 @@
  *   anotar({ agendado: true });     // já no modo Agendar
  *   anotar({ data: '2026-10-10' }); // já com a data escolhida (Agenda)
  *   anotar({ preenchido: {...} });  // campos já preenchidos (etapa do Guia)
+ *   anotar({ preenchido, perguntarOque: true }); // "Usei" do Estoque: mantém o produto e pergunta o que fez
+ *   anotar({ compra: true, preenchido });         // "Comprei" do Estoque
  *
  * `versao` muda a cada gravação: listas que dependem dos registros usam como
  * dependência para recarregar sozinhas (Início, lote, agenda).
@@ -18,12 +20,12 @@ import AnotarSheet from '../components/AnotarSheet';
 const AnotarCtx = createContext({ anotar: () => {}, versao: 0, avisarMudanca: () => {} });
 
 export function AnotarProvider({ lotes = [], onAbrir, onSalvo, children }) {
-  const [estado, setEstado] = useState({ open: false, loteId: null, editar: null, agendado: false, data: null, preenchido: null, n: 0 });
+  const [estado, setEstado] = useState({ open: false, loteId: null, editar: null, agendado: false, data: null, preenchido: null, compra: false, perguntarOque: false, n: 0 });
   const [versao, setVersao] = useState(0);
 
   const anotar = useCallback((opts = {}) => {
     onAbrir?.();
-    setEstado(s => ({ open: true, loteId: opts.loteId ?? null, editar: opts.editar ?? null, agendado: !!opts.agendado, data: opts.data ?? null, preenchido: opts.preenchido ?? null, n: s.n + 1 }));
+    setEstado(s => ({ open: true, loteId: opts.loteId ?? null, editar: opts.editar ?? null, agendado: !!opts.agendado, data: opts.data ?? null, preenchido: opts.preenchido ?? null, compra: !!opts.compra, perguntarOque: !!opts.perguntarOque, loteSugerido: opts.loteSugerido, n: s.n + 1 }));
   }, [onAbrir]);
 
   const avisarMudanca = useCallback(() => setVersao(v => v + 1), []);
@@ -51,6 +53,9 @@ export function AnotarProvider({ lotes = [], onAbrir, onSalvo, children }) {
         agendadoInicial={estado.agendado}
         dataInicial={estado.data}
         preenchido={estado.preenchido}
+        compra={estado.compra}
+        perguntarOque={estado.perguntarOque}
+        loteSugerido={estado.loteSugerido}
         aberturaId={estado.n}
         onClose={() => setEstado(s => ({ ...s, open: false }))}
         onSaved={() => { avisarMudanca(); onSalvo?.(); }}

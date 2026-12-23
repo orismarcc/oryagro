@@ -446,6 +446,14 @@ button:where(:not([data-mov], .button-press-motion, [style*="transform"], :disab
 button.text-white[style*="background: var(--color-accent-700)"]:not(.text-\[10px\]):disabled {
   box-shadow: none !important;
 }
+/* tábua da prateleira do Estoque (contínua entre as colunas) */
+.prateleira { height: 9px; background: var(--color-neutral-300); box-shadow: 0 4px 0 var(--color-neutral-200); }
+/* linha incompleta: a tábua do último produto vai até o fim */
+@media (width < 40rem) { :last-child:nth-child(odd) > * > .prateleira { align-self: flex-start; width: 200%; } }
+@media (width >= 40rem) {
+  :last-child:nth-child(3n+1) > * > .prateleira { align-self: flex-start; width: 300%; }
+  :last-child:nth-child(3n+2) > * > .prateleira { align-self: flex-start; width: 200%; }
+}
 /* cartão que é botão (painel do lote): relevo neutro que some ao apertar */
 .tecla-cartao { box-shadow: 0 3px 0 var(--color-neutral-200); transition: box-shadow 0.12s ease; }
 .tecla-cartao:active { box-shadow: 0 0 0 var(--color-neutral-200); }

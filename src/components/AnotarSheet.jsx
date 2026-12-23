@@ -39,6 +39,7 @@ import Pressable from './movimento/Pressable';
 import Recolher from './inicio/Recolher';
 import PassoOque from './anotar/PassoOque';
 import PassoOnde from './anotar/PassoOnde';
+import { recipienteDe, mudaSugerida } from '../lib/prateleira';
 
 const BRAND = 'var(--color-accent-700)';
 const UNIDADES_DOSE    = ['g', 'kg', 'mL', 'L', 'un'];
@@ -85,7 +86,7 @@ const formVazio = () => ({
 
 export default function AnotarSheet({
   open, onClose, lotes: todosLotes = [], loteInicialId = null, editar = null,
-  agendadoInicial = false, dataInicial = null, preenchido = null, aberturaId = 0, onSaved,
+  agendadoInicial = false, dataInicial = null, preenchido = null, compra = false, perguntarOque = false, loteSugerido, aberturaId = 0, onSaved,
 }) {
   const toast = useToast();
   const fileRef = useRef(null);
@@ -131,7 +132,8 @@ export default function AnotarSheet({
     setDirecao(1);
     setMaisDetalhes(!!editar || !!preenchido?.etapa || !!preenchido?.observacao);
     // Etapa do guia já vem com "o que": falta só o lote (se não veio) e conferir
-    setPasso(editar || (preenchido && loteInicialId) ? 'detalhes' : preenchido ? 'onde' : 'oque');
+    setPasso(editar || (preenchido && loteInicialId) ? 'detalhes' : perguntarOque ? 'oque'
+      : preenchido ? (lotes.length === 1 && !compra ? 'detalhes' : 'onde') : 'oque');
     if (editar) {
       setModo(editar.categoria === 'colheita' ? 'colheita' : 'atividade');
       setSelIds([editar.plantio_id]);
@@ -143,13 +145,14 @@ export default function AnotarSheet({
         etapa: editar.etapa || '',
         produto: editar.produto || '',
         insumoId: editar.insumo_id || '',
+        mudaId: editar.insumo_id || '',
         quantidade: editar.quantidade != null ? String(editar.quantidade) : '',
         unidade: editar.unidade || (editar.categoria === 'colheita' ? 'kg' : 'g'),
         observacao: editar.observacao || '',
       });
       return;
     }
-    setModo(preenchido?.categoria === 'colheita' ? 'colheita' : 'atividade');
+    setModo(compra ? 'compra' : preenchido?.categoria === 'colheita' ? 'colheita' : 'atividade');
     setForm({
       ...formVazio(),
       agendado: !!agendadoInicial,
@@ -158,9 +161,10 @@ export default function AnotarSheet({
       ...(preenchido?.categoria === 'colheita' ? { unidade: 'kg' } : {}),
     });
     if (loteInicialId) { setSelIds([loteInicialId]); return; }
-    const ultimos = safeStorage.getJSON(LS_ULTIMOS, []) || [];
+    // "Usei" do Estoque manda o lote do último uso do produto ('' = nenhum marcado)
+    const ultimos = loteSugerido !== undefined ? [loteSugerido] : safeStorage.getJSON(LS_ULTIMOS, []) || [];
     const validos = ultimos.filter(id => lotes.some(l => l.id === id));
-    setSelIds(validos.length ? validos : (lotes.length === 1 ? [lotes[0].id] : []));
+    setSelIds(compra ? [] : validos.length ? validos : (lotes.length === 1 ? [lotes[0].id] : []));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, aberturaId]);
 
@@ -234,7 +238,14 @@ export default function AnotarSheet({
   // Atividade: mostra produto/quantidade se a categoria usa insumo OU já há algo
   // preenchido (registros antigos) — nada fica escondido.
   const mostraProduto = !ehColheita && !ehTransplante && (cat.usaInsumo || !!form.produto || !!form.quantidade);
-  const insumo = estoque.find(i => String(i.id) === String(form.insumoId)) || null;
+  // Mudas do estoque: sugere as da cultura do lote até a pessoa escolher (`mudaId`)
+  const mudas = estoqueVisivel.filter(i => recipienteDe(i.unidade) === 'caixote');
+  const culturasSel = [...new Set(lotesSel.map(l => l.cultura_id))];
+  const mudaId = form.mudaId ?? (form.insumoId
+    || mudaSugerida(mudas, culturasSel.length === 1 ? CULTURAS[culturasSel[0]]?.nome : '')?.id || '');
+  const insumoId = ehTransplante ? mudaId : form.insumoId;
+  const unidadeQtd = ehTransplante ? 'mudas' : form.unidade;
+  const insumo = estoque.find(i => String(i.id) === String(insumoId)) || null;
 
   const datas = useMemo(() => (
     editando || ehCompra || !repetir.ativo
@@ -244,7 +255,7 @@ export default function AnotarSheet({
 
   // Prévia do efeito no estoque
   const qtdNoEstoque = insumo && form.quantidade
-    ? qtdNaUnidadeDoEstoque(form.quantidade, form.unidade, insumo.unidade)
+    ? qtdNaUnidadeDoEstoque(form.quantidade, unidadeQtd, insumo.unidade)
     : null;
   const incompativel = !!(insumo && form.quantidade && qtdNoEstoque == null);
   const realizadas = form.agendado ? 0 : datas.filter(d => d <= hoje).length;
@@ -275,7 +286,9 @@ export default function AnotarSheet({
     const novoModo = valor === 'colheita' || valor === 'compra' ? valor : 'atividade';
     const mudou = novoModo !== modo || (novoModo === 'atividade' && valor !== form.categoria);
     trocarModo(novoModo);
-    if (mudou) set({ etapa: '', produto: '', insumoId: '', quantidade: '' });
+    // "Usei" do Estoque: o produto escolhido lá continua
+    const manter = perguntarOque && novoModo === 'atividade';
+    if (mudou && !manter) set({ etapa: '', produto: '', insumoId: '', quantidade: '', mudaId: undefined });
     if (novoModo === 'atividade') set({ categoria: valor });
     irPara(loteInicialId || (lotes.length === 1 && novoModo !== 'compra') ? 'detalhes' : 'onde');
   };
@@ -401,10 +414,10 @@ export default function AnotarSheet({
         const payload = {
           ...form,
           categoria: ehColheita ? 'colheita' : form.categoria,
-          etapa: (form.etapa.trim() || (ehColheita ? 'Colheita' : form.produto.trim()) || cat.label),
+          etapa: (form.etapa.trim() || (ehColheita ? 'Colheita' : ehTransplante ? 'Plantio das mudas' : form.produto.trim()) || cat.label),
           produto: ehColheita ? '' : form.produto.trim(),
-          insumoId: mostraProduto ? form.insumoId : '',
-          unidade: form.quantidade ? (ehTransplante ? 'mudas' : form.unidade) : '',
+          insumoId: ehTransplante ? (form.quantidade ? mudaId : '') : mostraProduto ? form.insumoId : '',
+          unidade: form.quantidade ? unidadeQtd : '',
         };
         if (editando) {
           const r = await editarLancamento(editar.id, payload, { arquivos });
@@ -497,7 +510,7 @@ export default function AnotarSheet({
               className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-5 pt-4 pb-4" style={{ overscrollBehavior: 'contain' }}>
 
               {passo === 'oque' && (
-                <PassoOque agendado={form.agendado} repetiveis={form.agendado ? [] : repetiveis} loteFixo={loteInicialId}
+                <PassoOque agendado={form.agendado} repetiveis={form.agendado || perguntarOque ? [] : repetiveis} loteFixo={loteInicialId}
                   lotePorId={lotePorId} onEscolher={escolherOque} onRepetir={repetirRegistro} />
               )}
               {passo === 'onde' && (
@@ -593,6 +606,22 @@ export default function AnotarSheet({
                       style={{ ...INP_STYLE, background: 'var(--color-card)' }} />
                     <span className="text-[13px] font-bold" style={{ color: BRAND }}>mudas</span>
                   </div>
+                  {mudas.length > 0 && (
+                    <>
+                      <label className={`${LBL} mt-3`} htmlFor="mudas-estoque">De qual muda do estoque saiu?</label>
+                      <select id="mudas-estoque" value={mudaId} onChange={e => set({ mudaId: e.target.value })}
+                        className={INP} style={{ ...INP_STYLE, background: 'var(--color-card)' }}>
+                        <option value="">— Não usar o estoque —</option>
+                        {mudas.map(i => <option key={i.id} value={i.id}>{i.nome} · {fmtQ(i.quantidade)} {i.unidade}</option>)}
+                      </select>
+                      {insumo && qtdNoEstoque != null && (
+                        <p className="text-[12px] mt-2 font-semibold" style={{ color: BRAND }}>
+                          {form.agendado ? `A baixa de ${fmtQ(qtdNoEstoque)} mudas acontece ao marcar como feito.`
+                            : `Saem ${fmtQ(baixaTotal)} mudas do estoque (tem ${fmtQ(insumo.quantidade)}).`}
+                        </p>
+                      )}
+                    </>
+                  )}
                   <p className="text-[11px] mt-2 text-muted-foreground">
                     Preencha quando for transplante/plantio no campo. O total de plantas do lote passa a ser a soma de
                     todos os transplantes anotados, e a estimativa de produção e de faturamento se recalcula.

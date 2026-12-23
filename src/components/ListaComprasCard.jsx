@@ -7,11 +7,12 @@
  * não há nada a comprar. Agendamento sem quantidade vira "a confirmar".
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { ShoppingCart, Loader2, HelpCircle, PackageCheck } from 'lucide-react';
 import { loadTodosLotes } from '../hooks/useSupabaseSync';
 import { loadAtividadesPorLotes } from '../hooks/useAtividades';
 import { computeListaCompras } from '../lib/listaCompras';
+import LinhaInicio from './inicio/LinhaInicio';
+import Recolher from './inicio/Recolher';
 
 const HORIZONTES = [30, 60, 90];
 
@@ -23,6 +24,7 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
   const [lotes, setLotes] = useState(null); // null = carregando
   const [atividades, setAtividades] = useState([]);
   const [horizonte, setHorizonte] = useState(30);
+  const [aberto, setAberto] = useState(false);
 
   useEffect(() => {
     let cancel = false;
@@ -55,26 +57,22 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
   if (!carregando && !temLotes) return null;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card p-4">
-      <div className="flex items-center gap-2 mb-1">
-        <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'color-mix(in srgb, var(--color-accent-700) 14%, transparent)' }}>
-          <ShoppingCart size={15} style={{ color: 'var(--color-accent-700)' }} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[13px] font-bold text-foreground leading-tight">Lista de compras inteligente</p>
-          <p className="text-[10.5px] text-muted-foreground">Do que você agendou nos lotes · próximos {horizonte} dias</p>
-        </div>
-      </div>
-
+    <section className="card overflow-hidden" aria-label="Lista de compras">
+      <LinhaInicio Icon={ShoppingCart} aberto={aberto} onClick={() => setAberto(v => !v)} titulo="Lista de compras"
+        sub={carregando ? 'Vendo o que você agendou…'
+          : itens.length ? `${itens.length} ${itens.length === 1 ? 'produto falta' : 'produtos faltam'} para o que você agendou`
+          : incertos.length ? 'Alguns agendados estão sem quantidade' : 'Nada falta para o que você agendou'} />
+      <Recolher aberto={aberto}>
+      <div className="px-4 pb-4">
       {/* Seletor de horizonte */}
       <div className="flex gap-1.5 mt-2 mb-3">
         {HORIZONTES.map(h => (
           <button key={h} onClick={() => setHorizonte(h)}
-            className="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all"
+            className="px-3.5 min-h-10 rounded-xl text-[13px] font-bold transition-all"
             style={horizonte === h
               ? { background: 'var(--color-accent-700)', color: 'white' }
               : { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }}>
-            {h}d
+            {h} dias
           </button>
         ))}
       </div>
@@ -83,8 +81,8 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
         <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin" style={{ color: 'var(--color-accent-700)' }} /></div>
       ) : nada ? (
         <div className="flex items-center gap-2 py-3 px-1">
-          <PackageCheck size={16} style={{ color: 'var(--color-accent-700)' }} />
-          <p className="text-[11.5px] text-muted-foreground">
+          <PackageCheck size={16} className="flex-shrink-0" style={{ color: 'var(--color-accent-700)' }} />
+          <p className="text-[13px] text-muted-foreground">
             Nada a comprar: o estoque cobre o que está agendado neste período
             (ou ainda não há agendamentos).
           </p>
@@ -97,12 +95,12 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
               {itens.map((it) => (
                 <div key={`${it.produto}-${it.unidade}`} className="rounded-xl border border-border p-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-bold text-foreground truncate">{it.produto}</span>
+                    <span className="text-[14px] font-bold text-foreground truncate">{it.produto}</span>
                     <span className="text-[13px] font-black flex-shrink-0" style={{ color: 'var(--color-accent-700)' }}>
                       {fmtQtd(it.comprar)} {it.unidade}
                     </span>
                   </div>
-                  <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-1 text-[10px] text-muted-foreground">
+                  <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-1 text-[12px] text-muted-foreground">
                     <span>Necessário: <strong className="text-foreground/80">{fmtQtd(it.necessario)} {it.unidade}</strong></span>
                     {it.temNoEstoque && !it.unidadeConflito && (
                       <span>· Em estoque: {fmtQtd(it.emEstoque)} {it.unidade}</span>
@@ -112,7 +110,7 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
                       <span className="text-amber-600 font-semibold">· unidade do estoque ({it.unidadeEstoque}) difere</span>
                     )}
                   </div>
-                  <p className="text-[9.5px] text-muted-foreground/80 mt-0.5 truncate">
+                  <p className="text-[12px] text-muted-foreground mt-0.5 truncate">
                     Para: {it.lotes.join(', ')}
                   </p>
                 </div>
@@ -125,21 +123,23 @@ export default function ListaComprasCard({ propriedadeId, insumos = [] }) {
             <div className="mt-3 rounded-xl p-2.5" style={{ background: 'var(--color-amber-50)', border: '1px solid var(--color-amber-100)' }}>
               <div className="flex items-center gap-1.5 mb-1">
                 <HelpCircle size={12} style={{ color: 'var(--color-orange-700)' }} />
-                <span className="text-[10.5px] font-bold" style={{ color: 'var(--color-orange-700)' }}>A confirmar manualmente</span>
+                <span className="text-[12.5px] font-bold" style={{ color: 'var(--color-orange-700)' }}>A confirmar manualmente</span>
               </div>
               {incertos.map(i => (
-                <p key={i.produto} className="text-[10px] text-muted-foreground leading-snug">
+                <p key={i.produto} className="text-[12px] text-muted-foreground leading-snug">
                   · <strong className="text-foreground/80">{i.produto}</strong> — {i.motivo}
                 </p>
               ))}
             </div>
           )}
 
-          <p className="text-[9px] text-muted-foreground/70 mt-2.5 leading-tight">
+          <p className="text-[12px] text-muted-foreground mt-2.5 leading-tight">
             Soma dos agendamentos do cronograma dos lotes, menos o estoque atual. Confira sempre o rótulo antes de comprar e aplicar.
           </p>
         </>
       )}
-    </motion.div>
+      </div>
+      </Recolher>
+    </section>
   );
 }
