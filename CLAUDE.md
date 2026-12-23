@@ -107,6 +107,9 @@ Regras não óbvias:
 - Início: pendências de pagamento em destaque e um cartão por **propriedade** (toque abre a propriedade com os lotes); lotes sem propriedade continuam listados.
 - **Mobile-first e poucos cliques.** Barra inferior: Início · Agenda · **[Anotar]** · Estoque · Mais. O lote tem 4 abas: Registros · Colheita · Finanças · Lote. Respeitar `env(safe-area-inset-*)` (PWA instalado na tela inicial).
 - Linguagem simples de produtor, em português do Brasil; números no formato pt-BR.
+- **Campo vivo** (dez/2026, etapa 1 do redesign; spec `docs/plans/2026-12-23-campo-vivo-base-design.md`): molas e tempos SÓ de `src/lib/movimento.js` (`MOLA.toque/entrada/janela`, `DUR`, `atrasoItem`, `direcaoTela`); peças em `src/components/movimento/` (`Pressable` com `tecla`, `CardVivo`, `ListaEscalonada`/`ListaItem`, `Revelar`, `TelaTransicao`, `JanelaBaixo`, `NumeroAnimado`). Tela nova ou remodelada usa essas peças. "Pele Campo vivo" no fim do `index.css`: cards com `--shadow-vivo`; botão de ação verde (com classe `text-white`) = tecla (`--tecla-base`), abas e chips de seleção seguem planos; o encolher usa a propriedade `scale`, não `transform` (não briga com o framer-motion nem com translate). Só animar transform/opacity e respeitar menos movimento.
+- **Logo "Semente de lotes"** (dez/2026): mestre `public/logo.svg`; `Logo.jsx` desenha o mesmo traçado inline (`animada`, `comNome`) — mudou um, muda o outro. Ícones PNG por `npm run icones`, nunca à mão; NÃO usar o antigo `npm run pwa:icons` (sobrescreve com outras proporções).
+- **Redesign por etapas** (uma por vez, cada uma aprovada pelo usuário): base (feita) → Início → Anotar → Lotes/Lote → Estoque → Dinheiro → demais.
 
 ## Decisões já tomadas (03/11/2026)
 - Histórico de migrations alinhado (45 arquivos = 45 linhas em `supabase_migrations.schema_migrations`).

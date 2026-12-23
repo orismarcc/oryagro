@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <clipPath id="oa-semente">
+      <path d="M55 11 Q60 5 65 11 C80 28 101 54 101 76 A41 41 0 0 1 19 76 C19 54 40 28 55 11 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#oa-semente)">
+    <path d="M10 0 L10 74 C40 74 72 66 112 44 L112 0 Z" fill="#97C459"/>
+    <path d="M10 74 C25 74 40.5 72 57.25 67.25 C63 84 64 104 56 124 L10 124 Z" fill="#1D9E75"/>
+    <path d="M112 44 C92 55 74 62.5 57.25 67.25 C63 84 64 104 56 124 L112 124 Z" fill="#0F6E56"/>
+    <path d="M10 74 C40 74 72 66 112 44" fill="none" stroke="#EAF3DE" stroke-width="7"/>
+    <path d="M57.25 67.25 C63 84 64 104 56 124" fill="none" stroke="#EAF3DE" stroke-width="7"/>
+  </g>
+</svg>

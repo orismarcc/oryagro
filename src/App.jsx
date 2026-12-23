@@ -27,7 +27,11 @@ import { loadPropriedades, loadTodosLotes, loadLote } from './hooks/useSupabaseS
 import { FarmProvider, useFarm } from './context/FarmContext';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { AnotarProvider, useAnotar } from './context/AnotarContext';
-import { Home, CalendarDays, Package2, LayoutGrid, Plus, ArrowLeft, Loader2 } from 'lucide-react';
+import { Home, CalendarDays, Package2, LayoutGrid, Plus, ArrowLeft } from 'lucide-react';
+import Logo from './components/Logo';
+import TelaTransicao from './components/movimento/TelaTransicao';
+import Pressable from './components/movimento/Pressable';
+import { MOLA, direcaoTela } from './lib/movimento';
 
 const BRAND = 'var(--color-accent-700)';
 
@@ -38,7 +42,7 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="min-h-screen bg-background flex items-center justify-center">
-          <Loader2 size={28} className="animate-spin" style={{ color: 'var(--color-accent-700)' }} />
+          <Logo size={56} animada />
         </div>
       </ToastProvider>
     );
@@ -172,11 +176,27 @@ function AppInner({ session, displayName, signOut }) {
   //         | 'propriedades' | 'propriedade' | 'financeiro' (Dinheiro) | 'compradores'
   //         | 'planejar' (Simulador + Comparar + Doses) | 'configuracoes'
   const [mainView, setMainView]             = useState('dashboard');
+
   const [culturaId, setCulturaId]           = useState(null);
   const [culturaTab, setCulturaTab]         = useState('lotes');
   const [autoOpenLoteForm, setAutoOpenLoteForm] = useState(false);
   const [selectedLote, setSelectedLote]     = useState(null);
   const [selectedPropriedade, setSelectedPropriedade] = useState(null);
+
+  // Sentido da transição entre telas (Campo vivo). Mesma tela com outro conteúdo
+  // (aba da cultura, outro lote) dá direção 0: só esmaece.
+  const chaveTela =
+    mainView === 'cultura'        ? `cultura-${culturaId}-${culturaTab}` :
+    mainView === 'lote'           ? `lote-${selectedLote?.id}` :
+    mainView === 'propriedade'    ? `propriedade-${selectedPropriedade?.id}` :
+    mainView;
+  const [telaAnterior, setTelaAnterior] = useState({ view: mainView, chave: chaveTela });
+  const [direcao, setDirecao] = useState(0);
+  if (telaAnterior.chave !== chaveTela) {
+    setTelaAnterior({ view: mainView, chave: chaveTela });
+    setDirecao(direcaoTela(telaAnterior.view, mainView));
+  }
+
   const [showMigrationWizard, setShowMigrationWizard] = useState(false);
   const [compradoresFrom, setCompradoresFrom] = useState('mais'); // de onde abriu Compradores (para o Voltar)
   const [propriedades, setPropriedades] = useState([]);
@@ -341,22 +361,14 @@ function AppInner({ session, displayName, signOut }) {
             overscrollBehavior: 'none',
           }}
         >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={
-                mainView === 'cultura'        ? `cultura-${culturaId}-${culturaTab}` :
-                mainView === 'lote'           ? `lote-${selectedLote?.id}` :
-                mainView === 'propriedade'    ? `propriedade-${selectedPropriedade?.id}` :
-                mainView
-              }
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
+          <AnimatePresence mode="wait" custom={direcao}>
+            <TelaTransicao
+              key={chaveTela}
+              direcao={direcao}
             >
               <Suspense fallback={
                 <div className="flex items-center justify-center py-24">
-                  <Loader2 size={28} className="animate-spin" style={{ color: BRAND }} />
+                  <Logo size={56} animada />
                 </div>
               }>
               {mainView === 'dashboard' && (
@@ -444,7 +456,7 @@ function AppInner({ session, displayName, signOut }) {
                 />
               )}
               </Suspense>
-            </motion.div>
+            </TelaTransicao>
           </AnimatePresence>
         </main>
 
@@ -502,15 +514,15 @@ function BarraInferior({ aba, cor, onNav }) {
             if (value === 'anotar') {
               return (
                 <div key="anotar" className="flex-1 flex justify-center">
-                  <motion.button
-                    whileTap={{ scale: 0.92 }}
+                  <Pressable
+                    tecla
                     onClick={() => anotar()}
                     aria-label="Anotar"
-                    className="bg-button-primary -mt-6 w-[56px] h-[56px] rounded-2xl flex flex-col items-center justify-center text-text-white shadow-md ring-4 ring-background-primary-default"
+                    className="bg-button-primary -mt-1 w-[52px] h-[46px] rounded-2xl flex flex-col items-center justify-center text-text-white"
                   >
-                    <Plus size={22} strokeWidth={2.2} />
-                    <span className="text-[9.5px] font-medium -mt-0.5">Anotar</span>
-                  </motion.button>
+                    <Plus size={19} strokeWidth={2.2} />
+                    <span className="text-[10px] font-medium leading-none">Anotar</span>
+                  </Pressable>
                 </div>
               );
             }
@@ -528,7 +540,7 @@ function BarraInferior({ aba, cor, onNav }) {
                     layoutId="nav-pill"
                     className="absolute inset-x-1 inset-y-1.5 rounded-xl bg-background-secondary-default"
 
-                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                    transition={MOLA.toque}
                   />
                 )}
                 <span className="relative z-10 flex flex-col items-center gap-0.5">

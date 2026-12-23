@@ -24,6 +24,7 @@ import { resolveLifecycle, getFaseColor } from '../lib/lifecycle';
 import { supabase } from '../lib/supabase';
 import { useAnotar } from '../context/AnotarContext';
 import { useToast } from '../context/ToastContext';
+import Pressable from './movimento/Pressable';
 import Logo from './Logo';
 import PendenciasCard from './rateio/PendenciasCard';
 import ContasPagarCard from './rateio/ContasPagarCard';
@@ -176,11 +177,11 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
         {/* ── 1. Ação principal ── */}
         <div className="card p-3 mb-5">
           <div className="grid grid-cols-[1fr_auto] gap-2">
-            <motion.button whileTap={{ scale: 0.97 }} onClick={() => anotar()}
-              className="flex items-center justify-center gap-2 py-4 rounded-2xl text-[15px] font-extrabold text-white"
-              style={{ background: BRAND, boxShadow: `0 10px 22px -12px ${BRAND}` }}>
+            <Pressable tecla onClick={() => anotar()}
+              className="flex items-center justify-center gap-2 py-3 rounded-2xl text-[15px] font-extrabold text-white"
+              style={{ background: BRAND }}>
               <PencilLine size={19} /> Anotar o que fiz
-            </motion.button>
+            </Pressable>
             <motion.button whileTap={{ scale: 0.97 }} onClick={() => anotar({ agendado: true })}
               className="flex flex-col items-center justify-center px-4 rounded-2xl text-[11px] font-bold"
               style={{ background: 'var(--color-accent-50)', color: BRAND }}>

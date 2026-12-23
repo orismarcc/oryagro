@@ -105,7 +105,7 @@ export default function LoginPage() {
               <div className="flex items-center justify-center flex-shrink-0"
                 style={{ width: 50, height: 50, borderRadius: 15,
                   background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)' }}>
-                <Logo size={32} style={{ borderRadius: 9 }} />
+                <Logo size={32} animada />
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] leading-none mb-1"

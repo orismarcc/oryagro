@@ -191,9 +191,6 @@
     border-color: var(--color-border-button-hover);
     box-shadow: var(--shadow-sm);
   }
-  .card-interactive:active {
-    transform: scale(0.99);
-  }
 
   /* Círculos de ícone */
   .icon-circle {
@@ -387,3 +384,83 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-accent-6
   border: 2px solid var(--color-neutral-700);
 }
 .mix-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-accent-500); outline-offset: 2px; }
+
+/* ══ Pele Campo vivo (dez/2026) ═════════════════════════════════════════════
+   Cards macios com profundidade verde, botão principal = tecla que afunda, todo
+   botão cede ao toque e volta com mola. Vem DEPOIS da Pele BoardUI de propósito.
+   - O encolher usa a propriedade "scale" (não "transform"): é a mesma do
+     active:scale-* do Tailwind, então substitui em vez de somar, e não mexe em
+     quem se posiciona com translate nem no transform do framer-motion.
+   - Peças movimento/* levam data-mov: quem anima é o framer-motion. Nos
+     motion.button antigos, o framer escreve transform no style ao animar; o
+     seletor [style*="transform"] os tira das regras de movimento. */
+:root {
+  --mola-css: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --shadow-vivo:
+    0 1px 2px color-mix(in srgb, var(--color-neutral-900) 6%, transparent),
+    0 8px 20px -6px color-mix(in srgb, var(--color-accent-800) 14%, transparent);
+  --shadow-vivo-alto:
+    0 2px 4px color-mix(in srgb, var(--color-neutral-900) 8%, transparent),
+    0 14px 28px -8px color-mix(in srgb, var(--color-accent-800) 20%, transparent);
+  --tecla-base: 0 4px 0 var(--color-accent-900), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --tecla-base-apertada: 0 1px 0 var(--color-accent-900), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+/* 1) Cards: sombra verde em duas camadas, borda mais suave */
+.card, .card-elevated, .card-interactive, .card-vivo {
+  box-shadow: var(--shadow-vivo);
+  border-color: color-mix(in srgb, var(--color-border-button-default) 70%, transparent);
+}
+.card-interactive { transition: scale 0.35s var(--mola-css), box-shadow 0.25s ease, border-color 0.2s ease; }
+.card-vivo { transition: box-shadow 0.25s ease, border-color 0.2s ease; }
+.card-interactive:hover, .card-vivo[role="button"]:hover { box-shadow: var(--shadow-vivo-alto); }
+.card-interactive:active { scale: 0.98; }
+
+/* 2) Todo botão comum cede um pouco ao toque (:where = especificidade mínima,
+      para os cards e as teclas abaixo vencerem). O Button do BoardUI já tem o seu. */
+button:where(:not([data-mov], .button-press-motion, [style*="transform"])) {
+  transition: scale 0.3s var(--mola-css), background-color 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+button:where(:not([data-mov], .button-press-motion, [style*="transform"], :disabled)):active { scale: 0.97; }
+
+/* 3) Botão principal = tecla. Só os de ação (classe text-white): abas e chips
+      verdes de seleção usam cor no style e seguem planos, como os vizinhos; o
+      botão miúdo de 10px também fica de fora. */
+.bg-button-primary,
+.tecla-vivo,
+:is(button, a).text-white[style*="background: var(--color-accent-700)"]:not(.text-\[10px\]) {
+  box-shadow: var(--tecla-base) !important;
+  transition: box-shadow 0.12s ease, opacity 0.15s ease;
+}
+.bg-button-primary:active,
+.tecla-vivo:active,
+:is(button, a).text-white[style*="background: var(--color-accent-700)"]:not(.text-\[10px\]):active {
+  box-shadow: var(--tecla-base-apertada) !important;
+  scale: none;
+}
+.bg-button-primary:disabled,
+.tecla-vivo:disabled,
+button.text-white[style*="background: var(--color-accent-700)"]:not(.text-\[10px\]):disabled {
+  box-shadow: none !important;
+}
+/* sem framer-motion, é o CSS que afunda a tecla */
+.bg-button-primary:not([data-mov], [style*="transform"]),
+:is(button, a).text-white[style*="background: var(--color-accent-700)"]:not(.text-\[10px\]):not([data-mov], [style*="transform"]) {
+  transition: transform 0.3s var(--mola-css), box-shadow 0.12s ease, opacity 0.15s ease;
+}
+.bg-button-primary:not([data-mov], [style*="transform"]):not(:disabled):active,
+:is(button, a).text-white[style*="background: var(--color-accent-700)"]:not(.text-\[10px\]):not([data-mov], [style*="transform"]):not(:disabled):active {
+  transform: translateY(3px);
+}
+/* o anel de foco do Button é box-shadow e a tecla o cobriria: vira outline */
+.bg-button-primary:focus-visible { outline: 2px solid var(--color-border-focus-ring); outline-offset: 5px; }
+
+/* 4) Menos movimento: sem deslocar nem encolher. transform e scale ficam em regras
+      separadas: juntos, o minificador do build os funde num transform só e o
+      scale deixa de ser anulado. */
+@media (prefers-reduced-motion: reduce) {
+  button, a, .card-interactive, .card-vivo { transition: background-color 0.15s ease, color 0.15s ease !important; }
+  button:active, a:active { transform: none !important; }
+  :is(button, a, .card-interactive):active { scale: none !important; }
+}

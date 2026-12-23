@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "schema:check": "node scripts/schema-doctor.mjs",
-    "pwa:icons": "python scripts/generate-pwa-icons.py"
+    "pwa:icons": "python scripts/generate-pwa-icons.py",
+    "icones": "node scripts/gerar-icones.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
@@ -35,6 +36,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.2.2",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
