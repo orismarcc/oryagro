@@ -374,13 +374,13 @@ export default function AnotarSheet({
     else toast.success(r.salvos > 1 ? `Compra com ${r.salvos} itens registrada!` : 'Compra registrada!');
     if (r.offline) {
       toast.info('Sem sinal: ficou salva no aparelho e sobe sozinha quando a conexão voltar.'
-        + ((membros.length || comprovantes.length || prazo.ativo) ? ' A divisão, o comprovante e o parcelamento você completa depois na aba Finanças do lote.' : ''));
+        + ((membros.length || comprovantes.length || prazo.ativo) ? ' A divisão, o comprovante e o parcelamento você completa depois em Dinheiro, dentro do lote.' : ''));
     } else {
-      if (r.extrasFalharam) toast.warning('Compra salva, mas a divisão ou o comprovante não subiram. Complete na aba Finanças do lote.');
+      if (r.extrasFalharam) toast.warning('Compra salva, mas a divisão ou o comprovante não subiram. Complete em Dinheiro, dentro do lote.');
       // Parcelado: o valor vira o total das parcelas e a parte de cada sócio vence com cada parcela
       if (prazo.ativo && prazoLido && r.despesaIds.length) {
         const ok = await parcelarCompra({ despesaIds: r.despesaIds, total: prazoLido.total, n: prazoLido.n, primeiroVencimento: prazoLido.primeiro });
-        if (!ok) toast.warning('Compra salva, mas o parcelamento não. Use “Parcelar” no cartão da compra (aba Finanças do lote).');
+        if (!ok) toast.warning('Compra salva, mas o parcelamento não. Use “Parcelar” no cartão da compra (Dinheiro, dentro do lote).');
       }
     }
     return true;
@@ -702,7 +702,7 @@ export default function AnotarSheet({
                     </div>
                   </div>
                   {ehColheita && (
-                    <p className="text-[11px] mt-2 text-muted-foreground">Entra na produção do lote (aba Colheita) automaticamente.</p>
+                    <p className="text-[11px] mt-2 text-muted-foreground">Entra na produção do lote (botão Colheita) automaticamente.</p>
                   )}
                   {!ehColheita && insumo && form.quantidade && (
                     <p className="text-[11px] mt-2 font-semibold" style={{ color: incompativel ? 'var(--color-orange-700)' : BRAND }}>

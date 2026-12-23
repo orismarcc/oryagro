@@ -7,7 +7,7 @@ import { tirarComprasMae } from '../lib/despesasCategoria';
  * - vendas de todos os lotes do usuário (com data)
  * - movimentos de saída com preço (join estoque_insumos para preco_unitario)
  * - despesas de todos os lotes (de qualquer membro — o RLS decide quem vê, como
- *   na aba Finanças do lote)
+ *   em Dinheiro, dentro do lote)
  * - insumos cuja entrada no estoque veio de uma compra (despesa): o uso deles já
  *   está pago nas despesas e não entra de novo como custo
  * - plantios com data_plantio, status, cultura_id, nome, propriedade_id, mao_obra_total (legado)

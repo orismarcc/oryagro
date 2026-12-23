@@ -1,14 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Package2, Plus, Building2, Leaf, CheckCircle2, CalendarDays, AlertCircle, Clock, ArrowRight, UserPlus, Trash2, ChevronDown, Sprout, Ruler, X, TreeDeciduous, Zap } from 'lucide-react';
-import { loadLotesByPropriedade, deleteLoteCompleto } from '../hooks/useSupabaseSync';
-import { resumoAgendados, loadAtividadesPorLotes } from '../hooks/useAtividades';
+import { ArrowLeft, Package2, Plus, Building2, Leaf, CheckCircle2, CalendarDays, AlertCircle, Clock, ArrowRight, ChevronRight, PencilLine, UserPlus, Trash2, ChevronDown, Sprout, Ruler, X, TreeDeciduous, Zap } from 'lucide-react';
+import { loadLotesByPropriedade } from '../hooks/useSupabaseSync';
+import { resumoAgendados, loadAtividadesPorLotes, hojeLocalISO } from '../hooks/useAtividades';
 import { useAnotar } from '../context/AnotarContext';
 import { loadEstoque } from '../hooks/useGestao';
 import { CULTURAS, CULTURAS_LIST } from '../data/culturas';
 import { ehPerene } from '../lib/safra';
-import { resolveLifecycle, fmtDiasRestantes, getFaseColor } from '../lib/lifecycle';
+import { resolveLifecycle } from '../lib/lifecycle';
+import { resumoCaminho } from '../lib/caminhoLote';
+import CaminhoPlanta from './lote/CaminhoPlanta';
+import Pressable from './movimento/Pressable';
+import { ListaItem } from './movimento/ListaEscalonada';
 import { loadFarmMembers, addFarmMember, removeFarmMember, updateFarmMemberRole } from '../hooks/useFarmMembers';
 import { supabase } from '../lib/supabase';
 import { can, FARM_ACTIONS } from '../lib/permissions';
@@ -25,206 +29,65 @@ function fmtDiaMes(iso) {
   return d && m ? `${d}/${m}` : String(iso);
 }
 
-function LoteSummaryCard({ lote, onSelect, index, onDeleteLote, canDelete, atividades = [] }) {
-  const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const [deleting, setDeleting] = React.useState(false);
-
+function LoteSummaryCard({ lote, onSelect, index, atividades = [] }) {
+  const { anotar } = useAnotar();
   const cultura = CULTURAS[lote.cultura_id];
   if (!cultura) return null;
-  const cor = cultura.cor;
-  const lc  = resolveLifecycle(lote, cultura);
-  const { diasDecorridos, progresso, prontoParaColheita, diasParaColheita, faseAtual, faseIndex } = lc;
-  const faseColor = faseAtual ? getFaseColor(faseIndex) : null;
+  const concluido = lote.status === 'concluido';
+  const lc = resolveLifecycle(lote, cultura);
+  const hoje = hojeLocalISO();
+  const caminho = resumoCaminho(lc, { dataPlantio: lote.data_plantio, hoje, concluido });
 
-  const handleDelete = async (e) => {
-    e.stopPropagation();
-    setDeleting(true);
-    await onDeleteLote(lote.id);
-    setDeleting(false);
-  };
+  // Um aviso por vez, o mais urgente — dos AGENDAMENTOS do produtor, não de previsão.
+  const { atrasadas, agendados } = resumoAgendados(atividades);
+  const proxima = agendados[0];
+  const aviso = atrasadas > 0
+    ? { texto: atrasadas === 1 ? `Atrasada: ${proxima.etapa}` : `${atrasadas} tarefas atrasadas`, cor: 'var(--color-red-700)', Icon: AlertCircle }
+    : proxima?.data_prevista === hoje ? { texto: `Hoje: ${proxima.etapa}`, cor: 'var(--color-orange-700)', Icon: Clock }
+    : proxima ? { texto: `${fmtDiaMes(proxima.data_prevista)}: ${proxima.etapa}`, cor: 'var(--color-neutral-600)', Icon: ArrowRight }
+    : { texto: concluido ? 'Ciclo concluído' : 'Tudo em dia', cor: 'var(--color-accent-700)', Icon: CheckCircle2 };
 
-  const isCampo = cultura.tipo === 'campo';
-  const dimensao = isCampo
-    ? `${lote.area_ha ?? '?'} ha`
-    : lote.comprimento_m && lote.largura_m
-      ? `${lote.comprimento_m}×${lote.largura_m} m`
-      : '—';
-
-  // Planting method label
-  const metodoLabel = lote.metodo_propagacao && cultura.metodosPropagacao
-    ? (cultura.metodosPropagacao.find(m => m.key === lote.metodo_propagacao)?.label ?? null)
-    : null;
-
-  // Badge de situação — baseado nos AGENDAMENTOS do produtor, não em previsão.
-  const resumo = resumoAgendados(atividades);
-  const scheduleStatus = (() => {
-    if (diasDecorridos <= 0) return { label: 'Futuro', bg: 'var(--color-blue-100)', color: 'var(--color-blue-600)' };
-    if (resumo.atrasadas > 0) {
-      return { label: `${resumo.atrasadas} atrasada${resumo.atrasadas > 1 ? 's' : ''}`, bg: 'var(--color-red-100)', color: 'var(--color-red-600)' };
-    }
-    return { label: 'Em dia', bg: 'var(--color-accent-100)', color: 'var(--color-accent-600)' };
-  })();
+  const resumo = [
+    ehPerene(lote) ? `Safra ${Number(lote.safra_numero) || 1}` : null,
+    lote.total_plantas > 0 ? `${Number(lote.total_plantas).toLocaleString('pt-BR')} plantas` : null,
+    lote.area_ha ? `${Number(lote.area_ha).toLocaleString('pt-BR')} ha`
+      : lote.comprimento_m && lote.largura_m ? `${lote.comprimento_m}×${lote.largura_m} m` : null,
+  ].filter(Boolean).join(' · ');
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: (index ?? 0) * 0.05, duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      className="card w-full p-4 relative"
-      style={{ borderLeft: `3px solid ${cor}` }}
-    >
-      {/* Using div instead of button to avoid nested-button HTML violation (delete buttons are inside) */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => onSelect(lote)}
-        onKeyDown={(e) => e.key === 'Enter' && onSelect(lote)}
-        className="w-full text-left cursor-pointer"
-      >
-      {/* Header row */}
-      <div className="flex items-start gap-3 mb-3">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0" style={{ background: `color-mix(in srgb, ${cor} 8%, transparent)` }}>
-          {cultura.emoji}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-[14px] font-bold text-foreground leading-tight truncate">{lote.nome}</p>
-            {prontoParaColheita ? (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-1"
-                style={{ background: 'var(--color-accent-100)', color: 'var(--color-accent-600)' }}>
-                <CheckCircle2 size={9} /> Colheita
-              </span>
-            ) : faseAtual && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-1"
-                style={{ background: faseColor.bg, color: faseColor.text }}>
-                <Leaf size={9} /> {faseAtual}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-            <span className="text-[11px] text-muted-foreground font-medium">{cultura.nome}</span>
-            {ehPerene(lote) && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}>
-                Safra {Number(lote.safra_numero) || 1}
-              </span>
-            )}
-            <span className="text-[11px] text-muted-foreground">{dimensao}</span>
-            {metodoLabel && (
-              <span className="text-[11px] text-muted-foreground">{metodoLabel}</span>
-            )}
-            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <CalendarDays size={9} style={{ color: cor }} />
-              {new Date(lote.data_plantio + 'T12:00:00').toLocaleDateString('pt-BR')}
-            </span>
-          </div>
-        </div>
-        <div className="flex-shrink-0 text-right ml-1 flex flex-col items-end gap-1">
-          <p className="text-[13px] font-black leading-none" style={{ color: cor }}>D{diasDecorridos}</p>
-          <p className="text-[9px] text-muted-foreground">
-            {prontoParaColheita ? 'pronto' : `${diasParaColheita}d`}
-          </p>
-          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
-            style={{ background: scheduleStatus.bg, color: scheduleStatus.color }}>
-            {scheduleStatus.label}
+    <ListaItem indice={index ?? 0} className="card overflow-hidden">
+      <Pressable onClick={() => onSelect(lote)} className="w-full p-4 text-left">
+        <span className="flex items-center gap-3">
+          <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-[24px] flex-shrink-0"
+            style={{ background: `color-mix(in srgb, ${cultura.cor} 14%, transparent)` }} aria-hidden="true">{cultura.emoji}</span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[16px] font-bold text-foreground leading-snug truncate">{lote.nome}</span>
+            {resumo && <span className="block text-[12.5px] text-muted-foreground truncate">{resumo}</span>}
           </span>
-        </div>
-      </div>
-
-      {/* Stats row */}
-      <div className="flex items-center gap-3 mb-2.5 flex-wrap">
-        {lote.total_plantas > 0 && (
-          <>
-            <span className="text-[11px] text-muted-foreground">
-              {(lote.total_plantas || 0).toLocaleString('pt-BR')} plantas
-            </span>
-            <span className="text-[10px] text-muted-foreground opacity-50">·</span>
-          </>
-        )}
-        <span className="text-[11px] font-bold" style={{ color: prontoParaColheita ? 'var(--color-accent-600)' : cor }}>
-          {progresso}% até 1ª colheita
+          <ChevronRight size={18} className="text-muted-foreground flex-shrink-0" aria-hidden="true" />
         </span>
-        {!prontoParaColheita && (
-          <>
-            <span className="text-[10px] text-muted-foreground opacity-50">·</span>
-            <span className="text-[11px] text-muted-foreground">
-              {fmtDiasRestantes(diasParaColheita)}
+        {caminho && (
+          <span className="block mt-3">
+            <CaminhoPlanta mini caminho={caminho} cor={cultura.cor} emoji={cultura.emoji} />
+            <span className="flex justify-between gap-3 mt-1 text-[12px]">
+              <span className="font-semibold text-foreground truncate">{caminho.fase}</span>
+              {caminho.falta && <span className="text-muted-foreground flex-shrink-0">{caminho.falta}</span>}
             </span>
-          </>
+          </span>
+        )}
+      </Pressable>
+      <div className="flex items-center gap-2 pl-4 pr-2 border-t border-border-button-default">
+        <p className="flex-1 min-w-0 flex items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: aviso.cor }}>
+          <aviso.Icon size={14} className="flex-shrink-0" aria-hidden="true" /> <span className="truncate">{aviso.texto}</span>
+        </p>
+        {!concluido && (
+          <Pressable onClick={() => anotar({ loteId: lote.id })} aria-label={`Anotar em ${lote.nome}`}
+            className="h-11 px-3 flex items-center gap-1.5 text-[13px] font-bold" style={{ color: 'var(--color-accent-700)' }}>
+            <PencilLine size={16} aria-hidden="true" /> Anotar
+          </Pressable>
         )}
       </div>
-
-      {/* Progress bar */}
-      <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--color-neutral-200)' }}>
-        <div className="h-full rounded-full transition-all duration-700"
-          style={{ width: `${progresso}%`, background: prontoParaColheita ? 'var(--color-accent-600)' : cor }} />
-      </div>
-
-      {/* Agendamentos do produtor (nada é previsto pelo sistema) */}
-      {(() => {
-        const { atrasadas, hoje, amanha, proxima } = resumo;
-        if (!atrasadas && !hoje && !amanha && !proxima) return null;
-        return (
-          <div className="mt-2.5 pt-2.5 flex flex-wrap gap-1.5"
-            style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
-            {atrasadas > 0 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                style={{ background: 'var(--color-red-100)', color: 'var(--color-red-600)' }}>
-                <AlertCircle size={9} /> {atrasadas} atrasada{atrasadas > 1 ? 's' : ''}
-              </span>
-            )}
-            {hoje && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                style={{ background: 'var(--color-orange-50)', color: 'var(--color-orange-600)' }}>
-                <Clock size={9} /> Hoje: {hoje.etapa}
-              </span>
-            )}
-            {amanha && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                style={{ background: 'var(--color-blue-100)', color: 'var(--color-blue-600)' }}>
-                ↗ Amanhã: {amanha.etapa}
-              </span>
-            )}
-            {!hoje && !amanha && proxima && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
-                <ArrowRight size={9} /> {proxima.etapa} · {fmtDiaMes(proxima.data_prevista)}
-              </span>
-            )}
-          </div>
-        );
-      })()}
-      </div>
-
-      {/* Delete control */}
-      {canDelete && (
-        <div className="mt-2.5 pt-2.5 flex justify-end" style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
-          {confirmDelete ? (
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] text-muted-foreground mr-1">Excluir lote?</span>
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="text-[10px] font-bold px-2.5 py-1 rounded-lg"
-                style={{ background: 'var(--color-red-100)', color: 'var(--color-red-600)' }}>
-                {deleting ? '…' : 'Confirmar'}
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); setConfirmDelete(false); }}
-                className="text-[10px] font-medium px-2.5 py-1 rounded-lg"
-                style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
-                Cancelar
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={(e) => { e.stopPropagation(); setConfirmDelete(true); }}
-              className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-red-500 transition-colors py-0.5 px-1">
-              <Trash2 size={11} /> Excluir lote
-            </button>
-          )}
-        </div>
-      )}
-    </motion.div>
+    </ListaItem>
   );
 }
 
@@ -563,11 +426,6 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
   }, [propriedade.id]);
 
 
-  const handleDeleteLote = async (id) => {
-    const ok = await deleteLoteCompleto(id);
-    if (ok) setLotes(prev => prev.filter(l => l.id !== id));
-  };
-
   // Lançamentos do cronograma (Supabase) — base dos badges de agendamento
   const { versao } = useAnotar();
   const loteKey = lotes.map(l => l.id).join(',');
@@ -731,8 +589,6 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
                   lote={lote}
                   onSelect={onSelectLote}
                   index={i}
-                  onDeleteLote={handleDeleteLote}
-                  canDelete={canDeleteLote}
                   atividades={atividadesPorLote[lote.id]}
                 />
               ))}

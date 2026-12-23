@@ -2,6 +2,7 @@
  * TarefaDestaque — o centro do Início: UMA tarefa por vez.
  * "Feito" marca hoje e chama a próxima (com Desfazer logo abaixo); "Pular" só
  * manda para o fim da fila; "Ver todas" abre a lista completa.
+ * Também é a próxima tarefa da tela do lote (`noLote`: sem repetir o nome dele).
  */
 import React, { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -24,7 +25,7 @@ const detalhe = (a) => [
 ].filter(Boolean).join(' · ');
 
 export default function TarefaDestaque({
-  tarefas, lotePorId, hoje, concluindo, onFeito, onEditar, onAgenda, onAgendar, ultimaFeita, onDesfazer,
+  tarefas, lotePorId, hoje, concluindo, onFeito, onEditar, onAgenda, onAgendar, ultimaFeita, onDesfazer, noLote = false,
 }) {
   const reduzir = useReducedMotion();
   const [pulados, setPulados] = useState([]);
@@ -57,7 +58,7 @@ export default function TarefaDestaque({
                 <span className="flex-1 min-w-0" aria-live="polite">
                   <span className="block text-[12px] font-bold" style={{ color: COR_PRAZO[prazo.tom] }}>{prazo.texto}</span>
                   <span className="block text-[17px] font-bold leading-snug text-foreground mt-0.5">{a.etapa}</span>
-                  <span className="block text-[13px] text-muted-foreground mt-1">{CULTURAS[lote?.cultura_id]?.emoji} {lote?.nome}</span>
+                  {!noLote && <span className="block text-[13px] text-muted-foreground mt-1">{CULTURAS[lote?.cultura_id]?.emoji} {lote?.nome}</span>}
                   {detalhe(a) && <span className="block text-[13px] text-muted-foreground line-clamp-2">{detalhe(a)}</span>}
                 </span>
               </button>
@@ -83,7 +84,7 @@ export default function TarefaDestaque({
               <div className="flex-1 min-w-0">
                 <p className="text-[16px] font-bold text-foreground">Nada para fazer agora</p>
                 <p className="text-[13px] text-muted-foreground">
-                  Nenhuma tarefa nos próximos 7 dias.{' '}
+                  {noLote ? 'Nenhuma tarefa agendada neste lote.' : 'Nenhuma tarefa nos próximos 7 dias.'}{' '}
                   <button type="button" onClick={onAgendar} className="font-bold underline py-1" style={{ color: BRAND }}>Agendar uma</button>
                 </p>
               </div>
@@ -111,7 +112,7 @@ export default function TarefaDestaque({
             <ChevronDown size={15} aria-hidden="true" className={`transition-transform duration-300 ${todas ? 'rotate-180' : ''}`} />
           </button>
         )}
-        <button type="button" onClick={onAgenda} className="flex-1 h-11 text-[13px] font-bold" style={{ color: BRAND }}>Abrir agenda</button>
+        <button type="button" onClick={onAgenda} className="flex-1 h-11 text-[13px] font-bold" style={{ color: BRAND }}>{noLote ? 'Ver calendário' : 'Abrir agenda'}</button>
       </div>
       <Recolher aberto={todas && fila.length > 1}>
         {tarefas.map(t => {
@@ -122,7 +123,7 @@ export default function TarefaDestaque({
               <span className="text-[18px] flex-shrink-0" aria-hidden="true">{getCategoria(t.categoria).emoji}</span>
               <button type="button" className="flex-1 min-w-0 text-left" onClick={() => onEditar(t)}>
                 <span className="block text-[13px] font-bold text-foreground leading-snug">{t.etapa}</span>
-                <span className="block text-[11.5px] text-muted-foreground truncate">{CULTURAS[l?.cultura_id]?.emoji} {l?.nome}</span>
+                {!noLote && <span className="block text-[11.5px] text-muted-foreground truncate">{CULTURAS[l?.cultura_id]?.emoji} {l?.nome}</span>}
                 <span className="block text-[11.5px] font-bold" style={{ color: COR_PRAZO[p.tom] }}>{p.texto}</span>
               </button>
               <button type="button" onClick={() => onFeito(t)} disabled={concluindo === t.id} aria-label={`Marcar como feito: ${t.etapa}`}

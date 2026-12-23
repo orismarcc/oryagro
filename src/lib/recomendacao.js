@@ -234,7 +234,7 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
       return { ...base, estado: diffDias(e.prevista, hoje) <= horizonte ? 'proxima' : 'futura' };
     }
     // ── atrasada: recuperar, pular (já coberta) ou fase que passou ──────────
-    if (e.tipo === 'colheita') return { ...base, estado: 'fase_passada', motivo: 'Colheita: acompanhe pela aba Colheita.' };
+    if (e.tipo === 'colheita') return { ...base, estado: 'fase_passada', motivo: 'Colheita: acompanhe em Colheita, dentro do lote.' };
     const antesDoCampo = e.fase === 'viveiro' || e.dia < (ancora ? ancora.dia : 0);
     if (antesDoCampo && campoComecou && e !== ancora && !VALE_SEMPRE.test(e.etapa)) {
       if (e.fase !== 'viveiro' && /calag|calc[aá]rio|fosfatagem|corre[cç][aã]o/i.test(`${e.etapa} ${e.produto || ''}`)) {

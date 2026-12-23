@@ -261,7 +261,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
                       <span className="flex-1 min-w-0">
                         <span className="block truncate">{nomeLote(l)}</span>
                         {d.ativo && semSocios && (
-                          <span className="block text-[10.5px] font-semibold text-amber-700">Sem sócios: cadastre na aba Lote para receber parte</span>
+                          <span className="block text-[10.5px] font-semibold text-amber-700">Sem sócios: cadastre em O lote para receber parte</span>
                         )}
                       </span>
                       {d.ativo && v > 0 && <span style={{ color: BRAND }}>{fmtBRL(v)}</span>}
@@ -349,7 +349,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
                         ? <RateioEditor membros={ms} total={v} cor={BRAND}
                             value={d.rateio || { linhas: [], pagadorId: '' }}
                             onChange={rt => setDestino(l.id, { rateio: rt })} />
-                        : <p className="text-[11px] text-muted-foreground">Sem sócios neste lote (cadastre na aba Lote para dividir).</p>}
+                        : <p className="text-[11px] text-muted-foreground">Sem sócios neste lote (cadastre em O lote para dividir).</p>}
                     </div>
                   )}
                 </div>

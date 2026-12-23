@@ -1,7 +1,7 @@
 /**
  * SociosPainel — aba "Sócios" da tela Dinheiro: quem deve a quem (saldo
  * líquido entre cada par, com "Acertar"), histórico de acertos e, por lote, quanto cada sócio colocou (QuemPagouCard).
- * Editar a divisão de uma despesa continua no lote → Finanças.
+ * Editar a divisão de uma despesa continua no lote → Dinheiro.
  */
 import React, { useEffect, useState } from 'react';
 import { Loader2, Users } from 'lucide-react';
@@ -59,7 +59,7 @@ export default function SociosPainel({ onAbrirLote }) {
           <Users size={28} className="mx-auto mb-2 text-muted-foreground opacity-50" />
           <p className="text-[14px] font-bold text-foreground">Nenhum lote com sócios</p>
           <p className="text-[12px] text-muted-foreground mt-1">
-            Adicione sócios no lote (aba Lote → Pessoas) para dividir as despesas e ver aqui quem pagou o quê.
+            Adicione sócios no lote (botão O lote) para dividir as despesas e ver aqui quem pagou o quê.
           </p>
         </div>
       ) : (

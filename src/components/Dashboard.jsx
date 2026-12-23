@@ -16,12 +16,12 @@ import { CULTURAS } from '../data/culturas';
 import { loadTodosLotes, loadPropriedades } from '../hooks/useSupabaseSync';
 import { loadEstoque } from '../hooks/useGestao';
 import {
-  loadAtividadesPorLotes, getCategoria, STATUS, dataDoLancamento, hojeLocalISO, concluirLancamento, reabrirLancamento,
+  loadAtividadesPorLotes, getCategoria, STATUS, dataDoLancamento, hojeLocalISO,
 } from '../hooks/useAtividades';
+import { useConcluirTarefa } from '../hooks/useConcluirTarefa';
 import { resolveLifecycle, getFaseColor } from '../lib/lifecycle';
 import { supabase } from '../lib/supabase';
 import { useAnotar } from '../context/AnotarContext';
-import { useToast } from '../context/ToastContext';
 import Pressable from './movimento/Pressable';
 import ListaEscalonada, { ListaItem } from './movimento/ListaEscalonada';
 import TarefaDestaque from './inicio/TarefaDestaque';
@@ -49,8 +49,7 @@ const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency'
 const fmtQ = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 
 export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade, onGoEstoque, onGoAgenda, onGoCompradores, userName }) {
-  const toast = useToast();
-  const { anotar, versao, avisarMudanca } = useAnotar();
+  const { anotar, versao } = useAnotar();
 
   const [lotes, setLotes]         = useState([]);
   const [todosLotes, setTodosLotes] = useState([]); // inclui concluídos (contagem no cartão da propriedade)
@@ -59,8 +58,6 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
   const [atividades, setAtividades] = useState([]);
   const [parcelas, setParcelas]   = useState([]);
   const [loading, setLoading]     = useState(true);
-  const [concluindo, setConcluindo] = useState(null);
-  const [ultimaFeita, setUltimaFeita] = useState(null); // tarefa como era antes do "Feito" (para Desfazer)
   const [verRecentes, setVerRecentes] = useState(false);
 
   const hoje = hojeLocalISO();
@@ -135,32 +132,7 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
 
   const trocar = (row) => setAtividades(as => as.map(x => (x.id === row.id ? { ...x, ...row } : x)));
 
-  const concluir = async (a) => {
-    setConcluindo(a.id);
-    try {
-      const r = await concluirLancamento(a, hoje);
-      if (!r) { toast.error('Não foi possível marcar como feito.'); return; }
-      trocar({ ...a, ...r });     // a próxima tarefa entra na hora, sem esperar a releitura
-      setUltimaFeita(a);
-      avisarMudanca();
-    } finally {
-      setConcluindo(null);
-    }
-  };
-
-  const desfazer = async () => {
-    const a = ultimaFeita;
-    setConcluindo(a.id);
-    try {
-      const r = await reabrirLancamento(a); // `a` ainda tem a data prevista original
-      if (!r) { toast.error('Não foi possível desfazer.'); return; }
-      trocar({ ...a, ...r });
-      setUltimaFeita(null);
-      avisarMudanca();
-    } finally {
-      setConcluindo(null);
-    }
-  };
+  const { concluir, desfazer, concluindo, ultimaFeita } = useConcluirTarefa(trocar);
 
   const hora = new Date().getHours();
   const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';

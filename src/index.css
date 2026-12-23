@@ -446,6 +446,9 @@ button:where(:not([data-mov], .button-press-motion, [style*="transform"], :disab
 button.text-white[style*="background: var(--color-accent-700)"]:not(.text-\[10px\]):disabled {
   box-shadow: none !important;
 }
+/* cartão que é botão (painel do lote): relevo neutro que some ao apertar */
+.tecla-cartao { box-shadow: 0 3px 0 var(--color-neutral-200); transition: box-shadow 0.12s ease; }
+.tecla-cartao:active { box-shadow: 0 0 0 var(--color-neutral-200); }
 /* sem framer-motion, é o CSS que afunda a tecla */
 .bg-button-primary:not([data-mov], [style*="transform"]),
 :is(button, a).text-white[style*="background: var(--color-accent-700)"]:not(.text-\[10px\]):not([data-mov], [style*="transform"]) {

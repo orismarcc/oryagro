@@ -264,7 +264,7 @@ export async function darEntradaCompra({ propriedadeId, nome, quantidade, unidad
 }
 
 /**
- * Registra uma COMPRA/DESPESA — usada pelo Anotar e pela aba Finanças do lote.
+ * Registra uma COMPRA/DESPESA — usada pelo Anotar e por Dinheiro, dentro do lote.
  *
  * 1. grava a despesa;
  * 2. se `entradaEstoque`, dá entrada no estoque: usa o item escolhido

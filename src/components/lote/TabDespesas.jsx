@@ -448,7 +448,7 @@ function TabDespesas({ lote, cor, canDelete }) {
           </div>
         </div>
 
-        {/* Divisão entre os sócios do lote (cadastrados na aba Lote) */}
+        {/* Divisão entre os sócios do lote (cadastrados em O lote) */}
         <RateioEditor key={editId || 'novo'} membros={membros} total={form.valor} value={rateioForm} onChange={setRateioForm} cor={cor} />
 
         {/* Comprovante de pagamento (foto ou PDF) */}

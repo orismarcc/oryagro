@@ -1,5 +1,5 @@
 /**
- * MembrosLoteCard — sócios do lote (aba Lote). Cada sócio entra pelo e-mail;
+ * MembrosLoteCard — sócios do lote (botão O lote). Cada sócio entra pelo e-mail;
  * quando a pessoa cria a conta com esse e-mail, passa a ver este lote sozinha.
  * Administrador do lote pode lançar e editar despesas do lote.
  */

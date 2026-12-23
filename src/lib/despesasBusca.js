@@ -1,5 +1,5 @@
 /**
- * despesasBusca.js — busca de despesas por texto (aba Finanças do lote).
+ * despesasBusca.js — busca de despesas por texto (Dinheiro, dentro do lote).
  *
  * Procura em produto, descrição, observação, categoria, subcategoria,
  * fornecedor, valor ("82,80") e data ("07/12"). Sem acento e sem diferença de

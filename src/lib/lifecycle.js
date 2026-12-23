@@ -48,7 +48,7 @@ export function fmtDiasRestantes(dias) {
   if (dias < 30) return `em ${dias} dia${dias !== 1 ? 's' : ''}`;
   if (dias < 365) {
     const m = Math.round(dias / 30);
-    return `em ~${m} mês${m !== 1 ? 'es' : ''}`;
+    return `em ~${m} ${m !== 1 ? 'meses' : 'mês'}`;
   }
   const a = (dias / 365).toFixed(1).replace('.', ',');
   return `em ~${a} anos`;

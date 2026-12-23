@@ -1,11 +1,16 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { useToast } from '../context/ToastContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import {
-  ArrowLeft, CalendarDays, Sprout, TrendingUp,
-  Cloud, CheckCircle2, AlertTriangle,
-  ClipboardList, Wallet, Info, BookOpen, ChevronRight, ChevronDown, Sparkles, Pencil,
+  ArrowLeft, Cloud, CheckCircle2, AlertTriangle, BookOpen, ChevronRight, ChevronDown, Loader2, MoreHorizontal, Pencil,
 } from 'lucide-react';
+import { useAnotar } from '../context/AnotarContext';
+import { resumoCaminho } from '../lib/caminhoLote';
+import Pressable from './movimento/Pressable';
+import TelaTransicao from './movimento/TelaTransicao';
+import CaminhoPlanta from './lote/CaminhoPlanta';
+import PainelLote from './lote/PainelLote';
+import MenuLote from './lote/MenuLote';
 import RecomendacaoDrawer from './lote/RecomendacaoDrawer';
 import EditarLoteDrawer from './lote/EditarLoteDrawer';
 import TabRegistros from './lote/TabRegistros';
@@ -22,7 +27,7 @@ import {
 } from '../hooks/useGestao';
 import { ehPerene } from '../lib/safra';
 import { loadDespesasByLote } from '../hooks/useDespesas';
-import { registrarPlantio } from '../hooks/useSupabaseSync';
+import { registrarPlantio, deleteLoteCompleto } from '../hooks/useSupabaseSync';
 import { textoEspacamento } from '../hooks/useSimulador';
 import { can, FARM_ACTIONS } from '../lib/permissions';
 import { formatDatePtBR, fmtNumber, today } from './lote/shared';
@@ -140,19 +145,17 @@ function Dado({ lbl, v }) {
 
 // ─── Main LotePage ──────────────────────────────────────────────────────────
 
-// 4 abas: o que se faz (Registros), o que se colhe, o dinheiro e os dados do lote.
-// (Antes eram 7: Cronograma, Colheita, Produção, Caderno, Receitas, Despesas, Diário.)
-const TABS = [
-  { value: 'registros', label: 'Registros', Icon: ClipboardList },
-  { value: 'colheita',  label: 'Colheita',  Icon: TrendingUp },
-  { value: 'financas',  label: 'Finanças',  Icon: Wallet },
-  { value: 'lote',      label: 'Lote',      Icon: Info },
-];
+// O lote abre no painel (caminho da planta + quatro botões grandes); cada botão
+// abre uma seção com a seta de voltar para o painel.
+const SECOES = { registros: 'O que fiz', colheita: 'Colheita', financas: 'Dinheiro', lote: 'O lote' };
 
 export default function LotePage({ lote, cultura, onBack, userRole = null, propriedade = null, onRepetido = null, onAbrirGuia = null, onLoteAtualizado = null }) {
   const canDelete = can(userRole, FARM_ACTIONS.DELETE_ANY);
   const toast = useToast();
-  const [tab, setTab] = useState('registros');
+  const [tab, setTab] = useState(null); // null = painel; senão, chave de SECOES
+  const [menu, setMenu] = useState(false);
+  const raiz = useRef(null);
+  const { avisarMudanca } = useAnotar();
   const [concluindo, setConcluindo] = useState(false);
   const [showKitForm, setShowKitForm] = useState(false);
   const [showCroqui, setShowCroqui] = useState(false);
@@ -177,8 +180,16 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
   const cor = cultura.cor;
 
   const lc = resolveLifecycle(lote, cultura);
-  const { diasDecorridos, progresso: cycleProgressPct, diasPrimeiraProducao: cicloDias } = lc;
-  const cycleProgress = cycleProgressPct / 100;
+  const caminho = resumoCaminho(lc, { dataPlantio: lote.data_plantio, hoje: today(), concluido });
+
+  const abrir = (secao) => { setTab(secao); raiz.current?.closest('main')?.scrollTo(0, 0); };
+
+  const handleExcluir = async () => {
+    const ok = await deleteLoteCompleto(lote.id);
+    if (!ok) { toast.error('Não foi possível excluir o lote. Tente de novo.'); return; }
+    toast.success('Lote excluído.');
+    onBack();
+  };
 
   // Curva de produção
   const { curves: curvasProducao, getProductionFactor } = useCurvasProducao();
@@ -301,240 +312,64 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div ref={raiz} className="min-h-screen bg-background">
 
-      {/* ── Hero ────────────────────────────────────────────────────────── */}
+      {/* ── Topo: caminho da planta no painel, compacto dentro de uma seção ── */}
       <div className="gradient-hero relative overflow-clip">
-        {/* Background glow blobs */}
-        <div
-          className="absolute pointer-events-none"
-          style={{
-            top: '-30%', right: '-15%', width: '55%', height: '65%',
-            background: `radial-gradient(circle, color-mix(in srgb, ${cor} 10%, transparent) 0%, transparent 70%)`,
-          }}
-        />
-        <div
-          className="absolute pointer-events-none"
-          style={{
-            bottom: '-20%', left: '-10%', width: '40%', height: '50%',
-            background: `radial-gradient(circle, color-mix(in srgb, ${cor} 5%, transparent) 0%, transparent 70%)`,
-          }}
-        />
-        {/* Watermark text */}
-        <div
-          className="absolute right-0 bottom-0 select-none pointer-events-none font-display font-black leading-none overflow-hidden"
-          style={{
-            fontSize: 'clamp(80px, 16vw, 140px)',
-            color: cor,
-            opacity: 0.035,
-            letterSpacing: '-0.06em',
-            right: '-2%',
-            bottom: '-10%',
-          }}
-        >
-          {lote.nome}
-        </div>
-
-        <div className="relative z-10 px-5 pb-5" style={{ paddingTop: 'var(--hero-pad-top-no-btns)' }}>
-          {/* Back button + Concluir */}
-          <div className="flex items-center justify-between mb-4">
-            <button
-              onClick={onBack}
-              className="-ml-2 flex min-h-[44px] items-center gap-1.5 rounded-xl px-2 text-white/60 text-[13px] font-medium hover:text-white transition-colors"
-            >
-              <ArrowLeft size={16} />
-              Voltar
-            </button>
-            {!concluido && canDelete && (
-              <button
-                onClick={handleConcluir}
-                disabled={concluindo}
-                className="flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-xl transition-all disabled:opacity-50"
-                style={{ background: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.85)', border: '1px solid rgba(255,255,255,0.25)' }}
-              >
-                <CheckCircle2 size={12} />
-                {concluindo ? 'Concluindo…' : perene ? `Concluir Safra ${safra.numero}` : 'Concluir Lote'}
-              </button>
+        <div className="relative z-10 px-5 max-w-2xl mx-auto" style={{ paddingTop: 'var(--hero-pad-top-no-btns)' }}>
+          <div className="flex items-center gap-2 pb-3">
+            <Pressable onClick={tab ? () => abrir(null) : onBack} aria-label={tab ? `Voltar para ${lote.nome}` : 'Voltar'}
+              className="-ml-2 w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full text-white">
+              <ArrowLeft size={21} aria-hidden="true" />
+            </Pressable>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-white text-[19px] font-bold leading-tight truncate">{tab ? SECOES[tab] : lote.nome}</h1>
+              <p className="text-white/65 text-[12.5px] truncate">
+                {tab ? `${cultura.emoji} ${lote.nome}` : [
+                  cultura.nome,
+                  perene ? `Safra ${safra.numero}` : null,
+                  lote.total_plantas > 0 ? `${fmtNumber(lote.total_plantas)} plantas` : null,
+                ].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+            {!tab && concluido && (
+              <span className="flex items-center gap-1 text-[12px] font-bold px-3 py-1.5 rounded-full"
+                style={{ background: 'var(--color-accent-50)', color: 'var(--color-accent-700)' }}>
+                <CheckCircle2 size={13} aria-hidden="true" /> Concluído
+              </span>
             )}
-            {concluido && (
-              <div className="flex items-center gap-2">
-                {/* Repetir plantio — só para culturas anuais (perenes seguem com a próxima safra no mesmo lote) */}
-                {canDelete && !perene && (
-                  <button
-                    onClick={handleRepetir}
-                    disabled={repetindo}
-                    className="flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-xl transition-all disabled:opacity-50"
-                    style={{ background: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.9)', border: '1px solid rgba(255,255,255,0.25)' }}
-                  >
-                    <Sprout size={12} />
-                    {repetindo ? 'Criando…' : 'Repetir plantio'}
-                  </button>
-                )}
-                <span className="flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-xl"
-                  style={{ background: 'rgba(22,163,74,0.25)', color: 'var(--color-accent-300)', border: '1px solid rgba(22,163,74,0.35)' }}>
-                  <CheckCircle2 size={12} /> Concluído
-                </span>
-              </div>
+            {!tab && (podeEditar || canDelete) && (
+              <Pressable onClick={() => setMenu(true)} aria-label="Opções do lote" disabled={concluindo || repetindo}
+                className="-mr-2 w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full text-white">
+                {concluindo || repetindo ? <Loader2 size={20} className="animate-spin" /> : <MoreHorizontal size={22} aria-hidden="true" />}
+              </Pressable>
             )}
           </div>
 
-          {/* Cultura + Lote name row */}
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-            className="flex items-center gap-3 mb-2"
-          >
-            <div
-              className="h-11 w-11 rounded-2xl flex items-center justify-center border flex-shrink-0"
-              style={{
-                background: 'rgba(255,255,255,0.15)',
-                borderColor: 'rgba(255,255,255,0.25)',
-                fontSize: 20,
-              }}
-            >
-              {cultura.emoji}
-            </div>
-            <div>
-              <div className="flex items-center gap-2 mb-0.5">
-                <p className="text-white/55 text-[11px] font-semibold leading-none">{cultura.nome}</p>
-                {perene && (
-                  <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none"
-                    style={{ background: 'rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.85)' }}>
-                    Safra {safra.numero}
-                  </span>
-                )}
-              </div>
-              <h1 className="font-display text-white font-extrabold leading-tight" style={{ fontSize: 'clamp(18px, 5vw, 26px)' }}>
-                {lote.nome}
-              </h1>
-            </div>
-          </motion.div>
-
-          {/* Meta row */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.35, delay: 0.07 }}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 text-white/65 text-[12px] font-medium"
-          >
-            <span className="flex items-center gap-1">
-              <CalendarDays size={11} />
-              {formatDatePtBR(lote.data_plantio)}
-            </span>
-            <span className="text-white/30">·</span>
-            <span className="flex items-center gap-1">
-              <Sprout size={11} />
-              Dia <strong className="text-white font-bold ml-0.5">{diasDecorridos}</strong> do ciclo
-            </span>
-            {lote.total_plantas > 0 && (
-              <>
-                <span className="text-white/30">·</span>
-                <span>{fmtNumber(lote.total_plantas)} plantas</span>
-              </>
-            )}
-          </motion.div>
-
-          {/* Cycle progress bar */}
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.12 }}
-            className="mb-1"
-          >
-            <div className="flex justify-between mb-1.5">
-              <span className="text-[10px] text-white/55 font-semibold uppercase tracking-wide">Progresso do ciclo</span>
-              <span className="text-[10px] text-white/80 font-bold">
-                {cicloDias > 1
-                  ? `${diasDecorridos} / ${cicloDias} dias (${cycleProgressPct}%)`
-                  : 'N/A'}
-              </span>
-            </div>
-            <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.15)' }}>
-              <motion.div
-                className="h-full rounded-full"
-                style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${cor} 50%, transparent), ${cor})` }}
-                initial={{ width: 0 }}
-                animate={{ width: `${cycleProgress * 100}%` }}
-                transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-              />
-            </div>
-          </motion.div>
-
-          {/* Weather widget */}
-          <WeatherWidget cidade={propriedade?.cidade} estado={propriedade?.estado} />
-        </div>
-      </div>
-
-      {/* ── Sticky tab bar ──────────────────────────────────────────────── */}
-      <div
-        className="sticky top-0 z-20 px-4 py-2.5"
-        style={{
-          background: 'var(--color-background-full)',
-          borderBottom: '1px solid var(--color-neutral-200)',
-          transform: 'translateZ(0)',
-        }}
-      >
-        <div
-          className="flex gap-0.5 p-0.5 rounded-xl"
-          style={{ background: 'var(--color-neutral-200)' }}
-        >
-          {TABS.map(({ value, label, Icon }) => {
-            const isActive = tab === value;
-            return (
-              <button
-                key={value}
-                onClick={() => setTab(value)}
-                className="relative flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-[10px] text-[12px] font-semibold outline-none transition-colors duration-150"
-                style={{ color: isActive ? '#fff' : 'var(--color-neutral-500)' }}
-              >
-                {isActive && (
-                  <motion.div
-                    layoutId="lote-tab-pill"
-                    className="absolute inset-0 rounded-[10px]"
-                    style={{ background: cor }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <Icon size={12} />
-                  <span>{label}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Tab content ─────────────────────────────────────────────────── */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`${lote.id}-${tab}`}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {tab === 'registros' && (
-            <>
-              {!concluido && (
-                <div className="px-4 pt-4">
-                  <button onClick={() => setShowRec(true)}
-                    className="card w-full p-3.5 flex items-center gap-3 text-left active:scale-[0.99] transition-transform">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                      style={{ background: `color-mix(in srgb, ${cor} 10%, transparent)` }}>
-                      <Sparkles size={18} style={{ color: cor }} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13.5px] font-bold text-foreground">Recomendação técnica</p>
-                      <p className="text-[11.5px] text-muted-foreground">O que fazer agora, pelo que já foi feito e pelo que está atrasado</p>
-                    </div>
-                    <ChevronRight size={16} className="text-muted-foreground" />
-                  </button>
+          {!tab && caminho && (
+            <div className="pb-4">
+              <CaminhoPlanta caminho={caminho} cor={cor} emoji={cultura.emoji} />
+              <div className="flex items-start justify-between gap-4 mt-2">
+                <div className="min-w-0">
+                  <p className="text-white text-[15.5px] font-bold leading-snug">{caminho.fase}</p>
+                  <p className="text-white/65 text-[12.5px]">Dia {lc.diasDecorridos}</p>
                 </div>
-              )}
-              <TabRegistros key={registrosKey} lote={lote} cultura={cultura} propriedade={propriedade} cor={cor} canDelete={canDelete} />
-            </>
+                {caminho.falta && <p className="text-white/65 text-[12.5px] leading-snug text-right flex-shrink-0 max-w-[92px]">{caminho.falta}</p>}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Painel ou seção ─────────────────────────────────────────────── */}
+      <AnimatePresence mode="wait" initial={false} custom={tab ? 1 : -1}>
+        <TelaTransicao key={`${lote.id}-${tab || 'painel'}`} direcao={tab ? 1 : -1}>
+          {!tab && (
+            <PainelLote lote={lote} concluido={concluido} onAbrir={abrir} onRecomendacao={() => setShowRec(true)}
+              clima={<WeatherWidget cidade={propriedade?.cidade} estado={propriedade?.estado} />} />
+          )}
+          {tab === 'registros' && (
+            <TabRegistros key={registrosKey} lote={lote} cultura={cultura} propriedade={propriedade} cor={cor} canDelete={canDelete} />
           )}
           {tab === 'colheita' && (
             <TabProducao
@@ -629,8 +464,16 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
               </>)}
             </div>
           )}
-        </motion.div>
+        </TelaTransicao>
       </AnimatePresence>
+
+      <MenuLote aberto={menu} onFechar={() => setMenu(false)} nome={lote.nome}
+        onEditar={podeEditar ? () => setShowEditar(true) : null}
+        onConcluir={!concluido && canDelete ? handleConcluir : null}
+        rotuloConcluir={perene ? `Concluir a Safra ${safra.numero}` : 'Concluir lote'}
+        // anuais: novo plantio igual; perenes seguem com a próxima safra no mesmo lote
+        onRepetir={concluido && canDelete && !perene ? handleRepetir : null}
+        onExcluir={canDelete ? handleExcluir : null} />
 
       {showKitForm && (
         <IrrigacaoKitForm
@@ -648,7 +491,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
 
       <RecomendacaoDrawer lote={lote} cultura={cultura} cor={cor}
         isOpen={showRec} onOpenChange={setShowRec}
-        onAgendado={() => { setRegistrosKey(k => k + 1); setShowRec(false); }} />
+        onAgendado={() => { setRegistrosKey(k => k + 1); avisarMudanca(); setShowRec(false); }} />
       <EditarLoteDrawer lote={lote} cultura={cultura}
         isOpen={showEditar} onOpenChange={setShowEditar}
         onSalvo={(l) => onLoteAtualizado?.(l)} />
