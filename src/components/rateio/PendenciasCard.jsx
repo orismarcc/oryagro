@@ -1,5 +1,5 @@
 /**
- * PendenciasCard — aviso DESTACADO no Início (e na aba Sócios) com o que ainda
+ * PendenciasCard — aviso DESTACADO no Início (e em Dinheiro → Quem deve a quem?) com o que ainda
  * não foi pago entre os sócios. Mostra o SALDO LÍQUIDO entre cada par de
  * pessoas (o que um deve ao outro já descontado o que o outro deve a ele —
  * `lib/compensacao.js`) e "Acertar" quita tudo entre os dois de uma vez, com
@@ -32,13 +32,13 @@ function LinhaParte({ r, lotePorId, quitando, onQuitar, mostrarCredor = true }) 
             ? `${r.membro?.nome} deve ${fmtBRL(r.valor)}${r.credores?.length ? ` a ${r.credores.map(c => c.nome).join(' e ')}` : ''}`
             : fmtBRL(r.valor)}
         </p>
-        <p className="text-[11px] text-muted-foreground truncate">
+        <p className="text-[12px] text-muted-foreground truncate">
           {fmtDiaMes(d.data)} · {r.nItens > 1 ? `compra com ${r.nItens} itens` : (d.produto || d.descricao || d.subcategoria || d.categoria)}
           {lote ? ` · ${lote.nome || 'lote'}` : ''}
         </p>
       </div>
       <button onClick={() => onQuitar(r)} disabled={quitando === r.id}
-        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold"
+        className="min-h-11 flex items-center gap-1 px-2.5 rounded-xl text-[12px] font-bold"
         style={{ color: 'var(--color-accent-700)', border: '1px solid var(--color-accent-300)' }}>
         {quitando === r.id ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Quitar
       </button>
@@ -46,10 +46,10 @@ function LinhaParte({ r, lotePorId, quitando, onQuitar, mostrarCredor = true }) 
   );
 }
 
-export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
+export default function PendenciasCard({ lotePorId = {}, versao, onMudou, abertoInicial = false }) {
   const toast = useToast();
   const [itens, setItens] = useState([]);
-  const [aberto, setAberto] = useState(false);
+  const [aberto, setAberto] = useState(abertoInicial);
   const [quitando, setQuitando] = useState(null);
   const [confirmar, setConfirmar] = useState(null);     // chave do par aguardando o 2º toque
   const [detalhe, setDetalhe] = useState(() => new Set());
@@ -136,7 +136,7 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
               <Check size={14} style={{ color: 'var(--color-accent-700)' }} />
               <p className="flex-1 min-w-0 text-[12px] font-bold" style={{ color: 'var(--color-accent-800)' }}>{a.texto}</p>
               <button onClick={() => desfazer(a)} disabled={quitando === a.id}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold"
+                className="min-h-11 flex items-center gap-1 px-2 rounded-xl text-[12px] font-bold"
                 style={{ color: 'var(--color-accent-800)' }}>
                 {quitando === a.id ? <Loader2 size={12} className="animate-spin" /> : <Undo2 size={12} />} Desfazer
               </button>
@@ -157,7 +157,7 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
                         ? `${p.devedor.nome} deve ${fmtBRL(p.valor)} a ${p.credor.nome}`
                         : `${p.devedor.nome} e ${p.credor.nome} estão quites`}
                     </p>
-                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                    <p className="text-[12px] text-muted-foreground leading-snug mt-0.5">
                       {p.descontado > 0 && <ArrowRightLeft size={11} className="inline -mt-0.5 mr-1" style={{ color: 'var(--color-accent-600)' }} />}
                       {p.descontado > 0
                         ? `${fmtBRL(p.bruto)} − ${fmtBRL(p.descontado)} que ${p.credor.nome} deve a ${p.devedor.nome}`
@@ -166,14 +166,14 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
                     </p>
                   </button>
                   <button onClick={() => acertar(p)} disabled={quitando === p.chave}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11.5px] font-bold text-white"
+                    className="min-h-11 flex items-center gap-1 px-3 rounded-xl text-[12px] font-bold text-white"
                     style={{ background: esperando ? 'var(--color-accent-800)' : 'var(--color-accent-600)' }}>
                     {quitando === p.chave ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
                     {esperando ? 'Confirmar' : 'Acertar'}
                   </button>
                 </div>
                 {esperando && (
-                  <p className="px-3 pb-2 text-[11px]" style={{ color: 'var(--color-accent-800)' }}>
+                  <p className="px-3 pb-2 text-[12px]" style={{ color: 'var(--color-accent-800)' }}>
                     {p.valor > 0
                       ? `Toque de novo quando ${p.devedor.nome} pagar ${fmtBRL(p.valor)} a ${p.credor.nome}: tudo entre os dois fica quitado.`
                       : 'Toque de novo: as dívidas entre os dois se anulam e tudo fica quitado.'}
@@ -184,11 +184,11 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou }) {
                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
                       <div className="px-2 pb-2 flex flex-col gap-1" style={{ background: 'var(--color-neutral-50)' }}>
-                        <p className="px-1 pt-2 text-[11px] font-bold text-muted-foreground">{p.devedor.nome} deve a {p.credor.nome}</p>
+                        <p className="px-1 pt-2 text-[12px] font-bold text-muted-foreground">{p.devedor.nome} deve a {p.credor.nome}</p>
                         {linhasDev.map(r => <LinhaParte key={r.id} r={r} lotePorId={lotePorId} quitando={quitando} onQuitar={quitar} mostrarCredor={false} />)}
                         {linhasCred.length > 0 && (
                           <>
-                            <p className="px-1 pt-1 text-[11px] font-bold text-muted-foreground">Descontado: {p.credor.nome} deve a {p.devedor.nome}</p>
+                            <p className="px-1 pt-1 text-[12px] font-bold text-muted-foreground">Descontado: {p.credor.nome} deve a {p.devedor.nome}</p>
                             {linhasCred.map(r => <LinhaParte key={r.id} r={r} lotePorId={lotePorId} quitando={quitando} onQuitar={quitar} mostrarCredor={false} />)}
                           </>
                         )}

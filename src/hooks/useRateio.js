@@ -7,7 +7,7 @@ import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
 import { clientUuid } from '../lib/outbox';
 import { hojeLocalISO } from './useAtividades';
-import { credoresDaParte } from '../lib/rateio';
+import { credoresDaParte, somarPartesAVencer } from '../lib/rateio';
 import { ratearItens } from '../lib/notaCompra';
 import { darEntradaCompra, registrarCompra } from './useDespesas';
 import { salvarRateioParcelado } from './useParcelamento';
@@ -131,8 +131,9 @@ export async function definirCobertura(rateioId, membroIds = []) {
 /**
  * Todas as partes PENDENTES que o usuário enxerga (as dele e, se gere o lote,
  * as dos outros), com a despesa e o lote — para o aviso destacado do Início.
+ * `lancar`: falha vira erro (senão, sem sinal, pareceria que ninguém deve nada).
  */
-export async function loadPendencias() {
+export async function loadPendencias({ lancar = false } = {}) {
   const { data, error } = await supabase
     .from('despesa_rateios')
     .select('*, membro:lote_membros(id, nome, email, user_id), despesa:despesas(id, data, valor, produto, descricao, categoria, subcategoria, plantio_id, pagador_membro_id, nota_id)')
@@ -140,7 +141,7 @@ export async function loadPendencias() {
     // compra parcelada: só o pedaço cuja parcela já venceu é devido
     .or(`vence_em.is.null,vence_em.lte.${hojeLocalISO()}`)
     .order('created_at', { ascending: true });
-  if (error) { logDbError('loadPendencias', error); return []; }
+  if (error) { logDbError('loadPendencias', error); if (lancar) throw error; return []; }
   const rows = data || [];
   // A quem cada um deve (quem pagou a parte dele), com o nome
   const porLinha = rows.map(r => credoresDaParte(r, r.despesa?.pagador_membro_id));
@@ -155,6 +156,20 @@ export async function loadPendencias() {
     ...r,
     credores: porLinha[i].map(id => ({ id, nome: porId[id]?.nome || '—', email: porId[id]?.email || null, user_id: porId[id]?.user_id || null })),
   }));
+}
+
+/**
+ * Partes de compras parceladas que ainda NÃO venceram, somadas por pessoa:
+ * [{ nome, total, proxima }]. Não são dívida ainda; só um aviso do que vem.
+ */
+export async function loadPartesAVencer() {
+  const { data, error } = await supabase
+    .from('despesa_rateios')
+    .select('id, membro_id, valor, vence_em, status, membro:lote_membros(id, nome, email, user_id)')
+    .eq('status', 'pendente')
+    .gt('vence_em', hojeLocalISO());
+  if (error) { logDbError('loadPartesAVencer', error); return []; }
+  return somarPartesAVencer(data || []);
 }
 
 // ── Acerto entre dois sócios (compensação) ──────────────────────────────────

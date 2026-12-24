@@ -68,16 +68,16 @@ export default function ComprasPropriedadeCard({ propriedade, lotes = [], podeLa
                 <p className="text-[13.5px] font-bold truncate">{c.produto || c.descricao || c.subcategoria || c.categoria}</p>
                 <p className="text-[14px] font-extrabold flex-shrink-0" style={{ color: BRAND }}>{fmtBRL(c.valor)}</p>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[12px] text-muted-foreground">
                 {fmtData(c.data)}{c.quantidade != null ? ` · ${fmtQ(c.quantidade)} ${c.unidade || ''}` : ''}
               </p>
               {c.produto && c.descricao && (
-                <p className="text-[11px] mt-1" style={{ color: 'var(--color-blue-800)' }}>{c.descricao}</p>
+                <p className="text-[12px] mt-1" style={{ color: 'var(--color-blue-800)' }}>{c.descricao}</p>
               )}
               {c.destinos.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {c.destinos.map(d => (
-                    <span key={d.id} className="text-[11px] font-semibold px-2 py-1 rounded-lg"
+                    <span key={d.id} className="text-[12px] font-semibold px-2 py-1 rounded-lg"
                       style={{ background: 'var(--color-accent-50)', color: BRAND }}>
                       {nomeLote(d.plantio_id)}: {d.quantidade != null ? `${fmtQ(d.quantidade)} ${d.unidade || ''} · ` : ''}{fmtBRL(d.valor)}
                     </span>

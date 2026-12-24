@@ -32,7 +32,7 @@ export async function loadDreRawData() {
 
     supabase
       .from('despesas')
-      .select('id, plantio_id, propriedade_id, despesa_origem_id, categoria, subcategoria, descricao, prestador, valor, data')
+      .select('id, plantio_id, propriedade_id, despesa_origem_id, categoria, subcategoria, produto, descricao, prestador, valor, data')
       .order('data', { ascending: false }),
 
     supabase
@@ -55,6 +55,8 @@ export async function loadDreRawData() {
   if (comprasRes.error)    logDbError('loadDreRawData.compras', comprasRes.error);
 
   return {
+    // sem sinal, as listas voltam vazias: quem mostra não pode dizer "nenhum gasto"
+    erro: !!(vendasRes.error || despesasRes.error || plantiosRes.error || movimentosRes.error || comprasRes.error),
     vendas:     vendasRes.data     || [],
     movimentos: movimentosRes.data || [],
     // Compra da propriedade: só as filhas (a mãe sem lote repetia o dinheiro

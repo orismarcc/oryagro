@@ -31,6 +31,7 @@ export default function RoscaCategorias({ categorias, total, selecionada, onSele
           {fatias.map(({ c, i, len, inicio: ini, cor }) => {
             const ativa = !selecionada || selecionada === c.nome;
             return (
+              // `background` no style não pinta SVG: só faz o tema devolver o tom cheio, igual ao da lista
               <motion.circle
                 key={c.nome}
                 cx="70" cy="70" r={R} fill="none"
@@ -47,7 +48,7 @@ export default function RoscaCategorias({ categorias, total, selecionada, onSele
                   strokeDasharray: { duration: 0.9, delay: 0.15 + i * 0.08, ease: [0.16, 1, 0.3, 1] },
                   default: { duration: 0.25 },
                 }}
-                style={{ cursor: 'pointer' }}
+                style={{ cursor: 'pointer', background: cor }}
                 onClick={() => onSelecionar(selecionada === c.nome ? null : c.nome)}
               />
             );
@@ -63,13 +64,13 @@ export default function RoscaCategorias({ categorias, total, selecionada, onSele
             exit={{ opacity: 0, scale: 0.92 }}
             transition={{ duration: 0.18 }}
           >
-            <p className="text-[9.5px] font-semibold text-muted-foreground leading-tight line-clamp-2">
+            <p className="text-[12px] font-semibold text-muted-foreground leading-tight line-clamp-2">
               {sel ? sel.nome : 'Total gasto'}
             </p>
             <p className="text-[15px] font-extrabold text-foreground tabular-nums leading-tight">
               {fmtReais(sel ? sel.total : total)}
             </p>
-            <p className="text-[10px] font-semibold tabular-nums" style={{ color: sel ? corCategoria(sel.nome, categorias.indexOf(sel)) : 'var(--color-neutral-500)' }}>
+            <p className="text-[12px] font-semibold tabular-nums" style={{ color: sel ? corCategoria(sel.nome, categorias.indexOf(sel)) : 'var(--color-neutral-500)' }}>
               {sel ? `${Math.round(sel.pct)}% do total` : `${categorias.length} categoria${categorias.length > 1 ? 's' : ''}`}
             </p>
           </motion.div>

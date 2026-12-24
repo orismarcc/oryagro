@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  numero, dividirIgual, valorProporcional, somar, diferenca, rateioInicial, redistribuir, alternarMembro, pendenciasPorPessoa, resumoPorSocio, credoresDaParte, pessoasDosLotes, ratearEntrePessoas,
+  numero, dividirIgual, valorProporcional, somar, diferenca, rateioInicial, redistribuir, alternarMembro, pendenciasPorPessoa, resumoPorSocio, credoresDaParte, pessoasDosLotes, ratearEntrePessoas, somarPartesAVencer,
 } from './rateio';
 
 describe('numero', () => {
@@ -203,5 +203,14 @@ describe('compra da propriedade dividida entre pessoas', () => {
     const r = ratearEntrePessoas({ total: 100, pessoas: ps.slice(0, 3) });
     const soma = Object.values(r.porLote).reduce((s, l) => s + Math.round(l.valor * 100), 0);
     expect(soma).toBe(10000);
+  });
+});
+
+describe('somarPartesAVencer', () => {
+  it('junta a mesma pessoa de lotes diferentes e guarda o vencimento mais próximo', () => {
+    const p = (nome, email, valor, vence_em, membro_id) => ({ membro_id, valor, vence_em, membro: { nome, email } });
+    expect(somarPartesAVencer([
+      p('Ori', 'o@x.com', 399.97, '2027-02-16', 1), p('Ori', 'O@x.com', '399.97', '2027-01-16', 2), p('Samuel', null, 10, '2027-01-16', 3),
+    ])).toEqual([{ nome: 'Ori', total: 799.94, proxima: '2027-01-16' }, { nome: 'Samuel', total: 10, proxima: '2027-01-16' }]);
   });
 });

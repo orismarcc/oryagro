@@ -43,7 +43,7 @@ export default function ConsolidacaoCard({ rampa, ano, receitaAno, foraDaConta =
           const plena = r.pct >= 100;
           return (
             <div key={r.ano} className="flex-1 min-w-0 flex flex-col items-center justify-end h-full">
-              <span className="text-[9.5px] font-semibold text-muted-foreground tabular-nums mb-0.5">{r.pct}%</span>
+              <span className="text-[12px] font-semibold text-muted-foreground tabular-nums mb-0.5">{r.pct}%</span>
               <motion.div
                 className="w-full max-w-[34px] rounded-t-md"
                 style={{ background: plena ? 'var(--color-accent-600)' : 'color-mix(in srgb, var(--color-accent-600) 40%, transparent)' }}
@@ -57,12 +57,12 @@ export default function ConsolidacaoCard({ rampa, ano, receitaAno, foraDaConta =
       </div>
       <div className="flex gap-1.5 mt-1">
         {rampa.map((r) => (
-          <span key={r.ano} className={`flex-1 text-center text-[10px] tabular-nums ${r.ano === ano ? 'font-bold text-accent-700' : 'text-muted-foreground'}`}>
+          <span key={r.ano} className={`flex-1 text-center text-[12px] tabular-nums ${r.ano === ano ? 'font-bold text-accent-700' : 'text-muted-foreground'}`}>
             {String(r.ano).slice(2)}
           </span>
         ))}
       </div>
-      <p className="mt-2 text-[10.5px] text-muted-foreground leading-snug">
+      <p className="mt-2 text-[12px] text-muted-foreground leading-snug">
         % da produção plena dos lotes em cada ano (curva de produção de cada cultura, pela idade do lote).
         {foraDaConta.length > 0 && ` ${foraDaConta.join(', ')}: colheita única (o ciclo encerra), fora desta conta.`}
       </p>

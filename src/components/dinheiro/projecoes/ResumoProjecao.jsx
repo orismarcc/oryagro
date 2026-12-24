@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Sprout, ArrowRight, Wallet } from 'lucide-react';
+import { ArrowRight, Shuffle, Sprout, Wallet } from 'lucide-react';
 import NumeroAnimado from './NumeroAnimado';
 import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso, fmtQtd, pct } from './formato';
 
@@ -20,7 +20,7 @@ export default function ResumoProjecao({ total, rotuloPeriodo, temPolpa, childre
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
     >
-      <p className="text-[11.5px] font-semibold text-muted-foreground">{rotuloPeriodo.includes(' a ') ? 'Total do período' : 'Receita bruta prevista'} · {rotuloPeriodo}</p>
+      <p className="text-[12px] font-semibold text-muted-foreground">Vendas previstas · {rotuloPeriodo}</p>
       <NumeroAnimado
         valor={total.receita}
         formatar={fmtReais}
@@ -42,7 +42,7 @@ export default function ResumoProjecao({ total, rotuloPeriodo, temPolpa, childre
           transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
         />
       </div>
-      <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
+      <div className="mt-1.5 flex items-center gap-3 text-[12px] text-muted-foreground flex-wrap">
         <Legenda cor={COR_IN_NATURA} texto={`In natura ${fmtReais(total.receitaInNatura)}`} />
         {(temPolpa || total.receitaPolpa > 0) && (
           <Legenda cor={COR_POLPA} texto={`Polpa ${fmtReais(total.receitaPolpa)}`} />
@@ -55,7 +55,7 @@ export default function ResumoProjecao({ total, rotuloPeriodo, temPolpa, childre
         <Seta i={0} />
         <Passo
           i={1}
-          emoji="🔀"
+          Icon={Shuffle}
           titulo="Destino"
           valor={pctReceitaPolpa > 0 ? `${100 - pctReceitaPolpa}% · ${pctReceitaPolpa}%` : '100% fresco'}
           sub={pctReceitaPolpa > 0 ? `fresco · polpa (${fmtPeso(total.kgPolpa)})` : 'tudo in natura'}
@@ -89,9 +89,9 @@ function Passo({ i, Icon, emoji, titulo, valor, sub }) {
       <div className="flex justify-center mb-0.5 text-accent-700">
         {Icon ? <Icon size={15} /> : <span className="text-[14px] leading-none">{emoji}</span>}
       </div>
-      <p className="text-[10px] font-semibold text-muted-foreground">{titulo}</p>
+      <p className="text-[12px] font-semibold text-muted-foreground">{titulo}</p>
       <p className="text-[12px] font-bold text-foreground leading-tight truncate">{valor}</p>
-      <p className="text-[9.5px] text-muted-foreground leading-tight">{sub}</p>
+      <p className="text-[12px] text-muted-foreground leading-tight">{sub}</p>
     </motion.div>
   );
 }

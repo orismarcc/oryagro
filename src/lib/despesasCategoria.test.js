@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tirarComprasMae, agruparPorCategoria, serieMensal, SEM_CATEGORIA, SEM_SUBCATEGORIA } from './despesasCategoria';
+import { tirarComprasMae, agruparPorCategoria, nomeDaDespesa, serieMensal, SEM_CATEGORIA, SEM_SUBCATEGORIA } from './despesasCategoria';
 
 const despesas = [
   { id: 1, categoria: 'Insumos Agrícolas', subcategoria: 'Adubo', valor: 300, data: '2026-10-05' },
@@ -57,5 +57,14 @@ describe('serieMensal', () => {
     const s = serieMensal([{ valor: 1, data: '2025-11-10' }, { valor: 1, data: '2026-02-01' }], 3);
     expect(s.map((m) => m.mes)).toEqual(['2025-12', '2026-01', '2026-02']);
     expect(serieMensal([{ valor: 5, data: null }])).toEqual([]);
+  });
+});
+
+describe('nomeDaDespesa', () => {
+  it('usa o produto e ignora o texto automático do rateio', () => {
+    expect(nomeDaDespesa({ produto: 'Adaptador 1/2', descricao: 'Rateio entre 4 pessoa(s)' })).toBe('Adaptador 1/2');
+    expect(nomeDaDespesa({ descricao: 'Rateio entre 4 pessoa(s)', subcategoria: 'Peças' })).toBe('Peças');
+    expect(nomeDaDespesa({ descricao: 'Gradagem' })).toBe('Gradagem');
+    expect(nomeDaDespesa({})).toBe('Gasto');
   });
 });

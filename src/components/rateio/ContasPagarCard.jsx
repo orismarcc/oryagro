@@ -3,6 +3,7 @@
  * (cartão/boleto) vencidas ou que vencem nos próximos 7 dias, para QUEM PAGOU
  * a compra (o pagador; sem pagador, quem lançou). "Paguei" marca a parcela;
  * a compra com vários itens aparece como uma parcela só. Some quando não há.
+ * `todas` (Dinheiro → Quanto gastei?): todas as que faltam, sem limite de data.
  * Não confundir com as pendências entre sócios (PendenciasCard).
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -32,7 +33,7 @@ function agrupar(parcelas) {
   return [...m.values()].sort((a, b) => (a.vencimento > b.vencimento ? 1 : -1));
 }
 
-export default function ContasPagarCard({ lotePorId = {}, versao }) {
+export default function ContasPagarCard({ lotePorId = {}, versao, todas = false }) {
   const toast = useToast();
   const [contas, setContas] = useState([]);
   const [aberto, setAberto] = useState(false);
@@ -42,7 +43,7 @@ export default function ContasPagarCard({ lotePorId = {}, versao }) {
   const carregar = useCallback(async () => {
     const hoje = hojeLocalISO();
     const ate = new Date(Date.parse(`${hoje}T12:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10); // hoje + 7 dias
-    const [rows, uid] = await Promise.all([loadContasPagar({ ate }), getUserId()]);
+    const [rows, uid] = await Promise.all([loadContasPagar({ ate: todas ? null : ate }), getUserId()]);
     if (!rows.length || !uid) return [];
     // só de quem pagou a compra: o membro pagador ligado à minha conta (ou, sem pagador, quem lançou)
     const ids = [...new Set(rows.map(r => r.despesa?.id).filter(Boolean))];
@@ -52,7 +53,7 @@ export default function ContasPagarCard({ lotePorId = {}, versao }) {
     const userDoMembro = Object.fromEntries((ms || []).map(m => [m.id, m.user_id]));
     const minhas = new Set((ds || []).filter(d => (d.pagador_membro_id ? userDoMembro[d.pagador_membro_id] === uid : d.user_id === uid)).map(d => d.id));
     return rows.filter(r => minhas.has(r.despesa?.id));
-  }, []);
+  }, [todas]);
 
   useEffect(() => {
     let cancel = false;
@@ -88,9 +89,9 @@ export default function ContasPagarCard({ lotePorId = {}, versao }) {
   return (
     <div className="card overflow-hidden mb-2.5">
       <LinhaInicio Icon={CreditCard} tom="blue" destaque aberto={aberto} onClick={() => setAberto(a => !a)}
-        titulo={grupos.length ? `${fmtBRL(total)} em contas a pagar` : 'Parcela paga'}
+        titulo={grupos.length ? `${fmtBRL(total)} ${todas ? 'em parcelas a pagar' : 'em contas a pagar'}` : 'Parcela paga'}
         sub={grupos.length
-          ? `${grupos.length} ${grupos.length === 1 ? 'parcela' : 'parcelas'}${vencidas ? ` · ${vencidas} vencida${vencidas === 1 ? '' : 's'}` : ''} · próximos 7 dias`
+          ? `${grupos.length} ${grupos.length === 1 ? 'parcela' : 'parcelas'}${vencidas ? ` · ${vencidas} vencida${vencidas === 1 ? '' : 's'}` : ''} · ${todas ? `próxima ${fmtDia(grupos[0].vencimento)}` : 'próximos 7 dias'}`
           : 'Toque para ver ou desfazer'} />
 
       <Recolher aberto={aberto}>
@@ -103,7 +104,7 @@ export default function ContasPagarCard({ lotePorId = {}, versao }) {
                 Paga: {nome(g)} · parcela {g.numero} · {fmtBRL(g.valor)}
               </p>
               <button onClick={() => desfazer(g)} disabled={ocupado === g.chave}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold" style={{ color: 'var(--color-accent-800)' }}>
+                className="min-h-11 flex items-center gap-1 px-2 rounded-xl text-[12px] font-bold" style={{ color: 'var(--color-accent-800)' }}>
                 {ocupado === g.chave ? <Loader2 size={12} className="animate-spin" /> : <Undo2 size={12} />} Desfazer
               </button>
             </div>
@@ -115,12 +116,12 @@ export default function ContasPagarCard({ lotePorId = {}, versao }) {
               <div key={g.chave} className="flex items-center gap-2 bg-white rounded-xl px-3 py-2">
                 <div className="flex-1 min-w-0">
                   <p className="text-[12.5px] font-bold leading-snug">{nome(g)} · {fmtBRL(g.valor)}</p>
-                  <p className="text-[11px] leading-snug" style={{ color: atrasada ? 'var(--color-red-700)' : 'var(--color-neutral-500)' }}>
-                    Parcela {g.numero} · {atrasada ? 'venceu' : 'vence'} {fmtDia(g.vencimento)}{lote ? ` · ${lote.nome || 'lote'}` : ''}
+                  <p className="text-[12px] leading-snug" style={{ color: atrasada ? 'var(--color-red-700)' : 'var(--color-neutral-500)' }}>
+                    Parcela {g.numero} · {atrasada ? 'venceu' : 'vence'} {fmtDia(g.vencimento)}{g.vencimento.slice(0, 4) !== hoje.slice(0, 4) ? `/${g.vencimento.slice(0, 4)}` : ''}{lote ? ` · ${lote.nome || 'lote'}` : ''}
                   </p>
                 </div>
                 <button onClick={() => pagar(g)} disabled={ocupado === g.chave}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11.5px] font-bold text-white"
+                  className="min-h-11 flex items-center gap-1 px-3 rounded-xl text-[12px] font-bold text-white"
                   style={{ background: 'var(--color-blue-600)' }}>
                   {ocupado === g.chave ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Paguei
                 </button>

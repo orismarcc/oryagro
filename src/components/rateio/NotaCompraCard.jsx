@@ -31,11 +31,11 @@ export default function NotaCompraCard({
     <motion.div layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="card p-4">
       <button type="button" onClick={() => setAberto(a => !a)} className="w-full text-left" aria-expanded={aberto}>
         <div className="flex flex-wrap items-center gap-2 mb-1">
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full"
+          <span className="text-[12px] font-bold px-2 py-0.5 rounded-full"
             style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}>
             {fmtData(primeiro.data)}
           </span>
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+          <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
             style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-600)' }}>
             <Receipt size={10} /> Compra · {itens.length} itens
           </span>
@@ -49,8 +49,8 @@ export default function NotaCompraCard({
             <ChevronDown size={15} className="text-muted-foreground" style={{ transform: aberto ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
           </span>
         </div>
-        {pagador && <p className="text-[11px] font-semibold mt-0.5">💳 Pagou: {pagador}</p>}
-        {primeiro.observacao && <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{primeiro.observacao}</p>}
+        {pagador && <p className="text-[12px] font-semibold mt-0.5">💳 Pagou: {pagador}</p>}
+        {primeiro.observacao && <p className="text-[12px] text-muted-foreground mt-0.5 truncate">{primeiro.observacao}</p>}
       </button>
 
       <AnimatePresence initial={false}>
@@ -64,7 +64,7 @@ export default function NotaCompraCard({
                   style={{ borderColor: 'var(--color-neutral-200)', background: editId === it.id ? `color-mix(in srgb, ${cor} 6%, transparent)` : undefined }}>
                   <div className="flex-1 min-w-0">
                     <p className="text-[12.5px] font-bold text-foreground truncate">{it.produto || it.subcategoria || it.categoria}</p>
-                    <p className="text-[10.5px] text-muted-foreground truncate">
+                    <p className="text-[12px] text-muted-foreground truncate">
                       {[it.subcategoria || it.categoria, it.quantidade != null ? `${fmtQ(it.quantidade)} ${it.unidade || ''}` : null].filter(Boolean).join(' · ')}
                     </p>
                   </div>
@@ -72,9 +72,9 @@ export default function NotaCompraCard({
                   {canDelete && (confirmar === it.id ? (
                     <span className="flex items-center gap-1">
                       <button onClick={() => { setConfirmar(null); onExcluir(it.id); }}
-                        className="text-[11px] font-bold px-2 py-1 rounded-lg bg-red-100 text-red-600">Excluir</button>
+                        className="text-[12px] font-bold px-2 py-1 rounded-lg bg-red-100 text-red-600">Excluir</button>
                       <button onClick={() => setConfirmar(null)}
-                        className="text-[11px] font-bold px-2 py-1 rounded-lg bg-neutral-100 text-neutral-500">Não</button>
+                        className="text-[12px] font-bold px-2 py-1 rounded-lg bg-neutral-100 text-neutral-500">Não</button>
                     </span>
                   ) : (
                     <span className="flex items-center">

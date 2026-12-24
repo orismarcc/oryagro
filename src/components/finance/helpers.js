@@ -1,16 +1,11 @@
 /**
- * finance/helpers.js — formatadores e transformações puras do FinanceiroPage.
+ * finance/helpers.js — formatadores e transformações puras do Dinheiro.
  * Extraídos sem alterar a lógica (apenas movidos).
  */
 import { CULTURAS } from '../../data/culturas';
 
 export const fmtBRL = (v) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v ?? 0);
-
-export const fmtPct = (v) => {
-  if (v == null || !isFinite(v)) return '—';
-  return `${v.toFixed(1)}%`;
-};
 
 export function formatDateBR(dateStr) {
   if (!dateStr) return '—';

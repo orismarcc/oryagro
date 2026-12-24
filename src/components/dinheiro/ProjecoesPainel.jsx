@@ -7,7 +7,6 @@ import { loadColheitas } from '../../hooks/useProducaoRegistros';
 import { loadTodasVendas, loadCiclosHistorico } from '../../hooks/useGestao';
 import { parseCicloDias } from '../../lib/lifecycle';
 import { logDbError } from '../../lib/logger';
-import { estimateKgAnual } from '../../constants/cropYields';
 import { formatDate, formatDateShort, getCultura, safeResolveLifecycle, getRampFactor } from '../analyse/utils';
 import { Card } from '../analyse/ui';
 import CalcNote from '../CalcNote';
@@ -17,9 +16,9 @@ import ReceitaPorAno from './projecoes/ReceitaPorAno';
 import AnoCard from './projecoes/AnoCard';
 import ConsolidacaoCard from './projecoes/ConsolidacaoCard';
 import MixFrutas from './projecoes/MixFrutas';
+import { kgDoAno, kgPlenoLote, primeiroAnoComColheita } from './projecoes/previsao';
 import {
-  mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, vendePorFruto, frutosNoAno, diaColheitaGuia, lerMixSalvo,
-  colheitaUnica, producaoCicloNoAno,
+  mixPadrao, projetarAnosMix, somarPeriodo, podePolpa, vendePorFruto, lerMixSalvo, colheitaUnica,
   faseProducao, fatorPonderado, anoConsolidacao, salvarMix,
 } from '../../lib/projecaoMix';
 import {
@@ -83,19 +82,19 @@ function ProximasColheitasCard({ lotes }) {
           let etiqueta;
           if (emAndamento) {
             etiqueta = (
-              <span className="flex-shrink-0 text-[10px] font-bold text-amber-600 bg-amber-50 rounded-full px-2 py-0.5">
+              <span className="flex-shrink-0 text-[12px] font-bold text-amber-600 bg-amber-50 rounded-full px-2 py-0.5">
                 ⚠️ Em andamento
               </span>
             );
           } else if (diasRestantes <= 30) {
             etiqueta = (
-              <span className="flex-shrink-0 text-[10px] font-bold text-accent-600 bg-accent-50 rounded-full px-2 py-0.5">
+              <span className="flex-shrink-0 text-[12px] font-bold text-accent-600 bg-accent-50 rounded-full px-2 py-0.5">
                 em {diasRestantes}d
               </span>
             );
           } else {
             etiqueta = (
-              <span className="flex-shrink-0 text-[10px] font-medium text-neutral-400 bg-neutral-50 rounded-full px-2 py-0.5">
+              <span className="flex-shrink-0 text-[12px] font-medium text-neutral-400 bg-neutral-50 rounded-full px-2 py-0.5">
                 {dataBR}
               </span>
             );
@@ -106,7 +105,7 @@ function ProximasColheitasCard({ lotes }) {
               <span className="text-[18px] leading-none flex-shrink-0">{cultura.emoji}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-bold text-neutral-800 truncate">{lote.nome}</p>
-                <p className="text-[10px] text-neutral-400">{cultura.nome}</p>
+                <p className="text-[12px] text-neutral-400">{cultura.nome}</p>
               </div>
               {etiqueta}
             </div>
@@ -129,7 +128,7 @@ function HistoricoList({ lotes }) {
       <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
         <CalendarDays size={14} className="text-accent-500" />
         <span className="text-[13px] font-bold text-neutral-700">Histórico de Lotes</span>
-        <span className="ml-auto text-[10px] text-neutral-400">{lotes.length} lotes</span>
+        <span className="ml-auto text-[12px] text-neutral-400">{lotes.length} lotes</span>
       </div>
       <div className="divide-y divide-neutral-50">
         {sorted.map((lote) => {
@@ -156,17 +155,17 @@ function HistoricoList({ lotes }) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[13px] font-bold text-neutral-800 truncate">{lote.nome}</p>
-                    <p className="text-[10px] text-neutral-400">
+                    <p className="text-[12px] text-neutral-400">
                       {cultura?.nome || '—'} · {formatDate(lote.data_plantio)}
                     </p>
                   </div>
                   {pronto ? (
-                    <span className="flex-shrink-0 flex items-center gap-1 text-[10px] font-bold text-accent-600 bg-accent-50 rounded-full px-2 py-0.5">
+                    <span className="flex-shrink-0 flex items-center gap-1 text-[12px] font-bold text-accent-600 bg-accent-50 rounded-full px-2 py-0.5">
                       <CheckCircle2 size={9} />
                       Pronto ✓
                     </span>
                   ) : (
-                    <span className="flex-shrink-0 text-[10px] font-bold text-blue-500 bg-blue-50 rounded-full px-2 py-0.5">
+                    <span className="flex-shrink-0 text-[12px] font-bold text-blue-500 bg-blue-50 rounded-full px-2 py-0.5">
                       Ativo
                     </span>
                   )}
@@ -179,12 +178,12 @@ function HistoricoList({ lotes }) {
                       style={{ width: `${pct}%`, backgroundColor: pronto ? 'var(--color-accent-500)' : cor }}
                     />
                   </div>
-                  <span className="text-[10px] text-neutral-400 flex-shrink-0">
+                  <span className="text-[12px] text-neutral-400 flex-shrink-0">
                     {diasDecorridos}d / {diasPrimeiraProducao}d
                   </span>
                 </div>
 
-                <p className="text-[10px] text-neutral-400">
+                <p className="text-[12px] text-neutral-400">
                   {(lote.total_plantas || 0).toLocaleString('pt-BR')} plantas
                 </p>
               </div>
@@ -211,7 +210,7 @@ function SafrasAnterioresCard({ lotes }) {
       <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-neutral-50">
         <Clock size={14} className="text-neutral-400" />
         <span className="text-[13px] font-bold text-neutral-600">Safras Anteriores</span>
-        <span className="ml-auto text-[10px] text-neutral-400">{colhidos.length} colhidos</span>
+        <span className="ml-auto text-[12px] text-neutral-400">{colhidos.length} colhidos</span>
       </div>
       <div className="divide-y divide-neutral-50">
         {sorted.map((lote) => {
@@ -228,11 +227,11 @@ function SafrasAnterioresCard({ lotes }) {
               <span className="text-[18px] leading-none flex-shrink-0">{emoji}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-bold text-neutral-600 truncate">{lote.nome}</p>
-                <p className="text-[10px] text-neutral-400">
+                <p className="text-[12px] text-neutral-400">
                   {cultura?.nome || '—'} · Plantio: {formatDate(lote.data_plantio)}
                 </p>
               </div>
-              <span className="flex-shrink-0 text-[10px] font-bold text-neutral-400 bg-neutral-100 rounded-full px-2 py-0.5">
+              <span className="flex-shrink-0 text-[12px] font-bold text-neutral-400 bg-neutral-100 rounded-full px-2 py-0.5">
                 Finalizado
               </span>
             </div>
@@ -283,10 +282,10 @@ function CollapsibleCard({ label, delay = 0, defaultOpen = true, children }) {
     >
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-1 mb-2"
+        className="w-full min-h-11 flex items-center justify-between px-1"
         aria-expanded={open}
       >
-        <span className="text-[10px] font-bold uppercase tracking-widest text-accent-700">{label}</span>
+        <span className="text-[12px] font-bold uppercase tracking-widest text-accent-700">{label}</span>
         <ChevronDown
           size={14}
           className="text-neutral-400"
@@ -320,7 +319,7 @@ function Secao({ titulo, sub, children, delay = 0 }) {
     >
       <div className="px-1">
         <h3 className="text-[14px] font-bold text-foreground">{titulo}</h3>
-        {sub && <p className="text-[11px] text-muted-foreground leading-snug">{sub}</p>}
+        {sub && <p className="text-[12px] text-muted-foreground leading-snug">{sub}</p>}
       </div>
       {children}
     </motion.section>
@@ -328,47 +327,7 @@ function Secao({ titulo, sub, children, delay = 0 }) {
 }
 
 /**
- * Colheita do lote no ano.
- *  - Perene: kg pela curva de produção (idade do lote).
- *  - Colheita única (anual: abacaxi, mandioca, melancia…): a produção do ciclo
- *    entra UMA vez, no ano da colheita do guia, e acaba — sem continuidade.
- *    Por fruto (abacaxi): 1 fruto por planta × pegamento.
- */
-/**
- * Produção plena do lote (kg por ano, ou por ciclo nas anuais). Usa a tabela de
- * rendimentos (cropYields); se a cultura não estiver lá (melancia, quiabo,
- * cupuaçu…), usa o rendimento por hectare do cadastro da cultura × área × pegamento.
- */
-function kgPlenoLote(lote, cultura) {
-  const kg = estimateKgAnual(lote, cultura.id, 1).kg;
-  if (kg > 0) return kg;
-  const porHa = Number(cultura.venda?.producaoKgPorHa) || 0;
-  const area = parseFloat(lote.area_ha) || 0;
-  return Math.round(porHa * area * ((cultura.venda?.sobrevivencia ?? 90) / 100));
-}
-
-function kgDoAno(lote, cultura, ano) {
-  if (!lote.data_plantio) return 0;
-  if (colheitaUnica(cultura)) {
-    const diasColheita = diaColheitaGuia(cultura) ?? safeResolveLifecycle(lote, cultura)?.diasPrimeiraProducao;
-    if (vendePorFruto(cultura)) {
-      return frutosNoAno({
-        plantas: parseFloat(lote.total_plantas) || 0,
-        sobrevivencia: cultura.venda?.sobrevivencia ?? 90,
-        dataPlantio: lote.data_plantio, diasColheita, ano,
-      });
-    }
-    return producaoCicloNoAno({
-      quantidadeCiclo: kgPlenoLote(lote, cultura),
-      dataPlantio: lote.data_plantio, diasColheita, ano,
-    });
-  }
-  const anoPlantio = new Date(lote.data_plantio + 'T12:00:00').getFullYear();
-  return Math.round(kgPlenoLote(lote, cultura) * getRampFactor(cultura.id, ano - anoPlantio));
-}
-
-/**
- * ProjecoesPainel — aba "Projeções" da tela Dinheiro. Ordem pensada para ler de
+ * ProjecoesPainel — seção "Quanto vou receber?" da tela Dinheiro. Ordem pensada para ler de
  * cima para baixo: quanto entra (resumo) → quando entra (ano a ano) → de onde
  * vem e para onde vai a colheita (in natura + polpa, editável) → por lote →
  * próximas colheitas e histórico.
@@ -436,12 +395,7 @@ export default function ProjecoesPainel() {
 
   // Começa no 1º ano com colheita (lotes ainda crescendo não puxam anos vazios).
   const anoHoje = new Date().getFullYear();
-  let anoInicio = anoHoje;
-  // (procura até 3 anos à frente: o abacaxi plantado no fim do ano só colhe no 2º ano)
-  const colhe = (ano) => { const [l] = projetar(lotesFiltrados, [ano]); return l.kg + l.frutos; };
-  for (let a = anoHoje; a <= anoHoje + 3; a++) {
-    if (colhe(a) > 0) { anoInicio = a; break; }
-  }
+  const anoInicio = primeiroAnoComColheita((ano) => projetar(lotesFiltrados, [ano])[0], anoHoje) ?? anoHoje;
   const anosProj = Array.from({ length: horizonte }, (_, i) => anoInicio + i);
   const rotuloPeriodo = anosProj.length === 1 ? String(anosProj[0]) : `${anosProj[0]} a ${anosProj[anosProj.length - 1]}`;
   const linhas = projetar(lotesFiltrados, anosProj);
@@ -559,7 +513,7 @@ export default function ProjecoesPainel() {
         <button
           onClick={handleExportPDF}
           disabled={exportingPDF}
-          className="flex-shrink-0 flex items-center gap-1.5 text-[11px] font-bold rounded-lg px-3 py-1.5 border disabled:opacity-40"
+          className="flex-shrink-0 flex items-center gap-1.5 text-[12px] font-bold rounded-xl min-h-11 px-3 border disabled:opacity-40"
           style={{ borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)', background: 'var(--color-background)' }}
           title="Relatório de produção (PDF)"
         >
@@ -570,11 +524,11 @@ export default function ProjecoesPainel() {
 
       {/* Período das projeções: 1 ano por padrão, até 5 */}
       <div className="flex items-center gap-2 -mt-2">
-        <span className="text-[11px] font-semibold text-muted-foreground flex-shrink-0">Período</span>
+        <span className="text-[12px] font-semibold text-muted-foreground flex-shrink-0">Período</span>
         <div className="relative flex gap-1 flex-1 rounded-xl p-1" style={{ background: 'var(--color-neutral-100)' }}>
           {[1, 2, 3, 4, 5].map(n => (
             <button key={n} onClick={() => setHorizonte(n)}
-              className="relative flex-1 py-1.5 rounded-lg text-[11.5px] font-bold"
+              className="relative flex-1 min-h-11 rounded-lg text-[12px] font-bold"
               style={{ color: horizonte === n ? 'white' : 'var(--color-neutral-500)' }}>
               {horizonte === n && (
                 <motion.span layoutId="periodo-ativo" className="absolute inset-0 rounded-lg"
@@ -596,7 +550,7 @@ export default function ProjecoesPainel() {
 
       <div className="grid grid-cols-2 gap-2 -mt-2">
         <Indicador Icon={Leaf} rotulo="Lotes ativos" valor={lotesFiltrados.length} />
-        <Indicador Icon={TrendingUp} rotulo="Área cultivada" valor={`${areaFilt.toFixed(2)} ha`} />
+        <Indicador Icon={TrendingUp} rotulo="Área cultivada" valor={`${areaFilt.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ha`} />
       </div>
 
       {/* Cada ano no seu card: colheita, culturas (fresco × polpa) e lotes */}
@@ -639,7 +593,7 @@ export default function ProjecoesPainel() {
         <li>Produção do ano = plantas (ou área) × rendimento da cultura × curva de produção da idade do lote.</li>
         <li>In natura: kg frescos × R$/kg (abacaxi: frutos × R$/fruto, 1 fruto por planta). Polpa: kg de fruta × rendimento (%) — ou frutos × kg de polpa por fruto — × R$/kg da polpa.</li>
         <li>Culturas anuais (abacaxi, mandioca, melancia…) colhem uma vez, no ano da colheita do guia, e o ciclo acaba; perenes seguem a curva de produção pela idade do lote.</li>
-        <li>Receita bruta: não desconta custos (adubo, mão de obra, processamento da polpa, frete).</li>
+        <li>Valor das vendas: não desconta os gastos (adubo, mão de obra, processamento da polpa, frete).</li>
       </CalcNote>
     </div>
   );
@@ -648,7 +602,7 @@ export default function ProjecoesPainel() {
 function FiltroPill({ ativo, cor = 'var(--color-accent-700)', onClick, children }) {
   return (
     <button onClick={onClick}
-      className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors"
+      className="flex-shrink-0 min-h-11 flex items-center gap-1 px-3.5 rounded-full text-[12px] font-bold border transition-colors"
       style={ativo
         ? { background: cor, borderColor: cor, color: 'white' }
         : { background: 'var(--color-background)', borderColor: 'var(--color-neutral-300)', color: 'var(--color-neutral-600)' }}>
@@ -660,7 +614,7 @@ function FiltroPill({ ativo, cor = 'var(--color-accent-700)', onClick, children 
 function Indicador({ Icon, rotulo, valor }) {
   return (
     <div className="card px-3.5 py-2.5">
-      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold text-muted-foreground">
+      <p className="flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground">
         <Icon size={12} /> {rotulo}
       </p>
       <p className="text-[15px] font-extrabold text-foreground mt-0.5 truncate">{valor}</p>

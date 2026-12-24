@@ -86,27 +86,27 @@ export default function MembrosLoteCard({ loteId, cor, podeGerir = true }) {
                 <p className="text-[13px] font-bold truncate flex items-center gap-1.5">
                   {m.nome}
                   {m.papel === 'admin' && (
-                    <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full inline-flex items-center gap-0.5"
+                    <span className="text-[12px] font-bold px-1.5 py-0.5 rounded-full inline-flex items-center gap-0.5"
                       style={{ background: `color-mix(in srgb, ${cor} 9%, transparent)`, color: cor }}><ShieldCheck size={10} /> Admin</span>
                   )}
-                  <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full"
+                  <span className="text-[12px] font-bold px-1.5 py-0.5 rounded-full"
                     style={m.participa_rateio === false
                       ? { background: 'var(--color-blue-100)', color: 'var(--color-blue-700)' }
                       : { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }}>
                     {m.participa_rateio === false ? 'Só acesso' : 'Sócio'}
                   </span>
                 </p>
-                <p className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
+                <p className="text-[12px] text-muted-foreground truncate flex items-center gap-1">
                   <Mail size={10} /> {m.email} · {m.user_id ? 'conta ativa' : 'aguardando criar a conta'}
                 </p>
               </div>
               {podeGerir && (
                 <div className="flex items-center gap-1.5 ml-auto">
-                  <button onClick={() => alternarSocio(m)} className="text-[10.5px] font-bold px-2 py-1 rounded-lg"
+                  <button onClick={() => alternarSocio(m)} className="text-[12px] font-bold px-2 py-1 rounded-lg"
                     style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                     {m.participa_rateio === false ? 'Tornar sócio' : 'Só acesso'}
                   </button>
-                  <button onClick={() => alternarPapel(m)} className="text-[10.5px] font-bold px-2 py-1 rounded-lg"
+                  <button onClick={() => alternarPapel(m)} className="text-[12px] font-bold px-2 py-1 rounded-lg"
                     style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                     {m.papel === 'admin' ? 'Tirar admin' : 'Tornar admin'}
                   </button>

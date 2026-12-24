@@ -22,7 +22,7 @@ export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
   return (
     <div className="card p-4 mb-5">
       <p className="section-label mb-1 flex items-center gap-1.5"><Scale size={13} /> Quem pagou o quê</p>
-      <p className="text-[11px] text-muted-foreground mb-3">
+      <p className="text-[12px] text-muted-foreground mb-3">
         Total dividido entre os sócios: <strong>{fmtBRL(r.totalDividido)}</strong> · média por sócio {fmtBRL(media)}
       </p>
 
@@ -35,13 +35,13 @@ export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[13px] font-bold truncate">{s.nome}</span>
                 <span className="text-[13px] font-extrabold flex-shrink-0" style={{ color: cor }}>
-                  {fmtBRL(s.parte)} <span className="text-[11px] font-bold text-muted-foreground">({fmtPct(s.percentual)})</span>
+                  {fmtBRL(s.parte)} <span className="text-[12px] font-bold text-muted-foreground">({fmtPct(s.percentual)})</span>
                 </span>
               </div>
               <div className="h-1.5 rounded-full mt-1 overflow-hidden" style={{ background: 'var(--color-neutral-200)' }}>
                 <div className="h-full rounded-full" style={{ width: `${Math.min(100, s.percentual)}%`, background: cor }} />
               </div>
-              <p className="text-[11px] mt-1 flex flex-wrap gap-x-3">
+              <p className="text-[12px] mt-1 flex flex-wrap gap-x-3">
                 <span style={{ color: 'var(--color-accent-700)' }}>Pagou {fmtBRL(s.desembolso)}</span>
                 {semCredor(s) > 0.005 && <span className="font-bold" style={{ color: 'var(--color-orange-700)' }}>Falta {fmtBRL(semCredor(s))}</span>}
                 {s.aVencer > 0.005 && <span className="text-muted-foreground">A vencer {fmtBRL(s.aVencer)}</span>}
@@ -50,12 +50,12 @@ export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
                 </span>
               </p>
               {s.cobriuDe.length > 0 && (
-                <p className="text-[11px] font-semibold mt-0.5" style={{ color: 'var(--color-blue-800)' }}>
+                <p className="text-[12px] font-semibold mt-0.5" style={{ color: 'var(--color-blue-800)' }}>
                   ↪ Inclui {fmtBRL(s.cobriu)} que pagou por {s.cobriuDe.length === 1 ? s.cobriuDe[0].nome : s.cobriuDe.map(c => `${c.nome} (${fmtBRL(c.valor)})`).join(', ')}
                 </p>
               )}
               {s.deve.length > 0 && (
-                <p className="text-[11px] font-bold mt-0.5" style={{ color: 'var(--color-orange-700)' }}>
+                <p className="text-[12px] font-bold mt-0.5" style={{ color: 'var(--color-orange-700)' }}>
                   Deve {s.deve.map(c => `${fmtBRL(c.valor)} a ${c.nome}`).join(' e ')}
                 </p>
               )}
@@ -65,12 +65,12 @@ export default function QuemPagouCard({ despesas, rateios, membros, cor }) {
       </div>
 
       {!empatado && (
-        <p className="text-[10.5px] text-muted-foreground mt-3">
+        <p className="text-[12px] text-muted-foreground mt-3">
           A diferença compara com a divisão em partes iguais. Se o combinado for outro (ex.: participação diferente no lote), ela é esperada.
         </p>
       )}
       {r.semDivisao > 0 && (
-        <p className="text-[10.5px] text-muted-foreground mt-2">
+        <p className="text-[12px] text-muted-foreground mt-2">
           {fmtBRL(r.semDivisao)} em despesas sem divisão entre sócios (lançadas antes ou sem sócios marcados).
         </p>
       )}

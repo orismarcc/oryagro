@@ -64,7 +64,7 @@ export default function CreditoRuralSheet({ aberto, onFechar, propriedades = [] 
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-[16px] font-bold text-foreground">Relatório para Crédito Rural</h2>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">PDF para financeiras (PRONAF, BB, Sicredi etc.)</p>
+                  <p className="text-[12px] text-muted-foreground mt-0.5">PDF para financeiras (PRONAF, BB, Sicredi etc.)</p>
                 </div>
                 <button onClick={onFechar} className="p-2 rounded-xl hover:bg-muted" aria-label="Fechar"><X size={16} /></button>
               </div>
@@ -75,26 +75,26 @@ export default function CreditoRuralSheet({ aberto, onFechar, propriedades = [] 
                 <div className="flex justify-center py-8"><Loader2 size={22} className="animate-spin text-muted-foreground" /></div>
               ) : (
                 <>
-                  <p className="text-[11px] text-muted-foreground bg-accent-50 rounded-xl px-3 py-2 border border-accent-200">
+                  <p className="text-[12px] text-muted-foreground bg-accent-50 rounded-xl px-3 py-2 border border-accent-200">
                     📋 O PDF incluirá: identificação do produtor, propriedades cadastradas, histórico de {dados.ciclos.length} ciclo(s) concluído(s), análise de capacidade de pagamento e declaração assinável.
                   </p>
                   {CAMPOS.map(({ key, label, placeholder, required }) => (
                     <div key={key}>
-                      <label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{label}{required && ' *'}</label>
+                      <label className="text-[12px] font-bold uppercase tracking-wide text-muted-foreground">{label}{required && ' *'}</label>
                       <input type="text" value={form[key]} placeholder={placeholder}
                         onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
                         className="w-full mt-1 rounded-xl border border-input px-3 py-2 text-[13px] bg-background outline-none focus:ring-2 focus:ring-ring" />
                     </div>
                   ))}
                   <div>
-                    <label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Estado</label>
+                    <label className="text-[12px] font-bold uppercase tracking-wide text-muted-foreground">Estado</label>
                     <select value={form.estado} onChange={e => setForm(f => ({ ...f, estado: e.target.value }))}
                       className="w-full mt-1 rounded-xl border border-input px-3 py-2 text-[13px] bg-background outline-none">
                       {UFS.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </div>
                   {dados.ciclos.length === 0 && (
-                    <div className="rounded-xl bg-yellow-50 border border-yellow-200 px-3 py-2.5 text-[11px] text-yellow-800">
+                    <div className="rounded-xl bg-yellow-50 border border-yellow-200 px-3 py-2.5 text-[12px] text-yellow-800">
                       ⚠️ Você ainda não possui ciclos concluídos. O PDF terá menos informações financeiras, mas ainda é válido para apresentação inicial.
                     </div>
                   )}

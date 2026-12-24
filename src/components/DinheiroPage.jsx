@@ -1,41 +1,132 @@
 /**
- * DinheiroPage — todo o dinheiro num lugar só (substitui Financeiro + Análise):
- *  - Resumo: DRE por lote (receitas, despesas, margem) + atalho para vendas;
- *  - Projeções: produção em kg e receita em R$ projetadas, colheitas, histórico;
- *  - Sócios: quem deve a quem e quanto cada sócio colocou em cada lote.
- * Relatório financeiro e Crédito rural (PDF) ficam no topo.
+ * DinheiroPage — todo o dinheiro num lugar só. Abre num painel com três
+ * perguntas já respondidas (PainelDinheiro); cada uma abre a sua seção:
+ *  - Quanto gastei?      conta de cada lote, parcelas, tipos de gasto, mês a mês;
+ *  - Quem deve a quem?   saldo entre sócios, acertos e quem pagou o quê;
+ *  - Quanto vou receber? vendas, compradores e previsão das colheitas;
+ *  - Relatórios          PDFs e planilha do contador.
+ * O painel mostra sempre tudo; o filtro vale dentro de "Quanto gastei?" e na planilha.
  */
-import React, { useState, useEffect, useCallback } from 'react';
-import { ChevronLeft, FileText, Loader2, Landmark, BarChart2, TrendingUp, Users, ChevronRight, HandCoins } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
 import { loadDreRawData } from '../hooks/useFinanceiro';
 import { loadMaoObraBatch } from '../hooks/useGestao';
+import { loadPendencias } from '../hooks/useRateio';
+import { loadTodasParcelasPendentes } from '../hooks/useCompradores';
+import { loadTodosLotes } from '../hooks/useSupabaseSync';
+import { useCurvasProducao } from '../hooks/useCurvasProducao';
+import { useRealtimeSync } from '../hooks/useRealtimeSync';
+import { useAnotar } from '../context/AnotarContext';
+import { useToast } from '../context/ToastContext';
 import { logDbError } from '../lib/logger';
 import { supabase } from '../lib/supabase';
+import { compensarPendencias, totalLiquidoPorPessoa } from '../lib/compensacao';
+import { FILTRO_VAZIO, chaveProp, contaGeral, contasDosLotes, filtrarDespesas } from '../lib/contaLote';
+import { lerMixSalvo } from '../lib/projecaoMix';
+import { exportFinanceiroCsv } from '../lib/exportCsv';
 import { gerarRelatorioFinanceiroPDF } from '../lib/relatorioFinanceiroPdf';
-import { useToast } from '../context/ToastContext';
-import { useRealtimeSync } from '../hooks/useRealtimeSync';
-import TabDRE from './finance/TabDRE';
-import ProjecoesPainel from './dinheiro/ProjecoesPainel';
+import { buildDreMap, getCultura, periodFromDate } from './finance/helpers';
+import Pressable from './movimento/Pressable';
+import TelaTransicao from './movimento/TelaTransicao';
+import PainelDinheiro from './dinheiro/PainelDinheiro';
+import GasteiSecao from './dinheiro/GasteiSecao';
 import SociosPainel from './dinheiro/SociosPainel';
+import ReceberSecao from './dinheiro/ReceberSecao';
+import RelatoriosSecao from './dinheiro/RelatoriosSecao';
+import FiltroDinheiro from './dinheiro/FiltroDinheiro';
 import CreditoRuralSheet from './dinheiro/CreditoRuralSheet';
+import { previsaoCurta } from './dinheiro/projecoes/previsao';
 
-const BRAND = 'var(--color-accent-700)';
-const ABAS = [
-  { v: 'resumo',    lbl: 'Resumo',    Icon: BarChart2 },
-  { v: 'projecoes', lbl: 'Projeções', Icon: TrendingUp },
-  { v: 'socios',    lbl: 'Sócios',    Icon: Users },
-];
+const SECOES = { gastei: 'Quanto gastei?', socios: 'Quem deve a quem?', receber: 'Quanto vou receber?', relatorios: 'Relatórios' };
+const RODAPE = 'calc(env(safe-area-inset-bottom, 0px) + 110px)';
+const somaValor = (rows) => rows.reduce((s, r) => s + (Number(r.valor) || 0), 0);
 
-export default function DinheiroPage({ onBack, propriedades = [], abaInicial = 'resumo', onAbrirVendas, onAbrirLote }) {
+export default function DinheiroPage({ onBack, propriedades = [], onAbrirVendas, onAbrirLote }) {
   const toast = useToast();
-  const [aba, setAba] = useState(abaInicial);
+  const { versao } = useAnotar();
+  const { curves } = useCurvasProducao(); // também enche o cache usado por getRampFactor
+  const [secao, setSecao] = useState(null); // null = painel; senão, chave de SECOES
+  const [filtro, setFiltro] = useState(FILTRO_VAZIO);
   const [rawData, setRawData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [falhou, setFalhou] = useState(false);
+  const [socios, setSocios] = useState(null);
+  const [extras, setExtras] = useState(null); // { lotes, aReceber }
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [creditoAberto, setCreditoAberto] = useState(false);
-  const [temVendas, setTemVendas] = useState(false);
+  const raiz = useRef(null);
+  const pedido = useRef(0);
 
-  const handleRelatorioPDF = async () => {
+  const carregar = useCallback(() => {
+    const vez = ++pedido.current; // só a leitura mais nova vale
+    const valendo = () => vez === pedido.current;
+    loadDreRawData()
+      .then(async (data) => {
+        if (data.erro) throw new Error('leitura incompleta');
+        const maoObraMap = await loadMaoObraBatch((data.plantios || []).map(p => p.id)).catch(() => ({}));
+        if (valendo()) { setRawData({ ...data, maoObraMap }); setFalhou(false); }
+      })
+      .catch(err => { logDbError('DinheiroPage.load', err); if (valendo()) setFalhou(true); });
+    loadPendencias({ lancar: true })
+      .then(rows => {
+        if (!valendo()) return;
+        const comp = compensarPendencias(rows);
+        setSocios({ ...comp, total: totalLiquidoPorPessoa(comp).reduce((s, p) => s + p.total, 0) });
+      })
+      .catch(() => { if (valendo()) setSocios(s => s || { erro: true }); });
+    Promise.all([loadTodosLotes(500), loadTodasParcelasPendentes()])
+      .then(([lotes, parcelas]) => { if (valendo()) setExtras({ lotes: lotes || [], aReceber: somaValor(parcelas || []) }); })
+      .catch(() => { if (valendo()) setExtras(e => e || { lotes: [], aReceber: 0 }); });
+  }, []);
+
+  useEffect(() => { carregar(); return () => { pedido.current += 1; }; }, [carregar, versao]);
+  useRealtimeSync('vendas', carregar);
+  useRealtimeSync('despesas', carregar);
+
+  const abrir = (s) => {
+    if (!s) carregar(); // acerto ou parcela paga lá dentro muda a resposta do painel
+    setSecao(s);
+    raiz.current?.closest('main')?.scrollTo(0, 0);
+  };
+
+  // ── Contas ────────────────────────────────────────────────────────────────
+  const plantios = useMemo(() => rawData?.plantios || [], [rawData]);
+  const mapas = useMemo(() => (rawData ? { ano: buildDreMap(rawData, 'ano'), safra: buildDreMap(rawData, 'safra') } : null), [rawData]);
+  const contaCom = (f) => {
+    const contas = contasDosLotes({ plantios, dreMap: mapas[f.modo], filtro: f });
+    const despesas = filtrarDespesas({ despesas: rawData.despesas, plantios, filtro: f, periodoDe: periodFromDate });
+    const semLote = somaValor(despesas.filter(d => !d.plantio_id));
+    return { contas, despesas, semLote, geral: contaGeral(contas, semLote) };
+  };
+  const tudo = mapas ? contaCom(FILTRO_VAZIO) : null;
+  const visto = mapas ? contaCom(filtro) : null;
+
+  const lotePorId = useMemo(() => Object.fromEntries(plantios.map(p => [p.id, p])), [plantios]);
+  const nomeLote = (id) => lotePorId[id]?.nome || '';
+  const rotuloPeriodo = filtro.periodo ? (filtro.modo === 'safra' ? `Safra ${filtro.periodo}` : filtro.periodo) : 'desde o começo';
+
+  const previsao = useMemo(
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `curves` atualiza o cache lido por dentro
+    () => (extras ? previsaoCurta({ lotes: extras.lotes, mixSalvo: lerMixSalvo(), anoHoje: new Date().getFullYear() }) : null), [extras, curves, secao]);
+
+  // ── Filtro (um botão só) ──────────────────────────────────────────────────
+  const comDados = mapas ? plantios.filter(p => mapas.ano[String(p.id)]) : [];
+  const periodos = mapas
+    ? [...new Set([...Object.values(mapas[filtro.modo]).flatMap(Object.keys),
+      ...rawData.despesas.filter(d => d.data).map(d => String(periodFromDate(d.data, filtro.modo)))])].sort((a, b) => parseInt(b, 10) - parseInt(a, 10))
+    : [];
+  const nomeProp = (id) => (id === '__sem__' ? 'Sem propriedade' : propriedades.find(p => String(p.id) === id)?.nome || 'Outra propriedade');
+  const botaoFiltro = (
+    <FiltroDinheiro filtro={filtro} onMudar={setFiltro} periodos={periodos}
+      propriedades={[...new Set(comDados.map(chaveProp))].map(v => ({ v, lbl: nomeProp(v) }))}
+      culturas={[...new Set(comDados.map(p => p.cultura_id).filter(Boolean))].map(v => {
+        const c = getCultura(v);
+        return { v, lbl: c ? `${c.emoji} ${c.nome}` : String(v) };
+      })} />
+  );
+
+  // ── Relatórios ────────────────────────────────────────────────────────────
+  const relatorioPDF = async () => {
     if (!rawData) return;
     setGerandoPdf(true);
     try {
@@ -52,99 +143,62 @@ export default function DinheiroPage({ onBack, propriedades = [], abaInicial = '
       setGerandoPdf(false);
     }
   };
+  const planilha = () => {
+    if (!visto) return;
+    const lotes = new Set(visto.contas.map(c => String(c.lote.id)));
+    const vendas = rawData.vendas.filter(v => v.data && lotes.has(String(v.plantio_id))
+      && (!filtro.periodo || String(periodFromDate(v.data, filtro.modo)) === String(filtro.periodo)));
+    if (!vendas.length && !visto.despesas.length) { toast.error('Não há vendas nem gastos neste filtro.'); return; }
+    exportFinanceiroCsv({
+      vendas, despesas: visto.despesas, nomePlantio: nomeLote,
+      produtoPlantio: (id) => getCultura(lotePorId[id]?.cultura_id)?.nome || '',
+      sufixo: String(filtro.periodo || 'tudo').replace(/[^0-9a-zA-Z]+/g, '-'),
+    });
+  };
 
-  const fetchData = useCallback(() => {
-    loadDreRawData()
-      .then(async (data) => {
-        const plantioIds = (data.plantios || []).map(p => p.id);
-        const maoObraMap = await loadMaoObraBatch(plantioIds).catch(() => ({}));
-        setRawData({ ...data, maoObraMap });
-        setTemVendas((data.vendas || []).length > 0);
-        setLoading(false);
-      })
-      .catch(err => { logDbError('DinheiroPage.load', err); setLoading(false); });
-  }, []);
-
-  useEffect(() => { fetchData(); }, [fetchData]);
-
-  // Realtime: refaz o resumo quando vendas ou despesas mudam (qualquer aparelho)
-  useRealtimeSync('vendas',   fetchData);
-  useRealtimeSync('despesas', fetchData);
+  const semDados = (
+    <div className="page-body pt-10 text-center" style={{ paddingBottom: RODAPE }}>
+      <p className="text-[14px] text-muted-foreground mb-3">{falhou ? 'Não consegui carregar. Confira o sinal.' : 'Carregando…'}</p>
+      {falhou && <Pressable tamanho="grande" onClick={carregar} className="card px-6 text-[14px] font-bold text-accent-700">Tentar de novo</Pressable>}
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Topo */}
-      <div className="gradient-hero text-white px-5 pb-4" style={{ paddingTop: 'var(--hero-pad-top)' }}>
-        <div className="flex items-center gap-2">
-          {onBack && (
-            <button onClick={onBack} className="flex items-center gap-1 text-white/70 hover:text-white transition-colors -ml-1">
-              <ChevronLeft size={18} />
-              <span className="text-[12px] font-semibold">Voltar</span>
-            </button>
+    <div ref={raiz} className="min-h-screen bg-background">
+      <div className="gradient-hero relative overflow-clip">
+        <div className="relative z-10 px-5 max-w-2xl mx-auto flex items-center gap-2 pb-3" style={{ paddingTop: 'var(--hero-pad-top)' }}>
+          {(secao || onBack) && (
+            <Pressable onClick={secao ? () => abrir(null) : onBack} aria-label={secao ? 'Voltar para Dinheiro' : 'Voltar'}
+              className="-ml-2 w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full text-white">
+              <ArrowLeft size={21} aria-hidden="true" />
+            </Pressable>
           )}
+          <h1 className="text-white text-[21px] font-bold leading-tight">{secao ? SECOES[secao] : 'Dinheiro'}</h1>
         </div>
-        <div className="flex items-end justify-between gap-3 mt-2">
-          <h1 className="font-display text-white text-2xl font-extrabold leading-tight">Dinheiro</h1>
-          <div className="flex items-center gap-1.5">
-            <button onClick={handleRelatorioPDF} disabled={gerandoPdf || loading || !rawData}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/15 hover:bg-white/25 transition-colors disabled:opacity-40"
-              title="Relatório financeiro consolidado (PDF)">
-              {gerandoPdf ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-              Relatório
-            </button>
-            <button onClick={() => setCreditoAberto(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/15 hover:bg-white/25 transition-colors"
-              title="Relatório para crédito rural (PDF)">
-              <Landmark size={13} />
-              Crédito
-            </button>
-          </div>
-        </div>
+      </div>
 
-        {/* Abas */}
-        <div className="flex gap-1 rounded-xl p-1 mt-4" style={{ background: 'rgba(0,0,0,0.16)' }}>
-          {ABAS.map(({ v, lbl, Icon }) => (
-            <button key={v} onClick={() => setAba(v)}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-bold transition-colors"
-              style={aba === v ? { background: 'rgba(255,255,255,0.95)', color: BRAND } : { color: 'rgba(255,255,255,0.75)' }}>
-              <Icon size={13} /> {lbl}
-            </button>
+      <AnimatePresence mode="wait" initial={false} custom={secao ? 1 : -1}>
+        <TelaTransicao key={secao || 'painel'} direcao={secao ? 1 : -1}>
+          {!secao && (falhou && !rawData ? semDados : (
+            <PainelDinheiro geral={tudo?.geral} socios={socios} onAbrir={abrir}
+              receber={extras && tudo ? { vendido: tudo.geral.vendido, aReceber: extras.aReceber, previsao } : null} />
           ))}
-        </div>
-      </div>
-
-      {/* Conteúdo */}
-      <div className="flex-1">
-        {aba === 'resumo' && (
-          <>
-            {temVendas && onAbrirVendas && (
-              <div className="page-body pt-4">
-                <button onClick={onAbrirVendas} className="card w-full flex items-center gap-3 px-4 py-3 text-left">
-                  <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'var(--color-accent-50)' }}>
-                    <HandCoins size={17} style={{ color: BRAND }} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[13.5px] font-bold text-foreground">Compradores e vendas</p>
-                    <p className="text-[11px] text-muted-foreground">Vendas e parcelas a receber</p>
-                  </div>
-                  <ChevronRight size={16} className="text-muted-foreground" />
-                </button>
-              </div>
-            )}
-            <TabDRE rawData={rawData} loading={loading} propriedades={propriedades} />
-          </>
-        )}
-        {aba === 'projecoes' && (
-          <div className="page-body pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 110px)' }}>
-            <ProjecoesPainel />
-          </div>
-        )}
-        {aba === 'socios' && (
-          <div className="page-body pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 110px)' }}>
-            <SociosPainel onAbrirLote={onAbrirLote} />
-          </div>
-        )}
-      </div>
+          {secao === 'gastei' && (visto ? (
+            <GasteiSecao {...visto} filtro={filtro} botaoFiltro={botaoFiltro} nomeLote={nomeLote} lotePorId={lotePorId}
+              rotuloPeriodo={rotuloPeriodo} versao={versao} onAbrirLote={onAbrirLote} />
+          ) : semDados)}
+          {secao === 'socios' && (
+            <div className="page-body pt-4" style={{ paddingBottom: RODAPE }}><SociosPainel onAbrirLote={onAbrirLote} /></div>
+          )}
+          {secao === 'receber' && (
+            <ReceberSecao vendido={tudo?.geral.vendido || 0} aReceber={extras?.aReceber || 0} onAbrirVendas={onAbrirVendas} />
+          )}
+          {secao === 'relatorios' && (
+            <RelatoriosSecao gerandoPdf={gerandoPdf} onRelatorio={relatorioPDF} onCredito={() => setCreditoAberto(true)}
+              onPlanilha={planilha} botaoFiltro={botaoFiltro} rotuloPeriodo={rotuloPeriodo} />
+          )}
+        </TelaTransicao>
+      </AnimatePresence>
 
       <CreditoRuralSheet aberto={creditoAberto} onFechar={() => setCreditoAberto(false)} propriedades={propriedades} />
     </div>

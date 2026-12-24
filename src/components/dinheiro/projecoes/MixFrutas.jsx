@@ -45,7 +45,7 @@ function CartaoCultura({ cultura, mix, onChange }) {
         <span className="text-[20px] leading-none">{cultura.emoji}</span>
         <div className="flex-1 min-w-0">
           <p className="text-[13px] font-bold text-foreground truncate">{cultura.nome}</p>
-          <p className="text-[10.5px] text-muted-foreground">
+          <p className="text-[12px] text-muted-foreground">
             {porFruto ? 'vendido por fruto' : 'vendido por kg'}{usaPolpa ? ` · ${pctPolpa}% vira polpa` : ''}
           </p>
         </div>
@@ -53,7 +53,7 @@ function CartaoCultura({ cultura, mix, onChange }) {
 
       {fruta && (
         <div className="mt-3">
-          <div className="flex items-center justify-between text-[11px] font-semibold">
+          <div className="flex items-center justify-between text-[12px] font-semibold">
             <span style={{ color: COR_IN_NATURA }}>{cultura.emoji} In natura {100 - pctPolpa}%</span>
             <span style={{ color: COR_POLPA }}>🧃 Polpa {pctPolpa}%</span>
           </div>
@@ -74,7 +74,7 @@ function CartaoCultura({ cultura, mix, onChange }) {
               className="absolute inset-0 w-full h-7 cursor-pointer mix-range"
             />
           </div>
-          <p className="text-[10.5px] text-muted-foreground mt-0.5">
+          <p className="text-[12px] text-muted-foreground mt-0.5">
             Arraste para dividir a colheita entre fruta fresca e polpa.
           </p>
         </div>
@@ -127,7 +127,7 @@ function CartaoCultura({ cultura, mix, onChange }) {
             ) : (
               <Comparativo cultura={cultura} mix={mix} />
             )}
-            <p className="mt-1.5 text-[10px] text-muted-foreground flex items-start gap-1">
+            <p className="mt-1.5 text-[12px] text-muted-foreground flex items-start gap-1">
               <Info size={11} className="mt-px flex-shrink-0" />
               {porFruto
                 ? 'Polpa por fruto: pese a polpa de alguns frutos e divida pelo número de frutos.'
@@ -156,12 +156,12 @@ function Comparativo({ cultura, mix }) {
       : `Os dois destinos pagam o mesmo.`;
   return (
     <div className="mt-2.5 rounded-xl px-3 py-2.5" style={{ background: 'var(--color-neutral-50)', border: '1px solid var(--color-neutral-200)' }}>
-      <p className="text-[11px] font-semibold text-foreground mb-1.5">
+      <p className="text-[12px] font-semibold text-foreground mb-1.5">
         {mix.porFruto ? `1 ${cultura.nome.toLowerCase()} rende:` : `1 kg de ${cultura.nome.toLowerCase()} rende:`}
       </p>
       <BarraKg rotulo={mix.porFruto ? 'Inteiro' : 'Fresco'} valor={c.porKgInNatura} max={max} cor={COR_IN_NATURA} />
       <BarraKg rotulo="Em polpa" valor={c.porKgPolpa} max={max} cor={COR_POLPA} />
-      <p className="mt-1.5 text-[10.5px] text-muted-foreground leading-snug">
+      <p className="mt-1.5 text-[12px] text-muted-foreground leading-snug">
         {frase} A polpa empata com o fresco quando o kg dela vale <strong className="text-foreground">{fmtPreco(c.precoEmpate)}</strong>
         {' '}(sem contar processamento, embalagem e frio).
       </p>
@@ -172,13 +172,13 @@ function Comparativo({ cultura, mix }) {
 function BarraKg({ rotulo, valor, max, cor }) {
   return (
     <div className="flex items-center gap-2 mt-1">
-      <span className="w-14 text-[10.5px] text-muted-foreground flex-shrink-0">{rotulo}</span>
+      <span className="w-14 text-[12px] text-muted-foreground flex-shrink-0">{rotulo}</span>
       <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--color-neutral-200)' }}>
         <motion.div className="h-full rounded-full" style={{ background: cor }}
           initial={{ width: 0 }} animate={{ width: `${(valor / max) * 100}%` }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} />
       </div>
-      <span className="w-16 text-right text-[11px] font-bold text-foreground tabular-nums">{fmtPreco(valor)}</span>
+      <span className="w-16 text-right text-[12px] font-bold text-foreground tabular-nums">{fmtPreco(valor)}</span>
     </div>
   );
 }
@@ -186,7 +186,7 @@ function BarraKg({ rotulo, valor, max, cor }) {
 function Campo({ rotulo, valor, passo, onChange }) {
   return (
     <label className="flex flex-col gap-0.5 min-w-0">
-      <span className="text-[10px] font-semibold text-muted-foreground truncate">{rotulo}</span>
+      <span className="text-[12px] font-semibold text-muted-foreground truncate">{rotulo}</span>
       <input
         type="number"
         inputMode="decimal"
@@ -206,7 +206,7 @@ function Campo({ rotulo, valor, passo, onChange }) {
 
 function Aviso({ Icon, children }) {
   return (
-    <p className="mt-2 text-[10.5px] leading-snug flex items-start gap-1.5 rounded-lg px-2.5 py-2"
+    <p className="mt-2 text-[12px] leading-snug flex items-start gap-1.5 rounded-lg px-2.5 py-2"
       style={{ background: 'color-mix(in srgb, var(--color-orange-500) 9%, transparent)', color: 'var(--color-orange-800)' }}>
       <Icon size={12} className="mt-px flex-shrink-0" />
       <span>{children}</span>

@@ -1,6 +1,6 @@
 /**
- * AcertosCard — histórico dos acertos entre sócios (compensação), na aba
- * Sócios do Dinheiro. "Desfazer" devolve as partes a pendente (RPC
+ * AcertosCard — histórico dos acertos entre sócios (compensação) em
+ * Dinheiro → Quem deve a quem?. "Desfazer" devolve as partes a pendente (RPC
  * `desfazer_acerto`). Some quando não há acerto.
  */
 import React, { useEffect, useState } from 'react';
@@ -52,13 +52,13 @@ export default function AcertosCard({ versao, onMudou }) {
                   ? `${a.devedor_nome} pagou ${fmtBRL(a.valor)} a ${a.credor_nome}`
                   : `${a.devedor_nome} e ${a.credor_nome} — dívidas anuladas`}
               </p>
-              <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+              <p className="text-[12px] text-muted-foreground leading-snug mt-0.5">
                 {fmtData(a.data)} · {a.partes} {a.partes === 1 ? 'parte quitada' : 'partes quitadas'}
                 {Number(a.descontado) > 0 ? ` · ${fmtBRL(a.descontado)} descontado` : ''}
               </p>
             </div>
             <button onClick={() => desfazer(a)} disabled={desfazendo === a.id}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold"
+              className="min-h-11 flex items-center gap-1 px-2.5 rounded-xl text-[12px] font-bold"
               style={{ color: confirmar === a.id ? 'var(--color-red-700)' : 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-200)' }}>
               {desfazendo === a.id ? <Loader2 size={12} className="animate-spin" /> : <Undo2 size={12} />}
               {confirmar === a.id ? 'Confirmar' : 'Desfazer'}

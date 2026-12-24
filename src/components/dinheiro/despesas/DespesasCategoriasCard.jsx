@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PieChart, ChevronDown, Lightbulb } from 'lucide-react';
-import { agruparPorCategoria, serieMensal } from '../../../lib/despesasCategoria';
+import { agruparPorCategoria, nomeDaDespesa, serieMensal } from '../../../lib/despesasCategoria';
 import NumeroAnimado from '../projecoes/NumeroAnimado';
 import { fmtReais, fmtPreco } from '../projecoes/formato';
 import { corCategoria, tom } from './cores';
@@ -57,8 +57,8 @@ export default function DespesasCategoriasCard({ despesas, nomeLote = () => '', 
           <p className="flex items-center gap-1.5 text-[12px] font-bold text-accent-700">
             <PieChart size={13} /> Para onde vai o dinheiro
           </p>
-          <p className="text-[10.5px] text-muted-foreground">
-            {dados.n} despesa{dados.n > 1 ? 's' : ''} · {rotuloPeriodo}
+          <p className="text-[12px] text-muted-foreground">
+            {dados.n} gasto{dados.n > 1 ? 's' : ''} · {rotuloPeriodo}
           </p>
         </div>
         <NumeroAnimado valor={total} formatar={fmtReais}
@@ -67,7 +67,7 @@ export default function DespesasCategoriasCard({ despesas, nomeLote = () => '', 
 
       {/* Leitura rápida */}
       <motion.p
-        className="mt-2 flex gap-1.5 text-[11px] leading-snug text-foreground rounded-xl px-2.5 py-2"
+        className="mt-2 flex gap-1.5 text-[12px] leading-snug text-foreground rounded-xl px-2.5 py-2"
         style={{ background: tom(corCategoria(topo.nome, 0), 8) }}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}
       >
@@ -95,14 +95,14 @@ export default function DespesasCategoriasCard({ despesas, nomeLote = () => '', 
               <button
                 type="button"
                 onClick={() => escolher(aberta ? null : c.nome)}
-                className="w-full text-left px-2 py-1.5"
+                className="w-full min-h-11 text-left px-2 py-1.5"
                 aria-expanded={aberta}
                 style={{ opacity: apagada ? 0.5 : 1, transition: 'opacity 0.2s' }}
               >
-                <div className="flex items-center gap-2 text-[11.5px]">
+                <div className="flex items-center gap-2 text-[12px]">
                   <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: cor }} />
                   <span className="flex-1 min-w-0 font-semibold text-foreground truncate">{c.nome}</span>
-                  <span className="text-[10px] text-muted-foreground tabular-nums">{fmtPct(c.pct)}</span>
+                  <span className="text-[12px] text-muted-foreground tabular-nums">{fmtPct(c.pct)}</span>
                   <span className="font-bold text-foreground tabular-nums">{fmtReais(c.total)}</span>
                   <ChevronDown size={13} className="text-muted-foreground flex-shrink-0"
                     style={{ transform: aberta ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
@@ -124,20 +124,20 @@ export default function DespesasCategoriasCard({ despesas, nomeLote = () => '', 
                     style={{ overflow: 'hidden' }}
                   >
                     <div className="px-2 pb-2 pt-0.5 flex flex-col gap-1.5">
-                      <p className="text-[10px] text-muted-foreground ml-[18px]">
+                      <p className="text-[12px] text-muted-foreground ml-[18px]">
                         {c.n} lançamento{c.n > 1 ? 's' : ''} · {c.subcategorias.length} subcategoria{c.subcategorias.length > 1 ? 's' : ''}
                       </p>
                       {c.subcategorias.map((s, k) => {
                         const subAbertaAqui = subAberta === s.nome;
                         return (
                           <div key={s.nome} className="ml-[18px]">
-                            <button type="button" className="w-full text-left"
+                            <button type="button" className="w-full min-h-11 text-left"
                               onClick={() => setSubAberta(subAbertaAqui ? null : s.nome)} aria-expanded={subAbertaAqui}>
-                              <div className="flex items-center gap-2 text-[11px]">
+                              <div className="flex items-center gap-2 text-[12px]">
                                 <span className="flex-1 min-w-0 text-foreground truncate">
                                   {s.nome} <span className="text-muted-foreground">· {s.n}</span>
                                 </span>
-                                <span className="text-[10px] text-muted-foreground tabular-nums">{fmtPct(s.pct)}</span>
+                                <span className="text-[12px] text-muted-foreground tabular-nums">{fmtPct(s.pct)}</span>
                                 <span className="font-semibold text-foreground tabular-nums">{fmtPreco(s.total)}</span>
                               </div>
                               <div className="mt-0.5 h-2 rounded-full overflow-hidden" style={{ background: tom(cor, 12) }}>
@@ -160,18 +160,18 @@ export default function DespesasCategoriasCard({ despesas, nomeLote = () => '', 
                                     {s.itens.slice(0, ITENS_VISIVEIS).map((d) => (
                                       <div key={d.id} className="flex items-center gap-2 px-2.5 py-1.5">
                                         <div className="flex-1 min-w-0">
-                                          <p className="text-[10.5px] font-semibold text-foreground truncate">
-                                            {d.descricao || d.prestador || s.nome}
+                                          <p className="text-[12px] font-semibold text-foreground truncate">
+                                            {nomeDaDespesa(d)}
                                           </p>
-                                          <p className="text-[9.5px] text-muted-foreground truncate">
+                                          <p className="text-[12px] text-muted-foreground truncate">
                                             {[fmtData(d.data), d.plantio_id ? nomeLote(d.plantio_id) : 'Propriedade'].filter(Boolean).join(' · ')}
                                           </p>
                                         </div>
-                                        <span className="text-[10.5px] font-bold text-foreground tabular-nums">{fmtPreco(d.valor)}</span>
+                                        <span className="text-[12px] font-bold text-foreground tabular-nums">{fmtPreco(d.valor)}</span>
                                       </div>
                                     ))}
                                     {s.itens.length > ITENS_VISIVEIS && (
-                                      <p className="px-2.5 py-1.5 text-[9.5px] text-muted-foreground">
+                                      <p className="px-2.5 py-1.5 text-[12px] text-muted-foreground">
                                         e mais {s.itens.length - ITENS_VISIVEIS} lançamento(s) menores
                                       </p>
                                     )}
@@ -193,9 +193,8 @@ export default function DespesasCategoriasCard({ despesas, nomeLote = () => '', 
 
       <MesAMes serie={serie} categorias={categorias} selecionada={selecionada} />
 
-      <p className="mt-3 text-[10px] text-muted-foreground leading-snug">
-        Despesas lançadas (compras, serviços, mão de obra lançada como despesa). Compra da propriedade dividida entre
-        lotes conta uma vez só. Toque numa categoria para ver as subcategorias e os lançamentos.
+      <p className="mt-3 text-[12px] text-muted-foreground leading-snug">
+        Toque num tipo de gasto para ver cada compra. Compra dividida entre lotes conta uma vez só.
       </p>
     </motion.div>
   );

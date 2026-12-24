@@ -58,11 +58,9 @@ export function lucroDaEntry(lote, entry) {
 
 /**
  * Soma os componentes de custo de uma entry do dreMap (FinanceiroPage),
- * incluindo mão de obra (que estava sendo omitida em TabComparativo/TabRanking).
+ * incluindo mão de obra.
  * Uso: const { custo, lucro, margemPct } = aggregateDreEntry(entry).
- *
- * A4-01: garante que TabDRE totais, TabComparativo e TabRanking usem
- * a mesma fórmula que TabDRE por-lote (que já incluía mão de obra).
+ * Usada pela conta de cada lote (`contaLote.js`) e pelo relatório em PDF.
  */
 export function aggregateDreEntry(entry) {
   const custoInsumos  = entry?.custo_insumos  ?? 0;

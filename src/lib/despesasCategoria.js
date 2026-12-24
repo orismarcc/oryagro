@@ -1,5 +1,5 @@
 /**
- * Despesas por categoria e subcategoria (Dinheiro → Resumo).
+ * Despesas por categoria e subcategoria (Dinheiro → Quanto gastei?).
  * Funções puras: agrupam, ordenam e montam a série mês a mês.
  */
 
@@ -13,6 +13,12 @@ const valorDe = (d) => {
   return Number.isFinite(v) && v > 0 ? v : 0;
 };
 const nome = (s, padrao) => (typeof s === 'string' && s.trim() ? s.trim() : padrao);
+
+/** Nome curto do gasto: o produto; senão a descrição, menos o texto automático do rateio. */
+export function nomeDaDespesa(d = {}) {
+  const descricao = /^\s*rateio\b/i.test(d.descricao || '') ? '' : d.descricao;
+  return nome(d.produto, nome(descricao, nome(d.subcategoria, nome(d.categoria, 'Gasto'))));
+}
 
 /**
  * Compra da propriedade: a despesa "mãe" (sem lote) repete o dinheiro das

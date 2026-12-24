@@ -257,3 +257,17 @@ export function ratearEntrePessoas({ total, pessoas = [], pagadorChave = null, t
   });
   return { porPessoa, porLote };
 }
+
+/** Partes que ainda vão vencer, somadas por pessoa: [{ nome, total, proxima }] (maior total primeiro). */
+export function somarPartesAVencer(partes = []) {
+  const m = new Map();
+  for (const r of partes) {
+    const chave = chavePessoa(r.membro || {}) || r.membro_id;
+    const p = m.get(chave) || { nome: r.membro?.nome || '—', centavos: 0, proxima: r.vence_em };
+    p.centavos += Math.round((Number(r.valor) || 0) * 100);
+    if (r.vence_em < p.proxima) p.proxima = r.vence_em;
+    m.set(chave, p);
+  }
+  return [...m.values()].map(({ nome, centavos, proxima }) => ({ nome, total: centavos / 100, proxima }))
+    .sort((a, b) => b.total - a.total);
+}

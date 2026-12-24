@@ -100,10 +100,10 @@ export function exportFinanceiroCsv({
 
   const despesasRows = despesas.map((d) => [
     fmtData(d.data),
-    nomePlantio(d.plantio_id) || (d.plantio_id ? '' : 'Custo indireto'),
+    nomePlantio(d.plantio_id) || (d.plantio_id ? '' : 'Propriedade (sem lote)'),
     d.categoria || '',
     d.subcategoria || '',
-    d.descricao || '',
+    [d.produto, d.descricao].filter(Boolean).join(' — '),
     d.prestador || '',
     fmtNum(d.valor),
   ]);
