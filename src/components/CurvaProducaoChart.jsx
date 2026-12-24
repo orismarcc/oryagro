@@ -154,17 +154,17 @@ export default function CurvaProducaoChart({
                 <stop offset="95%" stopColor={culturaCor} stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#456152" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#c3d0c6" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 10, fill: '#a3b8ab' }}
+              tick={{ fontSize: 10, fill: '#47584d' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v) => v.replace('Ano ', 'A')}
             />
             <YAxis
               domain={[0, 100]}
-              tick={{ fontSize: 10, fill: '#a3b8ab' }}
+              tick={{ fontSize: 10, fill: '#47584d' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v) => `${v}%`}

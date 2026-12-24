@@ -50,7 +50,7 @@ function WeatherWidget({ cidade, estado }) {
     return (
       <div
         className="mt-3 h-16 rounded-2xl animate-pulse"
-        style={{ background: 'rgba(255,255,255,0.08)' }}
+        style={{ background: 'var(--color-neutral-200)' }}
       />
     );
   }
@@ -60,8 +60,8 @@ function WeatherWidget({ cidade, estado }) {
     <div className="mt-3">
       {/* Location label */}
       {location && (
-        <p className="text-[10px] font-semibold text-white/60 mb-1.5 flex items-center gap-1">
-          <Cloud size={10} />
+        <p className="text-[12px] font-semibold text-neutral-500 mb-1.5 flex items-center gap-1">
+          <Cloud size={12} />
           {location}
         </p>
       )}
@@ -69,8 +69,8 @@ function WeatherWidget({ cidade, estado }) {
       {/* Alert badge */}
       {alert && (
         <div
-          className="flex items-center gap-2 px-3 py-2 rounded-xl mb-2 text-[11px] font-semibold"
-          style={{ background: 'rgba(251,191,36,0.18)', border: '1px solid rgba(251,191,36,0.35)', color: 'var(--color-amber-700)' }}
+          className="flex items-center gap-2 px-3 py-2 rounded-xl mb-2 text-[12px] font-semibold"
+          style={{ background: 'var(--color-amber-50)', border: '1px solid var(--color-amber-200)', color: 'var(--color-amber-700)' }}
         >
           <AlertTriangle size={12} />
           <span>{alert.msg}</span>
@@ -88,20 +88,20 @@ function WeatherWidget({ cidade, estado }) {
             className="flex-shrink-0 flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-2"
             style={{
               minWidth: 56,
-              background: 'rgba(255,255,255,0.10)',
-              border: '1px solid rgba(255,255,255,0.12)',
+              background: 'var(--color-card)',
+              border: '1px solid var(--color-neutral-200)',
             }}
           >
-            <span className="text-[9px] font-bold uppercase tracking-wide text-white/70 leading-none">
+            <span className="text-[12px] font-semibold text-neutral-500 leading-none">
               {day.dayName}
             </span>
             <span className="text-lg leading-none">{day.emoji}</span>
-            <span className="text-[10px] font-bold text-white leading-none">
+            <span className="text-[13px] font-bold text-neutral-900 leading-none">
               {day.max}°
             </span>
-            <span className="text-[9px] text-white/55 leading-none">{day.min}°</span>
+            <span className="text-[12px] text-neutral-500 leading-none">{day.min}°</span>
             {parseFloat(day.rain) > 0 && (
-              <span className="text-[9px] text-blue-300 leading-none">💧</span>
+              <span className="text-[9px] text-blue-700 leading-none">💧</span>
             )}
           </div>
         ))}

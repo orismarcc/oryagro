@@ -259,19 +259,19 @@ export default function SimuladorFinanceiro({ cultura }) {
             <div className="mt-3 rounded-xl px-4 py-3" style={{ background: `color-mix(in srgb, ${cor} 6%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 13%, transparent)` }}>
               {isCampo ? (
                 <>
-                  <p className="text-[11px] mb-0.5" style={{ color: `color-mix(in srgb, ${cor} 50%, transparent)` }}>
+                  <p className="text-[11px] mb-0.5" style={{ color: 'var(--color-neutral-600)' }}>
                     {dim.areaHa || 0} ha · {textoEspacamento(parseFloat(valores.espacamentoLinhas) || cultura.espacamento.linhas, parseFloat(valores.espacamentoPlantas) || cultura.espacamento.plantas, dim.entreDupla)} · {fmtNum(dim.plantasPorHa)} plantas/ha
                   </p>
                   <p className="text-[13px] font-semibold" style={{ color: cor }}>
                     {fmtNum(dim.numLinhas)} linhas × ~{fmtNum(dim.comprimentoLinha)} m · {fmtNum(dim.plantasPorLinha)} pl/linha
                   </p>
-                  <p className="text-[12px] font-semibold mt-0.5" style={{ color: `color-mix(in srgb, ${cor} 69%, transparent)` }}>
+                  <p className="text-[12px] font-semibold mt-0.5" style={{ color: 'var(--color-neutral-600)' }}>
                     {(dim.plantasPorHa || 0).toLocaleString('pt-BR')} pl/ha → {(dim.totalPlantas || 0).toLocaleString('pt-BR')} plantas
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-[11px] mb-0.5" style={{ color: `color-mix(in srgb, ${cor} 50%, transparent)` }}>
+                  <p className="text-[11px] mb-0.5" style={{ color: 'var(--color-neutral-600)' }}>
                     {dim.comp || 0} × {dim.larg || 0} m = {(dim.area || 0).toFixed(1)} m²
                   </p>
                   <p className="text-[13px] font-semibold" style={{ color: cor }}>
@@ -296,9 +296,9 @@ export default function SimuladorFinanceiro({ cultura }) {
                     placeholder={String(cultura.insumos.mouroes?.precoUnitario || 18)} />
                 </div>
                 <p className="text-[13px] font-semibold mt-2" style={{ color: cor }}>
-                  {fmtNum(dim.numLinhas)} linhas <span className="font-normal text-[11px]" style={{ color: `color-mix(in srgb, ${cor} 56%, transparent)` }}>(calculado da área ÷ comprimento)</span>
+                  {fmtNum(dim.numLinhas)} linhas <span className="font-normal text-[11px]" style={{ color: 'var(--color-neutral-600)' }}>(calculado da área ÷ comprimento)</span>
                   {' '}· {fmtNum(dim.estacas)} estacas
-                  <span className="font-normal" style={{ color: `color-mix(in srgb, ${cor} 56%, transparent)` }}> (1 a cada {(parseFloat(valores.espEstaca) || cultura.espaldeira.espacamentoMourao || 5)} m por linha)</span>
+                  <span className="font-normal" style={{ color: 'var(--color-neutral-600)' }}> (1 a cada {(parseFloat(valores.espEstaca) || cultura.espaldeira.espacamentoMourao || 5)} m por linha)</span>
                   {' '}· ≈ {resultado.formatBRL(resultado.custoEstacas)}
                 </p>
 

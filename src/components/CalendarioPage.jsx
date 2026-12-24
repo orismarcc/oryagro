@@ -556,7 +556,7 @@ export default function CalendarioPage() {
         <p className="text-white/55 text-xs font-semibold uppercase tracking-widest mb-1">Agenda</p>
         <h1 className="font-display text-white text-2xl font-extrabold leading-tight">Calendário</h1>
         <div className="flex items-center gap-3 mt-2 text-[11.5px] font-semibold">
-          {resumo.atrasado > 0 && <span style={{ color: 'var(--color-red-300)' }}>{resumo.atrasado} atrasado{resumo.atrasado !== 1 ? 's' : ''}</span>}
+          {resumo.atrasado > 0 && <span style={{ color: 'var(--color-red-700)' }}>{resumo.atrasado} atrasado{resumo.atrasado !== 1 ? 's' : ''}</span>}
           <span className="text-white/75">{resumo.agendado} agendado{resumo.agendado !== 1 ? 's' : ''}</span>
           <span className="text-white/55">{resumo.feito} feito{resumo.feito !== 1 ? 's' : ''} no mês</span>
         </div>

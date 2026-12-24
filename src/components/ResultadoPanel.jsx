@@ -196,7 +196,7 @@ export default function ResultadoPanel({ resultado, cultura }) {
                 <stop offset="100%" stopColor={cor} stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#a3b8ab' }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#47584d' }} axisLine={false} tickLine={false} />
             <Area type="monotone" dataKey="v" stroke={cor} strokeWidth={2} fill={`url(#grad-${cultura.id})`} dot={{ fill: cor, r: 3 }} />
             <Tooltip content={<CustomTooltip formatBRL={formatBRL} />} />
           </AreaChart>

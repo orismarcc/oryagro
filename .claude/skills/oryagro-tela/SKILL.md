@@ -8,7 +8,7 @@ description: Padrão visual e de comportamento das telas do OryAgro (BoardUI, to
 Regras completas do design system: `AGENTS.md` (BoardUI) + CLAUDE.md §8. Resumo do que mais quebra:
 
 ## Visual
-- **Tema Mata fechada (escuro)**: `src/styles/tema-mata.css`, gerado por `npm run tema`. Escalas espelhadas: 50–200 fundo/borda escuros, 600–900 texto claro. Nada de `#fff`/`bg-white` novo: cartão = `var(--color-card)`, campo rebaixado = `neutral-100`. Letra branca só sobre `background: var(--color-accent-700)` e afins. Mudou cor de cultura → `npm run tema`. Conferir contraste ≥ 4:1 no navegador.
+- **Tema Sálvia (claro, sem branco puro)**: `src/styles/tema.css`, gerado por `npm run tema`. 50–200 fundo/borda claros, 500–900 texto escuro; 100–300 nunca é texto. Nada de `#fff`/`bg-white` novo: cartão = `var(--color-card)`, campo rebaixado = `neutral-100`. Letra branca só sobre `background: var(--color-accent-700)` e afins. Mudou cor de cultura → `npm run tema`. Conferir contraste ≥ 4:1 no navegador.
 - **BoardUI** (`src/components/base/`): botão, input, select, switch, checkbox, tabs, modal, drawer, toast, chip… Tela nova usa esses; faltou → `npx boardui@latest add -y <nome>` (alias `@/`). Avisos = `useToast`.
 - **Cor só por token**: `var(--color-neutral-500)`, `var(--color-accent-700)`, `text-accent-700`… Nunca hex/`hsl()` soltos. Transparência: `color-mix(in srgb, X N%, transparent)`. Exceção (cor literal): recharts, SVG/canvas, Leaflet, PDF — lista `LITERAL` em `scripts/boardui-cores.mjs` (`node scripts/boardui-cores.mjs .` converte).
 - Verde principal = rampa `accent-*` (emerald; `--color-primary` = accent-700). Fonte Inter. Cards `card` / `--radius-card`, fundo `neutral-50`, topo `gradient-hero`. Cultura usa `cultura.cor` + `cultura.emoji`.

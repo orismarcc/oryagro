@@ -88,7 +88,7 @@ export default function LoginPage() {
       <div className="gradient-hero relative overflow-hidden flex-shrink-0">
         {/* Filete dourado no topo — assinatura da identidade */}
         <div className="absolute top-0 left-0 right-0 h-[3px]"
-          style={{ background: 'linear-gradient(90deg, transparent, var(--color-amber-500) 35%, var(--color-amber-400) 65%, transparent)' }} />
+          style={{ background: 'linear-gradient(90deg, transparent, var(--color-accent-300) 35%, var(--color-accent-400) 65%, transparent)' }} />
         <div className="absolute right-6 -bottom-6 pointer-events-none select-none opacity-[0.06]">
           <Sprout size={150} color="white" />
         </div>
@@ -109,7 +109,7 @@ export default function LoginPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] leading-none mb-1"
-                  style={{ color: 'var(--color-amber-600)' }}>Gestão Agrícola</p>
+                  style={{ color: 'var(--color-accent-600)' }}>Gestão Agrícola</p>
                 <h1 className="font-display text-white text-[26px] font-black leading-none tracking-tight">OryAgro</h1>
               </div>
             </div>

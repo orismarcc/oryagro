@@ -27,7 +27,7 @@ export default function SimuladorPage({ onComparar }) {
     <div className="min-h-screen bg-background">
 
       {/* ── Header ── */}
-      <div className="gradient-hero relative">
+      <div className="gradient-hero relative [overflow-x:clip]">
         <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full pointer-events-none"
           style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%)' }} />
         <div className="absolute right-5 bottom-2 pointer-events-none select-none opacity-[0.05]">

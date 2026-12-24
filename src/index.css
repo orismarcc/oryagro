@@ -3,8 +3,8 @@
 /* BoardUI: Tailwind v4 + tokens de cor, sombra, raio (theme.css) e a escala
    tipográfica composta (typography.css). Ver AGENTS.md para as regras. */
 @import "./styles/globals.css";
-/* Tema "Mata fechada" (verde escuro): gerado por npm run tema */
-@import "./styles/tema-mata.css";
+/* Tema "Sálvia": gerado por npm run tema */
+@import "./styles/tema.css";
 
 /*
   OryAgro — sobre o BoardUI

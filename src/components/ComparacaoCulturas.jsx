@@ -879,7 +879,7 @@ export default function ComparacaoCulturas() {
               onClick={() => setSortBy(key)}
               className="text-[11px] font-bold px-3 py-1.5 rounded-full transition-all"
               style={sortBy === key
-                ? { background: 'rgba(255,255,255,0.25)', color: '#fff' }
+                ? { background: 'rgba(255,255,255,0.92)', color: 'var(--color-accent-700)' }
                 : { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.55)' }}
             >
               {label}
@@ -897,7 +897,7 @@ export default function ComparacaoCulturas() {
                 onClick={() => handlePreset(v)}
                 className="text-[11px] font-bold px-2.5 py-1 rounded-full transition-all"
                 style={!useCustom && areaHa === v
-                  ? { background: 'rgba(255,255,255,0.28)', color: '#fff', boxShadow: '0 0 0 1.5px rgba(255,255,255,0.5)' }
+                  ? { background: 'rgba(255,255,255,0.92)', color: 'var(--color-accent-700)' }
                   : { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.55)' }}
               >
                 {v} ha

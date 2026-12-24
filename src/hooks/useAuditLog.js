@@ -10,15 +10,15 @@ const TABELA_META = {
 };
 
 const ACAO_META = {
-  INSERT:      { label: 'criou',       cor: '#4ade80' },
-  UPDATE:      { label: 'alterou',     cor: '#7fb2ff' },
-  DELETE:      { label: 'excluiu',     cor: '#ff9a9a' },
-  SOFT_DELETE: { label: 'arquivou',    cor: '#fbbf24' },
-  RESTORE:     { label: 'restaurou',   cor: '#4ade80' },
+  INSERT:      { label: 'criou',       cor: '#15803d' },
+  UPDATE:      { label: 'alterou',     cor: '#1d4ed8' },
+  DELETE:      { label: 'excluiu',     cor: '#b91c1c' },
+  SOFT_DELETE: { label: 'arquivou',    cor: '#92400e' },
+  RESTORE:     { label: 'restaurou',   cor: '#15803d' },
 };
 
 export function tabelaMeta(t)  { return TABELA_META[t] ?? { label: t, emoji: '📄' }; }
-export function acaoMeta(a)    { return ACAO_META[a]   ?? { label: a, cor: '#bccdc2' }; }
+export function acaoMeta(a)    { return ACAO_META[a]   ?? { label: a, cor: '#47584d' }; }
 
 /**
  * Carrega o histórico de alterações (audit_log) do usuário atual.
