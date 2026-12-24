@@ -368,32 +368,6 @@ export async function loadLotesByPropriedade(propriedadeId) {
   return data || [];
 }
 
-/**
- * Count lotes per property accessible to the current user.
- * Returns an object: { [propriedadeId]: count }
- */
-export async function countLotesByPropriedade() {
-  const userId = await getUserId();
-  if (!userId) return {};
-  // Query via farm_members to get all accessible farm IDs, then count lotes
-  const { data: memberships } = await supabase
-    .from('farm_members')
-    .select('farm_id')
-    .eq('user_id', userId);
-  if (!memberships || memberships.length === 0) return {};
-  const farmIds = memberships.map(m => m.farm_id);
-  const { data, error } = await supabase
-    .from('plantios')
-    .select('propriedade_id')
-    .in('propriedade_id', farmIds);
-  if (error) logDbError('countLotesByPropriedade', error);
-  if (!data) return {};
-  return data.reduce((acc, row) => {
-    acc[row.propriedade_id] = (acc[row.propriedade_id] || 0) + 1;
-    return acc;
-  }, {});
-}
-
 // ── Geometria e irrigação do lote ─────────────────────────────────────────────
 
 /**

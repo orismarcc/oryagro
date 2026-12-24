@@ -65,8 +65,9 @@ function iconeGps(preciso) {
   });
 }
 
-export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly = false }) {
+export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly = false, centro = null, avisar = true }) {
   // captureOnly (ou talhão sem id): não grava no banco — devolve a geometria.
+  // centro: onde abrir o mapa quando o lote ainda não tem lugar (ex.: lotes vizinhos).
   const soCaptura = captureOnly || !talhao?.id;
   const toast = useToast();
   const [modo, setModo] = useState('mapa');
@@ -153,12 +154,13 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
     const el = mapDivRef.current;
     const start = pontos.length ? centroid(pontos)
       : (isValidLatLng(talhao?.latitude, talhao?.longitude) ? { lat: talhao.latitude, lng: talhao.longitude }
-      : { lat: -14.24, lng: -51.93 });
+      : centro ?? { lat: -14.24, lng: -51.93 });
+    const conhecido = pontos.length > 0 || isValidLatLng(talhao?.latitude, talhao?.longitude) || !!centro;
 
     delete L.Icon.Default.prototype._getIconUrl;
 
     const map = L.map(el, { zoomControl: true, attributionControl: true });
-    map.setView([start.lat, start.lng], pontos.length ? 17 : 5);
+    map.setView([start.lat, start.lng], conhecido ? 17 : 5);
 
     const fonte = getFonte(fonteId);
     tileRef.current = L.tileLayer(fonte.url, { maxZoom: fonte.maxZoom, attribution: fonte.attribution }).addTo(map);
@@ -287,7 +289,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
 
     if (soCaptura) {
       onSaved?.(payload);
-      toast.success('Área demarcada!');
+      if (avisar) toast.success('Área demarcada!');
       onClose?.();
       return;
     }
@@ -337,7 +339,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
         <div className="gradient-hero text-white px-4 py-3 flex items-center gap-2 flex-shrink-0">
           <MapPin size={17} />
           <div className="flex-1 min-w-0">
-            <p className="text-[14px] font-bold leading-tight">Localização do talhão</p>
+            <p className="text-[14px] font-bold leading-tight">Terreno do lote</p>
             <p className="text-[10.5px] text-white/70 truncate">{talhao?.nome}</p>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/15"><X size={18} /></button>
@@ -461,7 +463,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
               </div>
 
               <p className="text-[10px] text-muted-foreground mt-2 leading-snug">
-                Vá até cada canto do talhão e marque com o GPS calibrado. Assim o
+                Vá até cada canto do terreno e marque com o GPS calibrado. Assim o
                 contorno não pega os desvios do caminho.
               </p>
             </div>
@@ -471,7 +473,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
           {modo === 'ponto' && (
             <div className="flex flex-col gap-3">
               <p className="text-[11.5px] text-muted-foreground">
-                Marque apenas a coordenada central do talhão. Útil para ativar a previsão do tempo sem desenhar a área.
+                Marque apenas a coordenada do meio do terreno. Útil para ativar a previsão do tempo sem desenhar a área.
               </p>
               <button onClick={usarGpsPonto}
                 className="flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-[12px] text-white" style={{ background: '#007a55' }}>
@@ -520,7 +522,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
             {salvando ? 'Salvando…'
               : modo === 'ponto' ? 'Salvar localização'
               : podeFechar ? `Fechar área e salvar (${area.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ha)`
-              : `Salvar talhão (${area.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ha)`}
+              : `Salvar terreno (${area.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ha)`}
           </button>
         </div>
       </motion.div>

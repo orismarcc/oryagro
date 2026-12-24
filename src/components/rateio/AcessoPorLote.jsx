@@ -54,15 +54,15 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
   return (
     <form onSubmit={enviar} className="flex flex-col gap-2">
       <input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} placeholder="Nome (ex.: Samuel)"
-        className="w-full px-3 py-2.5 rounded-xl text-[13px] outline-none" style={inputStyle} />
-      <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="E-mail da conta dele"
-        className="w-full px-3 py-2.5 rounded-xl text-[13px] outline-none" style={inputStyle} />
+        className="w-full px-3 py-3 rounded-xl text-[16px] outline-none" style={inputStyle} />
+      <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="E-mail da conta da pessoa"
+        className="w-full px-3 py-3 rounded-xl text-[16px] outline-none" style={inputStyle} />
 
-      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mt-1">Quais lotes</p>
-      {ativos(lotes).length === 0 && <p className="text-[12px] text-muted-foreground">Nenhum lote ativo nesta propriedade.</p>}
+      <p className="text-[13px] font-semibold text-foreground mt-1">Quais lotes</p>
+      {ativos(lotes).length === 0 && <p className="text-[12.5px] text-muted-foreground">Nenhum lote ativo nesta propriedade.</p>}
       <div className="flex flex-col gap-1.5">
         {ativos(lotes).map(l => (
-          <label key={l.id} className="flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold cursor-pointer"
+          <label key={l.id} className="flex items-center gap-2 px-3 min-h-11 rounded-xl text-[14px] font-semibold cursor-pointer"
             style={{ background: marcados.has(l.id) ? 'var(--color-accent-100)' : 'var(--color-neutral-100)', border: `1.5px solid ${marcados.has(l.id) ? BRAND : 'var(--color-neutral-200)'}` }}>
             <input type="checkbox" checked={marcados.has(l.id)} onChange={() => toggle(l.id)} />
             <span className="truncate">{nomeLote(l)}</span>
@@ -72,20 +72,20 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
 
       <label className="flex items-start gap-2 text-[12.5px] font-semibold mt-1">
         <input type="checkbox" className="mt-0.5" checked={form.socio} onChange={e => setForm(f => ({ ...f, socio: e.target.checked }))} />
-        <span>Sócio — divide as despesas desses lotes <span className="block text-[11px] font-normal text-muted-foreground">Desmarque para quem só vê e anota (ex.: funcionário).</span></span>
+        <span>Sócio — divide as despesas desses lotes <span className="block text-[12.5px] font-normal text-muted-foreground">Desmarque para quem só vê e anota (ex.: funcionário).</span></span>
       </label>
       <label className="flex items-start gap-2 text-[12.5px] font-semibold">
         <input type="checkbox" className="mt-0.5" checked={form.admin} onChange={e => setForm(f => ({ ...f, admin: e.target.checked }))} />
-        <span>Administrador do lote <span className="block text-[11px] font-normal text-muted-foreground">Pode lançar e editar as despesas desses lotes.</span></span>
+        <span>Administrador do lote <span className="block text-[12.5px] font-normal text-muted-foreground">Pode lançar e editar as despesas desses lotes.</span></span>
       </label>
 
       <button type="submit" disabled={salvando}
-        className="py-2.5 rounded-xl text-[13px] font-bold text-white disabled:opacity-50 flex items-center justify-center gap-1.5"
+        className="min-h-12 rounded-2xl text-[15px] font-bold text-white disabled:opacity-50 flex items-center justify-center gap-1.5"
         style={{ background: BRAND }}>
         {salvando && <Loader2 size={14} className="animate-spin" />} Dar acesso
       </button>
-      {msg && <p className="text-[12px] font-medium px-1" style={{ color: msg.erro ? 'var(--color-red-600)' : 'var(--color-accent-600)' }}>{msg.t}</p>}
-      <p className="text-[11px] text-muted-foreground">
+      {msg && <p className="text-[12.5px] font-medium px-1" style={{ color: msg.erro ? 'var(--color-red-600)' : 'var(--color-accent-600)' }}>{msg.t}</p>}
+      <p className="text-[12.5px] text-muted-foreground">
         Pode dar o acesso antes de a pessoa criar a conta — quando ela entrar com esse e-mail, já verá só esses lotes.
       </p>
     </form>
@@ -118,28 +118,28 @@ export function AcessoLotesLista({ lotes = [], versao = 0 }) {
   const lotePorId = Object.fromEntries(lotes.map(l => [l.id, l]));
 
   const tirar = async (x) => {
-    if (!window.confirm(`Tirar ${x.nome} de ${nomeLote(lotePorId[x.plantio_id])}? As divisões de despesa dele nesse lote também saem.`)) return;
+    if (!window.confirm(`Tirar ${x.nome} de ${nomeLote(lotePorId[x.plantio_id])}? As divisões de despesa dessa pessoa nesse lote também saem.`)) return;
     if (await removeMembro(x.id)) setRecarga(n => n + 1);
   };
 
   if (!pessoas.length) return null;
   return (
-    <div className="mt-4">
-      <p className="section-label mb-2 px-1">Acesso por lote</p>
-      <div className="card divide-y" style={{ borderColor: 'var(--color-neutral-200)' }}>
+    <div>
+      <h2 className="text-[14.5px] font-bold text-foreground mb-2 px-0.5">Por lote</h2>
+      <div className="card divide-y divide-border-button-default">
         {pessoas.map(p => (
           <div key={p.email} className="px-4 py-3">
-            <p className="text-[13px] font-bold truncate">{p.nome}</p>
-            <p className="text-[11px] text-muted-foreground truncate">{p.email} · {p.ativa ? 'conta ativa' : 'aguardando criar a conta'}</p>
+            <p className="text-[14.5px] font-bold truncate">{p.nome}</p>
+            <p className="text-[12.5px] text-muted-foreground truncate">{p.email} · {p.ativa ? 'conta ativa' : 'aguardando criar a conta'}</p>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {p.itens.map(x => (
-                <span key={x.id} className="inline-flex items-center gap-1 text-[11px] font-semibold pl-2 pr-1 py-1 rounded-lg"
+                <span key={x.id} className="inline-flex items-center gap-1 text-[12.5px] font-semibold pl-2.5 rounded-xl"
                   style={{ background: 'var(--color-accent-50)', color: BRAND }}>
                   {nomeLote(lotePorId[x.plantio_id])}
-                  <span className="text-[9.5px] font-bold opacity-80">· {x.participa_rateio === false ? 'acesso' : 'sócio'}</span>
-                  {x.papel === 'admin' && <ShieldCheck size={11} />}
+                  <span className="text-[12.5px] font-bold opacity-80">· {x.participa_rateio === false ? 'acesso' : 'sócio'}</span>
+                  {x.papel === 'admin' && <ShieldCheck size={14} aria-label="administra" />}
                   <button onClick={() => tirar(x)} aria-label={`Tirar ${p.nome} deste lote`}
-                    className="w-5 h-5 flex items-center justify-center rounded hover:bg-red-50"><X size={11} className="text-red-400" /></button>
+                    className="w-11 h-11 flex items-center justify-center"><X size={16} style={{ color: 'var(--color-red-700)' }} aria-hidden="true" /></button>
                 </span>
               ))}
             </div>

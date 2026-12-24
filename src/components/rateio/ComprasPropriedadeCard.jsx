@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Plus, ShoppingCart } from 'lucide-react';
 import { loadComprasPropriedade, loadComprovantes } from '../../hooks/useRateio';
 import { CULTURAS } from '../../data/culturas';
+import Pressable from '../movimento/Pressable';
 import CompraPropriedadeSheet from './CompraPropriedadeSheet';
 import DespesaExtras from './DespesaExtras';
 
@@ -45,27 +46,25 @@ export default function ComprasPropriedadeCard({ propriedade, lotes = [], podeLa
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2.5 px-0.5">
-        <p className="section-label">Compras da propriedade</p>
-        {podeLancar && (
-          <button onClick={() => setAberto(true)} className="flex items-center gap-1 text-[12px] font-bold" style={{ color: BRAND }}>
-            <Plus size={14} /> Lançar compra
-          </button>
-        )}
-      </div>
+      {podeLancar && (
+        <Pressable tecla tamanho="grande" onClick={() => setAberto(true)} style={{ background: BRAND }}
+          className="w-full mb-4 rounded-2xl text-[15px] font-bold text-white flex items-center justify-center gap-2">
+          <Plus size={18} aria-hidden="true" /> Lançar compra
+        </Pressable>
+      )}
       {compras.length === 0 ? (
-        <button onClick={() => podeLancar && setAberto(true)} className="card w-full p-4 flex items-center gap-3 text-left">
-          <ShoppingCart size={18} style={{ color: BRAND }} />
-          <p className="text-[12.5px] text-muted-foreground">
-            Comprou algo para a fazenda (calcário, adubo, serviço)? Lance aqui uma vez e distribua entre os lotes.
+        <div className="card p-4 flex items-center gap-3">
+          <ShoppingCart size={20} className="flex-shrink-0" style={{ color: BRAND }} aria-hidden="true" />
+          <p className="text-[13.5px] text-muted-foreground">
+            {podeLancar ? 'Comprou algo para o sítio todo, como calcário, adubo ou serviço? Lance uma vez só e divida entre os lotes.' : 'Nenhuma compra dividida ainda.'}
           </p>
-        </button>
+        </div>
       ) : (
         <div className="flex flex-col gap-2">
           {visiveis.map(c => (
             <div key={c.id} className="card p-3.5">
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[13.5px] font-bold truncate">{c.produto || c.descricao || c.subcategoria || c.categoria}</p>
+                <p className="text-[14px] font-bold leading-snug">{c.produto || c.descricao || c.subcategoria || c.categoria}</p>
                 <p className="text-[14px] font-extrabold flex-shrink-0" style={{ color: BRAND }}>{fmtBRL(c.valor)}</p>
               </div>
               <p className="text-[12px] text-muted-foreground">
@@ -88,7 +87,7 @@ export default function ComprasPropriedadeCard({ propriedade, lotes = [], podeLa
             </div>
           ))}
           {compras.length > 4 && (
-            <button onClick={() => setTodas(t => !t)} className="text-[12px] font-bold py-1" style={{ color: BRAND }}>
+            <button onClick={() => setTodas(t => !t)} className="min-h-11 text-[13.5px] font-bold" style={{ color: BRAND }}>
               {todas ? 'Mostrar menos' : `Ver todas (${compras.length})`}
             </button>
           )}

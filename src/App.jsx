@@ -201,12 +201,10 @@ function AppInner({ session, displayName, signOut }) {
   const [compradoresFrom, setCompradoresFrom] = useState('mais'); // de onde abriu Compradores (para o Voltar)
   const [propriedades, setPropriedades] = useState([]);
   const [allLotes, setAllLotes] = useState([]);
-  const refreshPropriedadesRef = useRef(null);
   // De onde cada tela de detalhe foi aberta — o "voltar" retorna para lá.
   const [loteOpenedFrom, setLoteOpenedFrom]       = useState('dashboard');
   const [pickerOpenedFrom, setPickerOpenedFrom]   = useState('dashboard');
   const [culturaOpenedFrom, setCulturaOpenedFrom] = useState('dashboard');
-  const [estoqueOpenedFrom, setEstoqueOpenedFrom] = useState(null);
 
   // Reseta scroll ao trocar de tela (scrollTop no contêiner real + rAF pós-render).
   useEffect(() => {
@@ -227,7 +225,6 @@ function AppInner({ session, displayName, signOut }) {
   useEffect(() => {
     if (!session) return;
     refreshDados();
-    refreshPropriedadesRef.current = refreshDados;
   }, [session, refreshDados]);
 
   // Depois de anotar: o banco pode ter mudado o lote aberto (ex.: transplante muda
@@ -311,10 +308,8 @@ function AppInner({ session, displayName, signOut }) {
   // A propriedade pode ser aberta pelo Início ou por Mais → Propriedades; o voltar respeita a origem.
   const [propriedadeOrigem, setPropriedadeOrigem] = useState('propriedades');
   const handleSelectPropriedade = (p, origem = 'propriedades') => { setPropriedadeOrigem(origem); setSelectedPropriedade(p); setMainView('propriedade'); };
+  const aposCriarPropriedade = (p) => { refreshDados(); handleSelectPropriedade(p); };
   const handleBackFromPropriedade = () => { setSelectedPropriedade(null); setMainView(propriedadeOrigem); };
-
-  // ── Estoque: aba da barra, ou aberto de dentro de uma propriedade ──
-  const abrirEstoque = (origem = null) => { setEstoqueOpenedFrom(origem); setMainView('estoque'); };
 
   const cultura = culturaId ? CULTURAS[culturaId] : null;
 
@@ -325,6 +320,8 @@ function AppInner({ session, displayName, signOut }) {
   const ADMIN_ONLY_VIEWS = ['financeiro', 'compradores'];
   const navegarMais = (view) => {
     if (ADMIN_ONLY_VIEWS.includes(view) && !isGlobalAdmin) return;
+    // Com uma propriedade só, abre direto nela.
+    if (view === 'propriedades' && propriedades.length === 1) { handleSelectPropriedade(propriedades[0], 'mais'); return; }
     if (view === 'propriedades') setSelectedPropriedade(null);
     irPara(view);
   };
@@ -376,7 +373,7 @@ function AppInner({ session, displayName, signOut }) {
                   onAddLote={() => handleAddLote('dashboard')}
                   onSelectLote={(l) => abrirLote(l, 'dashboard')}
                   onSelectPropriedade={(p) => handleSelectPropriedade(p, 'dashboard')}
-                  onGoEstoque={() => abrirEstoque(null)}
+                  onGoEstoque={() => setMainView('estoque')}
                   onGoAgenda={() => irPara('calendario')}
                   onGoCompradores={isGlobalAdmin ? () => { setCompradoresFrom('dashboard'); irPara('compradores'); } : null}
                   userName={displayName}
@@ -386,7 +383,6 @@ function AppInner({ session, displayName, signOut }) {
               {mainView === 'estoque' && (
                 <EstoquePage
                   propriedadeId={propriedadePadrao?.id ?? null}
-                  onBack={estoqueOpenedFrom === 'propriedade' ? () => setMainView('propriedade') : undefined}
                 />
               )}
               {mainView === 'mais' && (
@@ -443,7 +439,7 @@ function AppInner({ session, displayName, signOut }) {
                 <PropriedadesPage
                   onBack={voltarMais}
                   onSelectPropriedade={handleSelectPropriedade}
-                  onRefreshNeeded={() => refreshPropriedadesRef.current?.()}
+                  onCriada={aposCriarPropriedade}
                 />
               )}
               {mainView === 'propriedade' && selectedPropriedade && (
@@ -452,8 +448,13 @@ function AppInner({ session, displayName, signOut }) {
                   userRole={userRole}
                   onBack={handleBackFromPropriedade}
                   onSelectLote={(l) => abrirLote(l, 'propriedade')}
-                  onGoEstoque={() => abrirEstoque('propriedade')}
                   onAddLote={handleAddLoteFromPropriedade}
+                  onMudou={(p) => {
+                    if (p) setSelectedPropriedade(s => (s?.id === p.id ? { ...s, ...p } : s));
+                    refreshDados();
+                  }}
+                  onCriada={aposCriarPropriedade}
+                  onExcluida={() => { setSelectedPropriedade(null); refreshDados(); irPara(propriedades.length === 2 ? 'mais' : 'propriedades'); }}
                 />
               )}
               </Suspense>
@@ -463,7 +464,6 @@ function AppInner({ session, displayName, signOut }) {
 
         {/* ── Barra inferior: 4 destinos + Anotar no centro ── */}
         <BarraInferior aba={abaAtiva} cor={corAtiva} onNav={(v) => {
-          if (v === 'estoque') { abrirEstoque(null); setCulturaId(null); return; }
           if (v === 'mais' && VIEWS_MAIS.includes(mainView) && mainView !== 'mais') { irPara('mais'); return; }
           irPara(v);
         }} />

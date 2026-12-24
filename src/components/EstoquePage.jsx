@@ -4,7 +4,7 @@
  * (Usei · Comprei · contagem · histórico).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { deleteInsumo, loadEstoque } from '../hooks/useGestao';
 import { useAnotar } from '../context/AnotarContext';
 import { useFarm } from '../context/FarmContext';
@@ -24,7 +24,7 @@ const COR_SALDO = { acabou: 'var(--color-red-700)', acabando: 'var(--color-amber
 const BUSCA_A_PARTIR = 9; // com poucos produtos a busca só ocupa espaço
 const fmtBRL = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
-export default function EstoquePage({ propriedadeId = null, onBack }) {
+export default function EstoquePage({ propriedadeId = null }) {
   const { getUserRole } = useFarm();
   const { versao } = useAnotar();
   const toast = useToast();
@@ -59,11 +59,6 @@ export default function EstoquePage({ propriedadeId = null, onBack }) {
     <div className="min-h-screen bg-background">
       <div className="gradient-hero px-5 pb-5" style={{ paddingTop: 'var(--hero-pad-top)' }}>
         <div className="max-w-2xl mx-auto flex items-center gap-2">
-          {onBack && (
-            <Pressable onClick={onBack} aria-label="Voltar" className="-ml-2 w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full text-white">
-              <ArrowLeft size={21} aria-hidden="true" />
-            </Pressable>
-          )}
           <div className="flex-1 min-w-0">
             <h1 className="text-white text-[21px] font-bold leading-tight">Estoque</h1>
             <p className="text-white/65 text-[13px]">
