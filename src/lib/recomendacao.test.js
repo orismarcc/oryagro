@@ -170,3 +170,24 @@ describe('intervalo mínimo em toda a recomendação', () => {
     expect(fev.filter(i => i.novaData).every(i => /Afastada/.test(i.motivo))).toBe(true);
   });
 });
+
+describe('data marcada pelo produtor', () => {
+  const feitoNo = ativ().filter(a => a.status === 'feito').concat(
+    R('Foliar — Crop Set (bioestimulante) nº 1', 'Crop Set', 'adubacao_foliar', 'feito', '2026-12-05'),
+    R('Foliar — Crop Set (bioestimulante) nº 2', 'Crop Set', 'adubacao_foliar', 'agendado', '2026-12-26'),
+  );
+  const r = gerarRecomendacao({ lote: marac, cultura: CULTURAS.maracuja, atividades: feitoNo, hoje: '2026-12-24' });
+  const todos = Object.values(r).filter(Array.isArray).flat().filter(i => i?.etapa);
+  const de = (t) => todos.find(i => i.etapa.includes(t));
+
+  it('a sugestão se afasta dela, e não o contrário', () => {
+    const cs2 = de('Crop Set (bioestimulante) (nº 2)');
+    expect(cs2?.novaData ?? '2026-12-26').toBe('2026-12-26');
+    const flp = todos.filter(i => /Liqui Plex/.test(i.etapa) && i.estado !== 'pulada');
+    flp.forEach(i => expect(Math.abs(diffDias(i.novaData || i.prevista, '2026-12-26'))).toBeGreaterThanOrEqual(3));
+  });
+  it('a nº 3, que cairia um dia antes ou depois, é pulada; a nº 4 segue', () => {
+    expect(r.proximas.some(i => i.etapa.includes('Crop Set (bioestimulante) (nº 3)'))).toBe(false);
+    expect(r.proximas.some(i => i.etapa.includes('Crop Set (bioestimulante) (nº 4)'))).toBe(true);
+  });
+});

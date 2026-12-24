@@ -28,6 +28,8 @@ import TarefaDestaque from './inicio/TarefaDestaque';
 import LinhaInicio from './inicio/LinhaInicio';
 import Recolher from './inicio/Recolher';
 import Logo from './Logo';
+import { useFarm } from '../context/FarmContext';
+import { can, FARM_ACTIONS } from '../lib/permissions';
 import PendenciasCard from './rateio/PendenciasCard';
 import ContasPagarCard from './rateio/ContasPagarCard';
 import PropriedadeResumoCard from './PropriedadeResumoCard';
@@ -51,6 +53,7 @@ const fmtQ = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3
 
 export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade, onGoEstoque, onGoAgenda, onGoCompradores, userName }) {
   const { anotar, versao } = useAnotar();
+  const { getUserRole } = useFarm();
 
   const [lotes, setLotes]         = useState([]);
   const [todosLotes, setTodosLotes] = useState([]); // inclui concluídos (contagem no cartão da propriedade)
@@ -105,6 +108,8 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
 
   const lotePorId = useMemo(() => Object.fromEntries(lotes.map(l => [l.id, l])), [lotes]);
   const idsProps = new Set(props.map(p => p.id));
+  // Quem só participa de um lote (convite) não cria lote no sítio dos outros.
+  const podeCriarLote = !props.length || props.some(p => can(getUserRole(p.id), FARM_ACTIONS.CREATE_LOT));
   const semPropriedade = lotes.filter(l => !l.propriedade_id || !idsProps.has(l.propriedade_id));
 
   // Para fazer: agendados até 7 dias à frente (inclui atrasados)
@@ -216,7 +221,7 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
             {/* ── Propriedades (toque abre a propriedade com os lotes dela) ── */}
             {props.length > 0 && (
               <ListaItem indice={2} className="mt-5 mb-5">
-                <TituloSecao acao="Novo lote" onAcao={onAddLote}>{props.length === 1 ? 'Sua propriedade' : 'Suas propriedades'}</TituloSecao>
+                <TituloSecao acao={podeCriarLote ? 'Novo lote' : null} onAcao={onAddLote}>{props.length === 1 ? (podeCriarLote ? 'Sua propriedade' : 'Propriedade') : (podeCriarLote ? 'Suas propriedades' : 'Propriedades')}</TituloSecao>
                 <div className="grid gap-2.5">
                   {props.map(p => (
                     <PropriedadeResumoCard key={p.id} propriedade={p}

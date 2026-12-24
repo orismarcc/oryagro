@@ -113,9 +113,9 @@ export default function AjustesConta({ cultura, ajustes, pagos, r, media, mudar,
     ) },
     { id: 'gastos', Icon: Users, tom: 'purple', titulo: 'Mão de obra e outros', sub: total('Mão de Obra', 'Embalagem', 'Transporte', 'Defensivos', 'Energia'), corpo: (
       <>
-        <p className="text-[13px] text-muted-foreground mb-2">Tudo {por}.</p>
+        {num('maoObraMes', 'Mão de obra, por mês', { prefixo: 'R$', nota: `${reaisCurto(custo('Mão de Obra'))} ${tempo.perene ? 'por ano' : 'no ciclo'}, igual para qualquer tamanho de área` })}
+        <p className="text-[13px] text-muted-foreground mt-4 mb-2">Os outros são {por}.</p>
         <div className="grid grid-cols-2 gap-2.5 items-start">
-          {num('modObra', 'Mão de obra', { prefixo: 'R$', padrao: padrao.modObra * porArea, nota: 'Ponha 0 se for você quem faz' })}
           {num('custoTransporte', 'Frete', { prefixo: 'R$' })}
           {num('custoEmbalagem', 'Embalagem', { prefixo: 'R$' })}
           {num('custoDefensivos', 'Remédio para praga', { prefixo: 'R$' })}

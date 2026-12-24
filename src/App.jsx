@@ -6,6 +6,7 @@ import CulturaPage from './components/CulturaPage';
 import LotePage from './components/LotePage';
 import LoginPage from './components/LoginPage';
 import NovaSenhaPage from './components/NovaSenhaPage';
+import ConvitePage from './components/ConvitePage';
 import PropriedadesPage from './components/PropriedadesPage';
 import PropriedadePage from './components/PropriedadePage';
 import MigrationWizard from './components/MigrationWizard';
@@ -24,6 +25,7 @@ const CompradoresPage   = lazy(() => import('./components/CompradoresPage'));
 import InstallPWA from './components/InstallPWA';
 import { CULTURAS } from './data/culturas';
 import { useAuth } from './hooks/useAuth';
+import { useConviteAberto } from './hooks/useConvites';
 import { loadPropriedades, loadTodosLotes, loadLote } from './hooks/useSupabaseSync';
 import { FarmProvider, useFarm } from './context/FarmContext';
 import { ToastProvider, useToast } from './context/ToastContext';
@@ -40,8 +42,9 @@ const BRAND = 'var(--color-accent-700)';
 
 export default function App() {
   const { session, loading: authLoading, displayName, signOut, linkSenha, encerrarLinkSenha } = useAuth();
+  const { codigo, convite, fechar: fecharConvite } = useConviteAberto();
 
-  if (authLoading) {
+  if (authLoading || convite === undefined) {
     return (
       <ToastProvider>
         <div className="min-h-screen bg-background flex items-center justify-center">
@@ -54,7 +57,7 @@ export default function App() {
   if (!session) {
     return (
       <ToastProvider>
-        <LoginPage linkFalhou={linkSenha === 'falhou'} />
+        <LoginPage linkFalhou={linkSenha === 'falhou'} codigo={codigo} convite={convite} />
       </ToastProvider>
     );
   }
@@ -63,6 +66,15 @@ export default function App() {
     return (
       <ToastProvider>
         <NovaSenhaPage onPronto={encerrarLinkSenha} />
+      </ToastProvider>
+    );
+  }
+
+  if (convite) {
+    return (
+      <ToastProvider>
+        <ConvitePage codigo={codigo} convite={convite} email={session.user.email}
+          onPronto={() => fecharConvite()} onDepois={() => fecharConvite(convite.situacao !== 'erro')} onOutraConta={signOut} />
       </ToastProvider>
     );
   }

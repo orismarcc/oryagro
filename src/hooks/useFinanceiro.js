@@ -20,13 +20,11 @@ export async function loadDreRawData() {
     supabase
       .from('vendas')
       .select('id, plantio_id, comprador_id, data, quantidade, unidade, preco_unitario, destino')
-      .eq('user_id', userId)
       .order('data', { ascending: false }),
 
     supabase
       .from('estoque_movimentos')
       .select('id, plantio_id, insumo_id, quantidade, data, tipo, estoque_insumos(preco_unitario, nome, unidade)')
-      .eq('user_id', userId)
       .eq('tipo', 'saida')
       .order('data', { ascending: false }),
 

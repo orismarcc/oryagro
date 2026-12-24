@@ -17,7 +17,9 @@
  *     duas caem perto, a de depois é afastada para frente (no máximo
  *     MAX_AFASTAR dias — a planta não muda de fase nisso), e o cálcio vai por
  *     último (nunca no mesmo dia que fosfato ou sulfato: precipitam juntos).
- *     Fora isso, as etapas futuras ficam na data do guia.
+ *     Fora isso, as etapas futuras ficam na data do guia. A data que o produtor
+ *     marcou na Agenda não muda por causa de uma sugestão, e a próxima da série
+ *     é pulada se cair a menos de meio intervalo da anterior.
  *  5. Cada etapa traz alternativas (outro adubo/foliar, outro modo de aplicar)
  *     com dose equivalente — ver alternativas.js — e a análise de solo do lote,
  *     quando existe, entra nos avisos e na ordem das opções.
@@ -228,8 +230,9 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
       return { ...base, estado: 'remanejar', novaData: e.prevista,
         motivo: `Estava agendado para ${fmtBR(agend.data_prevista)}; pela idade real da planta a data certa é ${fmtBR(e.prevista)}.` };
     }
+    // Remarcada pelo produtor para hoje ou depois: vale a data dele, mesmo com a do guia já vencida.
+    if (agend && agend.data_prevista >= hoje) return { ...base, estado: 'agendada' };
     const passou = e.prevista < hoje || (agend && agend.data_prevista < hoje);
-    if (agend && !passou) return { ...base, estado: 'agendada' };
     if (!passou) {
       return { ...base, estado: diffDias(e.prevista, hoje) <= horizonte ? 'proxima' : 'futura' };
     }
@@ -280,13 +283,28 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
   const aPosicionar = itens
     .filter(i => ['recuperar', 'remanejar', 'agendada', 'proxima', 'futura'].includes(i.estado))
     .map(i => ({ i, d: candidata(i), ca: TEM_CALCIO.test(`${i.etapa} ${i.produto || ''}`) }))
-    .sort((a, b) => a.d.localeCompare(b.d) || Number(a.ca) - Number(b.ca) || a.i._e._i - b.i._e._i);
+    // a data que o produtor marcou vem primeiro: são as sugestões que se afastam dela
+    .sort((a, b) => Number(b.i.estado === 'agendada') - Number(a.i.estado === 'agendada')
+      || a.d.localeCompare(b.d) || Number(a.ca) - Number(b.ca) || a.i._e._i - b.i._e._i);
 
   const postos = [...fixos];
   const perto = (data, grupo) => postos.find(o => o.grupo === grupo && Math.abs(diffDias(o.data, data)) < INTERVALO_MIN[grupo]);
 
+  // Última vez de cada série (feita ou já posicionada), para não repetir a dose cedo demais
+  const daSerie = itens.filter(i => i.serie && i.estado === 'feita' && i.registroData)
+    .map(i => ({ chave: i.serie.chave, n: i.serie.n, data: i.registroData }));
+
   for (const { i, d: d0 } of aPosicionar) {
     const grupo = grupoDaCategoria(i.categoria);
+    if (i.serie && (i.estado === 'proxima' || i.estado === 'futura')) {
+      const passo = intervaloSerie(i._e) || 0;
+      const colada = daSerie.find(x => x.chave === i.serie.chave && x.n < i.serie.n && diffDias(d0, x.data) < passo / 2);
+      if (colada) {
+        i.estado = 'pulada';
+        i.motivo = `Muito perto da nº ${colada.n} (${fmtBR(colada.data)}): siga com a próxima desta série.`;
+        continue;
+      }
+    }
     let d = d0;
     let motivoConflito = null;
     if (INTERVALO_MIN[grupo] > 0) {
@@ -320,6 +338,7 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
         if (i.estado === 'remanejar') i.motivo = `${porque}`;
       }
     }
+    if (i.serie) daSerie.push({ chave: i.serie.chave, n: i.serie.n, data: i.novaData || d });
     postos.push({ data: i.novaData || d, grupo, nome: i.etapa.replace(/\s*\(n[ºo°]\s*\d+\)\s*$/i, '') });
   }
   // Próximas × ciclo pela data final (já espaçada)

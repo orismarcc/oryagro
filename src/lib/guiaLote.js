@@ -6,6 +6,9 @@
  * `dias` = quantos dias a etapa anda em relação ao guia (não é data fixa: se o
  * transplante atrasar, ela continua acompanhando a idade da planta).
  * `colheita` = dias do plantio à 1ª colheita, para as previsões do app.
+ * A chave especial `_trocas` põe outro produto numa etapa que se repete:
+ *   { _trocas: { "Foliar — Crop Set (bioestimulante)": { etapa, produto, dose } } }
+ * (o nome sem o "(nº 3)", que continua). A chave da etapa segue a do guia.
  */
 import { somaDias } from './guia';
 
@@ -25,6 +28,7 @@ export const levaSeguintes = (e) => e.fase === 'viveiro' && e.tipo === 'especial
 /** Dá a cada etapa uma chave que não depende do dia, e aplica o que foi mudado no lote. */
 export function aplicarAjustes(lista, lote) {
   const ajustes = ajustesDoLote(lote);
+  const trocas = ajustes._trocas || {};
   const vistas = new Map();
   const colheita = lista.find(e => e.tipo === 'colheita');
   return lista.map(e => {
@@ -32,6 +36,9 @@ export function aplicarAjustes(lista, lote) {
     const n = (vistas.get(nome) || 0) + 1;
     vistas.set(nome, n);
     const chave = n > 1 ? `${nome}#${n}` : nome;
+    const [, serie, numero] = String(e.etapa).match(/^(.*?)(\s*\(n[ºo°]\s*\d+\))?$/i) || [];
+    const t = trocas[serie];
+    if (t) e = { ...e, etapa: `${t.etapa}${numero || ''}`, produto: t.produto, dose: t.dose, descricao: t.descricao || '', trocada: serie };
     const base = { ...e, chave, ...(e === colheita ? { primeiraColheita: true } : {}) };
     const a = ajustes[chave];
     if (!a) return base;
@@ -83,6 +90,9 @@ export function voltarEtapa(ajustes, chave) {
   delete out[chave];
   return out;
 }
+
+/** Desfazer doses e dias não desfaz a troca de produto (é decisão de compra, não de data). */
+export const soTrocas = (ajustes) => (ajustes?._trocas ? { _trocas: ajustes._trocas } : {});
 
 /** "30 g/planta" → { antes: '', numero: '30', depois: ' g/planta' }; null se houver mais de um número. */
 export function partesDoTexto(dose) {

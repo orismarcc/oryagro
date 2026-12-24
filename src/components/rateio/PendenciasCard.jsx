@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { loadPendencias, quitarRateio, acertarPendencias, desfazerAcerto } from '../../hooks/useRateio';
 import { agruparPendencias } from '../../lib/notaCompra';
 import { compensarPendencias, totalLiquidoPorPessoa } from '../../lib/compensacao';
+import { useFarm } from '../../context/FarmContext';
 import { useToast } from '../../context/ToastContext';
 import LinhaInicio from '../inicio/LinhaInicio';
 import Recolher from '../inicio/Recolher';
@@ -22,6 +23,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /** Uma pendência (ou a parte da pessoa numa compra com vários itens), com "Quitar". */
 function LinhaParte({ r, lotePorId, quitando, onQuitar, mostrarCredor = true }) {
+  const { isGlobalAdmin: podeAcertar } = useFarm();
   const d = r.despesa || {};
   const lote = lotePorId[d.plantio_id];
   return (
@@ -37,17 +39,18 @@ function LinhaParte({ r, lotePorId, quitando, onQuitar, mostrarCredor = true }) 
           {lote ? ` · ${lote.nome || 'lote'}` : ''}
         </p>
       </div>
-      <button onClick={() => onQuitar(r)} disabled={quitando === r.id}
+      {podeAcertar && <button onClick={() => onQuitar(r)} disabled={quitando === r.id}
         className="min-h-11 flex items-center gap-1 px-2.5 rounded-xl text-[12px] font-bold"
         style={{ color: 'var(--color-accent-700)', border: '1px solid var(--color-accent-300)' }}>
         {quitando === r.id ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Quitar
-      </button>
+      </button>}
     </div>
   );
 }
 
 export default function PendenciasCard({ lotePorId = {}, versao, onMudou, abertoInicial = false }) {
   const toast = useToast();
+  const { isGlobalAdmin: podeAcertar } = useFarm(); // só o administrador da propriedade; o banco confere de novo
   const [itens, setItens] = useState([]);
   const [aberto, setAberto] = useState(abertoInicial);
   const [quitando, setQuitando] = useState(null);
@@ -126,7 +129,7 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou, aberto
         titulo={total > 0 ? `${fmtBRL(total)} para acertar` : itens.length ? 'Pendências que se anulam' : 'Acerto feito'}
         sub={porPessoa.length
           ? porPessoa.map(p => `${p.nome} ${fmtBRL(p.total)}`).join(' · ')
-          : itens.length ? 'Toque para acertar' : 'Toque para ver ou desfazer'} />
+          : itens.length ? (podeAcertar ? 'Toque para acertar' : 'Toque para ver') : 'Toque para ver ou desfazer'} />
 
       <Recolher aberto={aberto}>
         <div className="px-3 py-3 flex flex-col gap-1.5" style={{ background: 'var(--color-orange-50)' }}>
@@ -135,11 +138,11 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou, aberto
               style={{ background: 'var(--color-accent-50)', border: '1px solid var(--color-accent-200)' }}>
               <Check size={14} style={{ color: 'var(--color-accent-700)' }} />
               <p className="flex-1 min-w-0 text-[12px] font-bold" style={{ color: 'var(--color-accent-800)' }}>{a.texto}</p>
-              <button onClick={() => desfazer(a)} disabled={quitando === a.id}
+              {podeAcertar && <button onClick={() => desfazer(a)} disabled={quitando === a.id}
                 className="min-h-11 flex items-center gap-1 px-2 rounded-xl text-[12px] font-bold"
                 style={{ color: 'var(--color-accent-800)' }}>
                 {quitando === a.id ? <Loader2 size={12} className="animate-spin" /> : <Undo2 size={12} />} Desfazer
-              </button>
+              </button>}
             </div>
           ))}
 
@@ -151,7 +154,7 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou, aberto
             return (
               <div key={p.chave} className="bg-white rounded-xl overflow-hidden">
                 <div className="flex items-center gap-2 px-3 py-2">
-                  <button onClick={() => alternarDetalhe(p.chave)} className="flex-1 min-w-0 text-left">
+                  <button onClick={() => alternarDetalhe(p.chave)} className="flex-1 min-w-0 min-h-11 text-left">
                     <p className="text-[12.5px] font-bold leading-snug">
                       {p.valor > 0
                         ? `${p.devedor.nome} deve ${fmtBRL(p.valor)} a ${p.credor.nome}`
@@ -165,12 +168,12 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou, aberto
                       {' · '}{vendo ? 'ocultar' : 'ver'}
                     </p>
                   </button>
-                  <button onClick={() => acertar(p)} disabled={quitando === p.chave}
+                  {podeAcertar && <button onClick={() => acertar(p)} disabled={quitando === p.chave}
                     className="min-h-11 flex items-center gap-1 px-3 rounded-xl text-[12px] font-bold text-white"
                     style={{ background: esperando ? 'var(--color-accent-800)' : 'var(--color-accent-600)' }}>
                     {quitando === p.chave ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
                     {esperando ? 'Confirmar' : 'Acertar'}
-                  </button>
+                  </button>}
                 </div>
                 {esperando && (
                   <p className="px-3 pb-2 text-[12px]" style={{ color: 'var(--color-accent-800)' }}>
@@ -201,6 +204,7 @@ export default function PendenciasCard({ lotePorId = {}, versao, onMudou, aberto
           })}
 
           {outras.map(r => <LinhaParte key={r.id} r={r} lotePorId={lotePorId} quitando={quitando} onQuitar={quitar} />)}
+          {!podeAcertar && <p className="px-1 pt-1 text-[12.5px] text-muted-foreground">Quem marca como pago é o administrador da propriedade.</p>}
         </div>
       </Recolher>
     </div>

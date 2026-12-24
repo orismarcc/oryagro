@@ -4,7 +4,7 @@ import { etapasDoLote } from './etapasLote';
 import { gerarRecomendacao } from './recomendacao';
 import { resolveLifecycle } from './lifecycle';
 import { diaColheitaGuia } from './projecaoMix';
-import { mudarEtapa, voltarEtapa, partesDoTexto, trocarDoseNoTexto, podePular, podeMudarData, diasColheitaDoLote } from './guiaLote';
+import { mudarEtapa, soTrocas, voltarEtapa, partesDoTexto, trocarDoseNoTexto, podePular, podeMudarData, diasColheitaDoLote } from './guiaLote';
 
 const abacaxi = { id: 'a', nome: 'Abacaxi', cultura_id: 'abacaxi', data_plantio: '2026-12-16', metodo_propagacao: 'direto', total_plantas: 3500, area_ha: 0.1 };
 const marac = { id: 'm', nome: 'Maracujá', cultura_id: 'maracuja', data_plantio: '2026-08-10', metodo_propagacao: 'semente', total_plantas: 440, area_ha: 0.44 };
@@ -12,6 +12,34 @@ const transplante = { id: 't', etapa: 'Transplante ao campo', produto: 'Mudas', 
 const recDe = (lote, atividades = [], hoje = '2026-12-24') => gerarRecomendacao({ lote, cultura: CULTURAS[lote.cultura_id], atividades, hoje });
 const itens = (lote, ...r) => recDe(lote, ...r).itens.map(i => ({ ...i, data: i.prevista }));
 const com = (lote, guia_ajustes) => ({ ...lote, guia_ajustes });
+
+const CROP = 'Foliar — Crop Set (bioestimulante)';
+const trocaCrop = { _trocas: { [CROP]: { etapa: 'Foliar — Super Amino (bioestimulante)', produto: 'Super Amino', dose: '100 mL / 20 L de água' } } };
+
+describe('troca de produto no guia do lote', () => {
+  it('todas as aplicações trocam de nome, produto e dose, e as datas e chaves não mudam', () => {
+    const antes = itens(marac, [transplante]);
+    const depois = itens(com(marac, trocaCrop), [transplante]);
+    expect(depois.filter(i => /crop set/i.test(`${i.etapa} ${i.produto}`))).toEqual([]);
+    expect(depois.filter(i => i.produto === 'Super Amino').length).toBe(antes.filter(i => /crop set/i.test(i.etapa)).length);
+    const porChave = Object.fromEntries(antes.map(i => [i.chave, i.prevista]));
+    depois.forEach(i => expect(porChave[i.chave]).toBe(i.prevista));
+  });
+  it('reconhece a nº 1 já feita e a nº 2 da Agenda com o nome novo', () => {
+    const r = (n, x) => ({ id: `sa${n}`, etapa: `Foliar — Super Amino (bioestimulante) nº ${n}`, produto: 'Super Amino', categoria: 'adubacao_foliar', ...x });
+    const l = itens(com(marac, trocaCrop), [transplante, r(1, { status: 'feito', data_execucao: '2026-12-05' }), r(2, { status: 'agendado', data_prevista: '2026-12-10' })]);
+    const de = (n) => l.find(i => i.etapa === `Foliar — Super Amino (bioestimulante) (nº ${n})`);
+    expect(de(1).estado).toBe('feita');
+    expect(de(2).registro?.id ?? de(2).registroId).toBe('sa2');
+  });
+  it('dose mudada por cima da troca vale, e desfazer tudo mantém o produto', () => {
+    const e = itens(com(marac, trocaCrop), [transplante]).find(i => i.produto === 'Super Amino');
+    const aj = mudarEtapa({ ajustes: trocaCrop, etapa: e, novo: { dose: '50 mL / 20 L de água' }, dataPlantio: marac.data_plantio });
+    expect(itens(com(marac, aj), [transplante]).find(i => i.chave === e.chave)).toMatchObject({ produto: 'Super Amino', dose: '50 mL / 20 L de água' });
+    expect(soTrocas(aj)).toEqual(trocaCrop);
+    expect(soTrocas({})).toEqual({});
+  });
+});
 
 describe('guia por lote', () => {
   it('toda etapa de toda cultura tem chave única e sem mudança fica igual', () => {

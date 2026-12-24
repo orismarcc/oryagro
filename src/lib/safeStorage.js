@@ -40,12 +40,17 @@ export function set(chave, valor) {
 }
 
 /** Lê uma chave. Nunca lança — devolve o fallback em qualquer erro. */
-function get(chave, fallback = null) {
+export function get(chave, fallback = null) {
   if (!disponivel) return fallback;
   try {
     const v = localStorage.getItem(chave);
     return v === null ? fallback : v;
   } catch { return fallback; }
+}
+
+/** Apaga uma chave. Nunca lança. */
+export function remove(chave) {
+  try { localStorage.removeItem(chave); } catch { /* ignora */ }
 }
 
 /** Lê e faz JSON.parse com segurança. */

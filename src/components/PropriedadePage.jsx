@@ -78,6 +78,7 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
     propriedade.descricao,
   ].filter(Boolean).join(' · ');
 
+  const podeCriarLote = can(userRole, FARM_ACTIONS.CREATE_LOT);
   const podeEditar = can(userRole, FARM_ACTIONS.EDIT_FARM);
   const podeExcluir = can(userRole, FARM_ACTIONS.DELETE_ANY);
   const podeDesenhar = can(userRole, FARM_ACTIONS.EDIT_LOT);
@@ -135,12 +136,12 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
           <section>
             <div className="flex items-center justify-between mb-1 px-0.5">
               <h2 className="text-[15px] font-bold text-foreground">Seus lotes</h2>
-              <Pressable onClick={() => setJanela('cultivo')} className="min-h-11 px-2 -mr-2 flex items-center gap-1 text-[14px] font-bold" style={{ color: 'var(--color-accent-700)' }}>
+              {podeCriarLote && <Pressable onClick={() => setJanela('cultivo')} className="min-h-11 px-2 -mr-2 flex items-center gap-1 text-[14px] font-bold" style={{ color: 'var(--color-accent-700)' }}>
                 <Plus size={17} aria-hidden="true" /> Novo lote
-              </Pressable>
+              </Pressable>}
             </div>
             {!lotes ? <div className="space-y-3">{[1, 2].map(i => <div key={i} className="h-28 rounded-2xl bg-muted animate-pulse" />)}</div>
-              : ordenados.length === 0 ? (
+              : ordenados.length === 0 ? podeCriarLote && (
                 <Pressable onClick={() => setJanela('cultivo')} className="card tecla-cartao w-full p-6 flex flex-col items-center gap-2 text-center">
                   <Sprout size={30} aria-hidden="true" style={{ color: 'var(--color-accent-700)' }} />
                   <span className="text-[16px] font-bold text-foreground">Cadastrar o primeiro lote</span>

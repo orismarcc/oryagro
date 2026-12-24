@@ -5,13 +5,16 @@ import { daSafraAtual, inicioSafra, proximaSafra } from '../lib/safra';
 
 // ── Estoque ─────────────────────────────────────────────────────────────��─────
 
+/**
+ * Leituras deste arquivo NÃO filtram por user_id: o que o sócio lança fica no nome
+ * dele e o estoque fica no nome do dono. Quem vê o quê é decidido pela RLS.
+ */
 export async function loadEstoque(propriedadeId = null) {
   const userId = await getUserId();
   if (!userId) return [];
   let q = supabase
     .from('estoque_insumos')
     .select('*')
-    .eq('user_id', userId)
     .order('nome');
   if (propriedadeId) q = q.eq('propriedade_id', propriedadeId);
   const { data } = await q;
@@ -88,7 +91,6 @@ export async function loadMovimentos(insumoId) {
   const { data, error } = await supabase
     .from('estoque_movimentos')
     .select('*, plantio:plantios(nome)')
-    .eq('user_id', userId)
     .eq('insumo_id', insumoId)
     .order('data', { ascending: false })
     .limit(30);
@@ -107,7 +109,6 @@ export async function loadMovimentosBatch(insumoIds) {
   const { data, error } = await supabase
     .from('estoque_movimentos')
     .select('*, plantio:plantios(nome)')
-    .eq('user_id', userId)
     .in('insumo_id', insumoIds)
     .order('data', { ascending: false });
   if (error) logDbError('loadMovimentosBatch', error);
@@ -131,7 +132,6 @@ export async function loadMovimentosByLote(plantioId) {
   const { data, error } = await supabase
     .from('estoque_movimentos')
     .select('*, insumo:estoque_insumos(nome, unidade, preco_unitario)')
-    .eq('user_id', userId)
     .eq('plantio_id', plantioId)
     .eq('tipo', 'saida')
     .order('data', { ascending: false });
@@ -210,7 +210,6 @@ export async function loadVendas(plantioId) {
   const { data, error } = await supabase
     .from('vendas')
     .select('*')
-    .eq('user_id', userId)
     .eq('plantio_id', plantioId)
     .order('data', { ascending: false });
   if (error) logDbError('loadVendas', error);
@@ -226,7 +225,6 @@ export async function loadTodasVendas() {
   const { data, error } = await supabase
     .from('vendas')
     .select('*')
-    .eq('user_id', userId)
     .order('data', { ascending: false });
   if (error) logDbError('loadTodasVendas', error);
   return data || [];

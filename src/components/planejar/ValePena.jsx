@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { CalendarRange, MapPin, SlidersHorizontal, Target } from 'lucide-react';
 import { CULTURAS } from '../../data/culturas';
 import { useCurvasProducao } from '../../hooks/useCurvasProducao';
-import { fazerConta, lerNumero, mediaNoTempo, mudarAjuste, numeroBR, padroesDaConta, passoArea, reaisCurto, temAjustes } from '../../lib/planejar';
+import { fazerConta, lerNumero, mediaNoTempo, mudarAjuste, numeroBR, padroesDaConta, passoArea, reaisCurto, temAjustes, vezesParaMeta } from '../../lib/planejar';
 import { fmtBRL } from '../../lib/format';
 import LinhaInicio from '../inicio/LinhaInicio';
 import Recolher from '../inicio/Recolher';
@@ -47,7 +47,7 @@ export default function ValePena({ culturaId, minhas, ajustes: todos, pagos: tod
   const qtd = (n) => `${numeroBR(n, 0)} ${unidade === 'kg' ? 'kg' : `${unidade}${n === 1 || /s$/.test(unidade) ? '' : 's'}`}`;
 
   const alvo = lerNumero(meta, true);
-  const vezes = alvo > 0 && media.porMes > 0 ? alvo / media.porMes : null;
+  const vezes = vezesParaMeta(cultura, r, media, alvo);
   const abrir = (id) => setAberto(a => (a === id ? null : id));
 
   const criar = () => {

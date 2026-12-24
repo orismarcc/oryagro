@@ -204,7 +204,6 @@ export async function loadTodasDespesas(propriedadeId = null) {
   let q = supabase
     .from('despesas')
     .select('*')
-    .eq('user_id', userId)
     .order('data', { ascending: false });
 
   if (propriedadeId) q = q.eq('propriedade_id', propriedadeId);

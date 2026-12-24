@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { calcularSimulacao } from '../hooks/useSimulador';
 import { CULTURAS, CULTURAS_LIST } from '../data/culturas';
 import {
-  canteirosNaArea, fazerConta, lerAjustes, lerNumero, limparAjustes, linhaComparar,
-  mudarAjuste, passoArea, precosPagos, reaisCurto, temAjustes, tempoPadrao,
+  canteirosNaArea, fazerConta, lerAjustes, lerNumero, limparAjustes, linhaComparar, mediaNoTempo,
+  mudarAjuste, passoArea, precosPagos, reaisCurto, temAjustes, tempoPadrao, vezesParaMeta,
 } from './planejar';
 
 const custo = (r, nome) => r.composicaoCustos.find(c => c.name === nome)?.value ?? 0;
@@ -22,22 +22,35 @@ describe('conta única: a área entra uma vez só', () => {
     expect(op(0.44)).toBeCloseTo(704);
   });
 
-  it('em toda cultura, os custos somados dão o total e o que não é estaca dobra com o tamanho', () => {
+  it('em toda cultura, os custos somados dão o total e o que não é estaca nem mão de obra dobra com o tamanho', () => {
     for (const c of CULTURAS_LIST) {
       const k = c.tipo === 'campo' ? 'areaHa' : 'canteiros';
       const a = calcularSimulacao(c, { [k]: 1 }), b = calcularSimulacao(c, { [k]: 2 });
       expect(a.composicaoCustos.reduce((s, x) => s + x.value, 0), c.id).toBeCloseTo(a.custoTotal, 1);
-      const sem = (r) => r.custoTotal - r.custoEstacas;
+      const sem = (r) => r.custoTotal - r.custoEstacas - custo(r, 'Mão de Obra');
       expect(sem(b) / sem(a), c.id).toBeCloseTo(2, 1);
       expect(b.receita / a.receita, c.id).toBeCloseTo(2, 1);
     }
   });
 
   it('digitado vale por hectare e zero é zero', () => {
-    const r = calcularSimulacao(acerola, { areaHa: 0.5, esterco: 0, npk: 200, modObra: 0 });
+    const r = calcularSimulacao(acerola, { areaHa: 0.5, esterco: 0, npk: 200, maoObraMes: 0 });
     expect(custo(r, 'Esterco')).toBe(0);
     expect(custo(r, 'Mão de Obra')).toBe(0);
     expect(r.quantidades.npk).toBe(100);
+  });
+
+  it('mão de obra: R$ 1.000 por mês de ciclo em toda cultura, seja qual for o tamanho', () => {
+    const mo = (c, v) => custo(calcularSimulacao(c, v), 'Mão de Obra');
+    expect(mo(abacaxi, { areaHa: 1 })).toBe(18000);
+    expect(mo(abacaxi, { areaHa: 0.1 })).toBe(18000);
+    expect(mo(abacaxi, { cicloTempo: 15 })).toBe(15000);
+    expect(mo(abacaxi, { maoObraMes: 500 })).toBe(9000);
+    expect(mo(alface, {})).toBeCloseTo(1000 * 60 / (365 / 12), 1);
+    expect(mo(maracuja, {})).toBe(12000);
+    const anos = calcularSimulacao(maracuja, {}).projecaoMultiAno, sem = calcularSimulacao(maracuja, { maoObraMes: 0 }).projecaoMultiAno;
+    anos.forEach((a, i) => expect(a.custo - sem[i].custo).toBeCloseTo(12000)); // todo ano, não só o da formação
+    for (const c of CULTURAS_LIST) expect(mo(c, {}), c.id).toBeGreaterThanOrEqual(1000);
   });
 
   it('canteiro maior gasta e rende na mesma proporção', () => {
@@ -51,8 +64,8 @@ describe('simulações antigas', () => {
   it('uva 0,5 ha: adubo já multiplicado não vira ajuste; o que foi mudado fica', () => {
     const a = lerAjustes(uva, { npk: 200, ureia: 75, areaHa: 0.5, esterco: 7500, calcareo: 1000, nitratoCalcio: 20, precoNPK: 2.8, numLinhas: 4,
       precoVenda: 8, valorEstaca: 26, espEstaca: 4, comprimentoLinha: 33, sobrevivencia: uva.venda.sobrevivencia, modObra: 3000 });
-    expect(a).toMatchObject({ v: 2, areaHa: 0.5, precoVenda: 8, valorEstaca: 26, espEstaca: 4, comprimentoLinha: 33, modObra: 3000 });
-    ['npk', 'precoNPK', 'numLinhas', 'sobrevivencia'].forEach(k => expect(a).not.toHaveProperty(k));
+    expect(a).toMatchObject({ v: 2, areaHa: 0.5, precoVenda: 8, valorEstaca: 26, espEstaca: 4, comprimentoLinha: 33 });
+    ['modObra', 'npk', 'precoNPK', 'numLinhas', 'sobrevivencia'].forEach(k => expect(a).not.toHaveProperty(k));
   });
   it('adubo mudado à mão volta para por hectare', () => {
     expect(lerAjustes(uva, { areaHa: 0.5, npk: 300 }).npk).toBe(600);
@@ -60,6 +73,7 @@ describe('simulações antigas', () => {
   it('já convertida passa igual; nada salvo = sem ajustes', () => {
     const a = { v: 2, areaHa: 2, npk: 10 };
     expect(lerAjustes(uva, a)).toBe(a);
+    expect(lerAjustes(uva, { ...a, modObra: 1 })).toEqual(a); // mão de obra antiga, por ciclo, não vale mais
     expect(temAjustes(lerAjustes(uva, null))).toBe(false);
     expect(temAjustes(a)).toBe(true);
     expect(limparAjustes(a)).toEqual({ v: 2, areaHa: 2 });
@@ -91,10 +105,21 @@ describe('preço que a pessoa pagou', () => {
   });
 });
 
+describe('quero ganhar um valor certo', () => {
+  it('a mão de obra não cresce com a área: a conta fecha no tamanho sugerido', () => {
+    for (const [c, k] of [[abacaxi, 'areaHa'], [alface, 'canteiros'], [acerola, 'areaHa']]) {
+      const conta = (n) => { const a = { [k]: n }, r = fazerConta(c, a); return { r, m: mediaNoTempo(c, r, a) }; };
+      const { r, m } = conta(1);
+      const n = vezesParaMeta(c, r, m, 5000);
+      expect(Math.abs(conta(k === 'canteiros' ? Math.ceil(n) : n).m.porMes - 5000), c.id).toBeLessThan(k === 'canteiros' ? 400 : 5);
+    }
+  });
+});
+
 describe('comparação', () => {
   it('é a mesma conta da tela Vale a pena, com estacas e arame', () => {
     expect(linhaComparar(maracuja).r.lucro).toBe(fazerConta(maracuja, { areaHa: 1 }).lucro);
-    expect(Math.round(linhaComparar(maracuja).r.lucro)).toBe(185202);
+    expect(Math.round(linhaComparar(maracuja).r.lucro)).toBe(183402);
   });
   it('abacaxi: o que sobra em 18 meses + preparo, por mês e por ano', () => {
     const l = linhaComparar(abacaxi);
@@ -102,7 +127,7 @@ describe('comparação', () => {
     expect(l.porMes).toBeCloseTo(l.r.lucro / meses);
     expect(l.porAno).toBeCloseTo(l.porMes * 12);
     expect(l.quando).toBe('ciclo de 18 meses + 30 dias de preparo');
-    expect(linhaComparar(abacaxi, { ajustes: { cicloTempo: 15, pausaDias: 0 } }).porMes).toBeCloseTo(l.r.lucro / 15);
+    expect(linhaComparar(abacaxi, { ajustes: { cicloTempo: 15, pausaDias: 0 } }).porMes).toBeCloseTo((l.r.lucro + 3000) / 15); // 3 meses a menos de mão de obra
   });
   it('maracujá: soma todos os anos, com a formação, e aceita anos e produção da pessoa', () => {
     const l = linhaComparar(maracuja);

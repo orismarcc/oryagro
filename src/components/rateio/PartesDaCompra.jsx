@@ -8,12 +8,14 @@ import { Check, Clock, Loader2, CalendarClock } from 'lucide-react';
 import { rateioDaNota } from '../../lib/notaCompra';
 import { quitarRateio } from '../../hooks/useRateio';
 import { hojeLocalISO } from '../../hooks/useAtividades';
+import { useFarm } from '../../context/FarmContext';
 import { useToast } from '../../context/ToastContext';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function PartesDaCompra({ itens = [], rateios = {}, onMudou }) {
   const toast = useToast();
+  const { isGlobalAdmin: podeAcertar } = useFarm();
   const [quitando, setQuitando] = useState(null);
   const partes = rateioDaNota(itens, rateios, hojeLocalISO());
   if (!partes.length) return null;
@@ -39,7 +41,7 @@ export default function PartesDaCompra({ itens = [], rateios = {}, onMudou }) {
             <div className="flex items-center gap-2 text-[12px]">
               <span className="flex-1 min-w-0 truncate">{p.nome}</span>
               <span className="font-bold tabular-nums">{fmtBRL(p.valor)}</span>
-              <button onClick={() => p.pendente > 0 && quitar(p)} disabled={p.pendente <= 0 || quitando === p.membroId}
+              <button onClick={() => p.pendente > 0 && quitar(p)} disabled={!podeAcertar || p.pendente <= 0 || quitando === p.membroId}
                 className="min-w-[84px] flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold"
                 style={quite
                   ? { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }
@@ -48,7 +50,7 @@ export default function PartesDaCompra({ itens = [], rateios = {}, onMudou }) {
                     : { background: 'var(--color-orange-500)', color: '#fff' }}>
                 {quitando === p.membroId ? <Loader2 size={11} className="animate-spin" />
                   : quite ? <Check size={11} /> : soFuturo ? <CalendarClock size={11} /> : <Clock size={11} />}
-                {quite ? 'Pago' : soFuturo ? 'Em dia' : `Quitar ${fmtBRL(p.pendente)}`}
+                {quite ? 'Pago' : soFuturo ? 'Em dia' : `${podeAcertar ? 'Quitar' : 'Pendente'} ${fmtBRL(p.pendente)}`}
               </button>
             </div>
             {p.parcelas > 0 && (

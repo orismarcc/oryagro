@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRightLeft, Loader2, Undo2 } from 'lucide-react';
 import { loadAcertos, desfazerAcerto } from '../../hooks/useRateio';
+import { useFarm } from '../../context/FarmContext';
 import { useToast } from '../../context/ToastContext';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -13,6 +14,7 @@ const fmtData = (iso) => { const [y, m, d] = String(iso || '').split('-'); retur
 
 export default function AcertosCard({ versao, onMudou }) {
   const toast = useToast();
+  const { isGlobalAdmin: podeAcertar } = useFarm(); // o banco confere de novo (gatilho rateio_so_admin)
   const [acertos, setAcertos] = useState([]);
   const [desfazendo, setDesfazendo] = useState(null);
   const [confirmar, setConfirmar] = useState(null);
@@ -57,12 +59,12 @@ export default function AcertosCard({ versao, onMudou }) {
                 {Number(a.descontado) > 0 ? ` · ${fmtBRL(a.descontado)} descontado` : ''}
               </p>
             </div>
-            <button onClick={() => desfazer(a)} disabled={desfazendo === a.id}
+            {podeAcertar && <button onClick={() => desfazer(a)} disabled={desfazendo === a.id}
               className="min-h-11 flex items-center gap-1 px-2.5 rounded-xl text-[12px] font-bold"
               style={{ color: confirmar === a.id ? 'var(--color-red-700)' : 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-200)' }}>
               {desfazendo === a.id ? <Loader2 size={12} className="animate-spin" /> : <Undo2 size={12} />}
               {confirmar === a.id ? 'Confirmar' : 'Desfazer'}
-            </button>
+            </button>}
           </div>
         ))}
       </div>

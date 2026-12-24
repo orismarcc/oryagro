@@ -25,6 +25,11 @@ describe('produtoIndicado', () => {
       .toMatch(/bórico \+ sulfato de zinco/);
     const bio = produtoIndicado({ etapa: 'Foliar — Crop Set', produto: 'Crop Set (ou bioestimulante equivalente)', tipo: 'foliar' });
     expect(bio.preparo).toEqual(['Dose do rótulo do produto escolhido']);
+    const amino = produtoIndicado({ etapa: 'Foliar — Super Amino (bioestimulante)', produto: 'Super Amino', tipo: 'foliar' });
+    expect(amino.nome).toBe('Super Amino'); // lote que trocou o Crop Set não recebe Crop Set de volta
+    const cab = produtoIndicado({ etapa: 'Foliar — Super CaB (cálcio + boro)', produto: 'Super CaB', tipo: 'foliar' });
+    expect(cab.nome).toMatch(/^Super CaB/);
+    expect(cab.preparo.join()).toMatch(/1 a 2 L por hectare/);
   });
 
   it('defensivo nunca recebe marca', () => {

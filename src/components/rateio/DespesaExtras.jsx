@@ -9,12 +9,14 @@ import { Check, Clock, Paperclip, FileText, Loader2, X } from 'lucide-react';
 import { quitarRateio, uploadComprovante, removeComprovante, definirCobertura } from '../../hooks/useRateio';
 import CobertoPorSelect from './CobertoPorSelect';
 import PartesDaCompra from './PartesDaCompra';
+import { useFarm } from '../../context/FarmContext';
 import { useToast } from '../../context/ToastContext';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function DespesaExtras({ despesa, rateio = [], anexos = [], membros = [], cor, onMudou, podeEditar = true }) {
   const toast = useToast();
+  const { isGlobalAdmin: podeAcertar } = useFarm();
   const inputRef = useRef(null);
   const [enviando, setEnviando] = useState(false);
   const [quitando, setQuitando] = useState(null);
@@ -73,18 +75,18 @@ export default function DespesaExtras({ despesa, rateio = [], anexos = [], membr
               <div className="flex items-center gap-2 text-[12px]">
                 <span className="flex-1 min-w-0 truncate">{r.membro?.nome || '—'}</span>
                 <span className="font-bold">{fmtBRL(r.valor)}</span>
-                <button onClick={() => quitar(r)} disabled={quitando === r.id}
-                  title={pago ? 'Toque para reabrir como pendente' : 'Marcar como quitado'}
+                <button onClick={() => quitar(r)} disabled={!podeAcertar || quitando === r.id}
+                  title={!podeAcertar ? 'Só o administrador marca como pago' : pago ? 'Toque para reabrir como pendente' : 'Marcar como quitado'}
                   className="min-w-[84px] flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold"
                   style={pago
                     ? { background: 'var(--color-accent-100)', color: 'var(--color-accent-700)' }
                     : { background: 'var(--color-orange-500)', color: '#fff' }}>
                   {quitando === r.id ? <Loader2 size={11} className="animate-spin" />
                     : pago ? <Check size={11} /> : <Clock size={11} />}
-                  {pago ? 'Pago' : 'Quitar'}
+                  {pago ? 'Pago' : podeAcertar ? 'Quitar' : 'Pendente'}
                 </button>
               </div>
-              {!pago && podeEditar && (
+              {!pago && podeEditar && podeAcertar && (
                 <CobertoPorSelect membroId={r.membro_id} cobertoPor={r.coberto_por} socios={membros}
                   pagadorNome={r.membro_id !== despesa.pagador_membro_id ? pagadorNome : null}
                   onChange={ids => cobrir(r, ids)} className="mt-1 mb-0.5 w-full" />

@@ -1,12 +1,14 @@
 /**
  * LoginPage — entrada do app: paisagem com a logo e um formulário só.
  * Modos: entrar · criar conta · esqueci a senha (manda um link por e-mail).
+ * Com convite, já abre em "criar" com o nome da pessoa.
  */
 import React, { useState } from 'react';
 import { useVoltar } from '../hooks/useVoltar';
 import { AnimatePresence, motion } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { enderecoNovaSenha } from '../lib/linkSenha';
+import { enderecoConvite, juntar, motivoConvite, voltouDoEmail } from '../lib/convite';
 import { DUR } from '../lib/movimento';
 import Campo from './Campo';
 import Logo from './Logo';
@@ -32,14 +34,22 @@ function emPortugues(err) {
   return 'Não deu certo. Tente de novo em instantes.';
 }
 
-export default function LoginPage({ linkFalhou = false }) {
-  const [modo, setModo] = useState(linkFalhou ? 'esqueci' : 'entrar');
-  const [nome, setNome] = useState('');
+function recadoInicial(linkFalhou, convite, convidado) {
+  if (linkFalhou) return { erro: true, texto: 'O link venceu ou foi aberto em outro aparelho. Peça outro e abra neste mesmo aparelho.' };
+  if (convite && !convidado) return { erro: true, texto: motivoConvite(convite.situacao) };
+  if (convidado && voltouDoEmail) return { texto: 'E-mail confirmado. Agora entre com o seu e-mail e a sua senha.' };
+  return null;
+}
+
+export default function LoginPage({ linkFalhou = false, codigo = null, convite = null }) {
+  const convidado = convite?.situacao === 'ok' ? convite : null;
+  const [modo, setModo] = useState(linkFalhou ? 'esqueci' : convidado && !voltouDoEmail ? 'criar' : 'entrar');
+  const [nome, setNome] = useState(convidado?.nome || '');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [repetir, setRepetir] = useState('');
   const [indo, setIndo] = useState(false);
-  const [recado, setRecado] = useState(linkFalhou ? { erro: true, texto: 'O link venceu ou foi aberto em outro aparelho. Peça outro e abra neste mesmo aparelho.' } : null);
+  const [recado, setRecado] = useState(() => recadoInicial(linkFalhou, convite, convidado));
 
   const trocar = (m) => { setModo(m); setRecado(null); setSenha(''); setRepetir(''); };
   useVoltar(modo !== 'entrar', () => trocar('entrar'), { tipo: 'secao' });
@@ -55,12 +65,16 @@ export default function LoginPage({ linkFalhou = false }) {
     setIndo(true);
     const quem = email.trim();
     try {
-      const { error } = modo === 'entrar'
+      const { data, error } = modo === 'entrar'
         ? await supabase.auth.signInWithPassword({ email: quem, password: senha })
         : modo === 'criar'
-          ? await supabase.auth.signUp({ email: quem, password: senha, options: { data: { display_name: nome.trim() } } })
+          ? await supabase.auth.signUp({ email: quem, password: senha, options: { data: { display_name: nome.trim() }, ...(convidado ? { emailRedirectTo: enderecoConvite(codigo) } : {}) } })
           : await supabase.auth.resetPasswordForEmail(quem, { redirectTo: enderecoNovaSenha() });
       if (error) setRecado({ erro: true, texto: emPortugues(error) });
+      // O Supabase não diz que o e-mail já existe: devolve um usuário sem identidade
+      else if (modo === 'criar' && data?.user?.identities?.length === 0) { trocar('entrar'); setRecado({ erro: true, texto: 'Este e-mail já tem conta. Entre com a sua senha.' }); }
+      // Sem confirmação por e-mail no Supabase, a conta já volta aberta: o app troca de tela sozinho
+      else if (modo === 'criar' && data?.session) return;
       else if (modo === 'criar') { trocar('entrar'); setRecado({ texto: 'Conta criada! Abra o e-mail que mandamos para confirmar e depois entre aqui.' }); }
       else if (modo === 'esqueci') setRecado({ texto: 'Se este e-mail tem conta, o link chega em alguns minutos. Abra neste mesmo aparelho e veja também o lixo eletrônico.' });
     } catch (err) {
@@ -84,10 +98,16 @@ export default function LoginPage({ linkFalhou = false }) {
           <motion.form key={modo} onSubmit={enviar} className="flex flex-col gap-4"
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: DUR.rapida }}>
             <div>
-              <h2 className="text-[23px] font-bold text-foreground leading-tight">{m.titulo}</h2>
+              <h2 className="text-[23px] font-bold text-foreground leading-tight">{convidado && modo !== 'esqueci' ? `Olá, ${convidado.nome}` : m.titulo}</h2>
+              {convidado && modo !== 'esqueci' && (
+                <p className="text-[14.5px] text-foreground leading-snug mt-1.5">
+                  {convidado.de ? `${convidado.de} te convidou para` : 'Este convite é para'} <strong>{juntar(convidado.lotes)}</strong>.{' '}
+                  {modo === 'criar' ? 'Crie sua conta com o seu e-mail.' : 'Entre com o seu e-mail.'}
+                </p>
+              )}
               {m.sub && <p className="text-[14.5px] text-muted-foreground leading-snug mt-1.5">{m.sub}</p>}
             </div>
-            {modo === 'criar' && <Campo rotulo="Seu nome" valor={nome} onMudar={mudar(setNome)} autoComplete="name" />}
+            {modo === 'criar' && !convidado && <Campo rotulo="Seu nome" valor={nome} onMudar={mudar(setNome)} autoComplete="name" />}
             <Campo rotulo="E-mail" tipo="email" valor={email} onMudar={mudar(setEmail)} autoComplete="email" inputMode="email" autoCapitalize="none" placeholder="voce@email.com" />
             {modo !== 'esqueci' && (
               <Campo rotulo="Senha" tipo="password" valor={senha} onMudar={mudar(setSenha)} nota={modo === 'criar' ? 'Pelo menos 6 letras ou números' : undefined}

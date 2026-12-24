@@ -9,6 +9,7 @@ import { clientUuid } from '../lib/outbox';
 import { hojeLocalISO } from './useAtividades';
 import { credoresDaParte, somarPartesAVencer } from '../lib/rateio';
 import { ratearItens } from '../lib/notaCompra';
+import { emailProvisorio } from '../lib/convite';
 import { darEntradaCompra, registrarCompra } from './useDespesas';
 import { salvarRateioParcelado } from './useParcelamento';
 
@@ -36,10 +37,18 @@ export async function loadMembrosPorLotes(plantioIds = []) {
   return out;
 }
 
+/** Sem e-mail (vai entrar pelo convite): a mesma pessoa já cadastrada em outro lote, ou um provisório. */
+async function emailDaPessoa(nome) {
+  const { data } = await supabase.from('lote_membros').select('email, nome').order('created_at');
+  const igual = (data || []).find(m => m.nome.trim().toLowerCase() === nome.trim().toLowerCase());
+  return igual?.email || emailProvisorio();
+}
+
 export async function addMembro(plantioId, { nome, email, papel = 'membro', participaRateio = true }) {
+  const quem = email?.trim().toLowerCase() || await emailDaPessoa(nome);
   const { data, error } = await supabase
     .from('lote_membros')
-    .insert({ plantio_id: plantioId, nome: nome.trim(), email: email.trim().toLowerCase(), papel, participa_rateio: participaRateio })
+    .insert({ plantio_id: plantioId, nome: nome.trim(), email: quem, papel, participa_rateio: participaRateio })
     .select().single();
   if (error) { logDbError('addMembro', error); return { ok: false, duplicado: error.code === '23505' }; }
   return { ok: true, membro: data };

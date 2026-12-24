@@ -32,7 +32,6 @@ export const CULTURAS = {
       fte: { padrao: 160, min: 80, max: 320, unidade: 'g' },
       sementes: { padrao: 536, precoUnitario: 0.037, unidade: 'sementes' },
       mulching: { multiplicador: 1.1 },
-      modObra: { padrao: 150 },
     },
     venda: {
       precoUnitario: 3.00,
@@ -82,7 +81,6 @@ export const CULTURAS = {
       fte: { padrao: 160, min: 80, max: 320, unidade: 'g' },
       sementes: { padrao: 2000, precoUnitario: 0.06, unidade: 'mudas/touceiras' },
       mulching: { multiplicador: 1.1 },
-      modObra: { padrao: 100 },
     },
     venda: {
       precoUnitario: 2.00,
@@ -133,7 +131,6 @@ export const CULTURAS = {
       fte: { padrao: 100, min: 50, max: 200, unidade: 'g' },
       sementes: { padrao: 500, precoUnitario: 0.024, unidade: 'g de semente' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 80 },
     },
     venda: {
       precoUnitario: 2.50,
@@ -177,7 +174,6 @@ export const CULTURAS = {
       fte: { padrao: 20, min: 10, max: 40, unidade: 'kg/ha' },
       sementes: { padrao: 20000, precoUnitario: 0.08, unidade: 'sementes/ha' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 4500 },
     },
     venda: {
       precoUnitario: 4.00,
@@ -224,7 +220,6 @@ export const CULTURAS = {
       fte: { padrao: 20, min: 10, max: 40, unidade: 'kg/ha' },
       sementes: { padrao: 6000, precoUnitario: 0.30, unidade: 'manivas/ha' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 3000 },
     },
     venda: {
       precoUnitario: 1.50,
@@ -275,7 +270,6 @@ export const CULTURAS = {
       ethrel: { padrao: 1, min: 0, max: 2, unidade: 'aplicação (mês 10–12)' },
       sementes: { padrao: 44000, precoUnitario: 0.40, unidade: 'mudas/ha' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 10000 },
     },
     venda: {
       precoUnitario: 6.50,
@@ -391,7 +385,6 @@ export const CULTURAS = {
       sulfatoPotassio: { padrao: 150, min: 0, max: 300, unidade: 'kg/ha' },
       sementes: { padrao: 625, precoUnitario: 4.50, unidade: 'mudas/ha' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 5000 },
     },
     venda: {
       precoUnitario: 3.50,
@@ -498,7 +491,6 @@ export const CULTURAS = {
       sulfatoPotassio: { padrao: 100, min: 0, max: 200, unidade: 'kg/ha' },
       sementes: { padrao: 400, precoUnitario: 15.00, unidade: 'mudas/ha' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 6000 },
     },
     venda: {
       precoUnitario: 4.00,
@@ -553,7 +545,6 @@ export const CULTURAS = {
       fte: { padrao: 80, min: 40, max: 160, unidade: 'g' },
       sementes: { padrao: 500, precoUnitario: 0.02, unidade: 'g de semente' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 80 },
     },
     venda: {
       precoUnitario: 2.50,
@@ -602,7 +593,6 @@ export const CULTURAS = {
       fte: { padrao: 120, min: 60, max: 240, unidade: 'g' },
       sementes: { padrao: 66, precoUnitario: 0.80, unidade: 'mudas' },
       mulching: { multiplicador: 1.1 },
-      modObra: { padrao: 200 },
     },
     venda: {
       precoUnitario: 3.50,
@@ -682,7 +672,6 @@ export const CULTURAS = {
       sulfatoPotassio: { padrao: 300, min: 150, max: 600, unidade: 'kg/ha' },
       sementes: { padrao: 1666, precoUnitario: 3.00, unidade: 'mudas/ha' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 6000 },
     },
     venda: {
       precoUnitario: 1.20,
@@ -767,7 +756,6 @@ export const CULTURAS = {
       // ~3 sementes/cova × 1428 covas + 15% reserva = 5.000 sementes
       sementes:       { padrao: 5000, precoUnitario: 0.20,   unidade: 'sementes' },
       mulching:       { multiplicador: 0 },
-      modObra:        { padrao: 10000 },
     },
     venda: {
       precoUnitario: 1.20,    // R$/kg — média atacado/porta de granja MT
@@ -955,7 +943,6 @@ export const CULTURAS = {
       arame: { padrao: 165, min: 120, max: 220, unidade: 'kg/ha', precoUnitario: 12.00 },
       sementes: { padrao: 952, precoUnitario: 2.50, unidade: 'mudas/ha' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 10200 },
     },
     venda: {
       // Preço praticado pelo produtor (o guia usa R$ 3,20/kg como média nacional
@@ -1076,7 +1063,6 @@ export const CULTURAS = {
       arame: { padrao: 120, min: 80, max: 180, unidade: 'kg/ha', precoUnitario: 12.00 },
       sementes: { padrao: 2200, precoUnitario: 8.00, unidade: 'mudas/ha' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 12000 },
     },
     venda: {
       precoUnitario: 6.00,
@@ -1169,7 +1155,6 @@ export const CULTURAS = {
       fte: { padrao: 25, min: 10, max: 50, unidade: 'kg/ha' },
       sementes: { padrao: 5000, precoUnitario: 1.00, unidade: 'sementes/ha' },
       mulching: { multiplicador: 0 },
-      modObra: { padrao: 6000 },
     },
     venda: {
       // Preço de venda na porteira — a melancia costuma ter preço baixo por kg,

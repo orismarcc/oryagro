@@ -40,6 +40,20 @@ const BORO_ZINCO = [
 function foliar(e, solo) {
   const txt = `${e.etapa} ${e.produto || ''}`.toLowerCase();
   if (/enraiz|root/.test(txt)) return null; // produto do guia já é específico
+  // Produtos do dono (tabela do fabricante, Araguaia: 1 a 2 L/ha para os dois)
+  if (/super ?cab/.test(txt)) {
+    return p('Super CaB (cálcio 10% + boro 1%)', {
+      preparo: ['1 a 2 L por hectare, por aplicação (tabela do fabricante)'],
+      porque: 'O cálcio e o boro ajudam a flor a pegar e o fruto a se formar.',
+      notas: ['O fabricante indica na pré-florada e no começo dos frutos.', 'Não aplique boro em plena florada (atrapalha o pólen).'],
+    });
+  }
+  if (/super ?amino/.test(txt)) {
+    return p('Super Amino', {
+      preparo: ['1 a 2 L por hectare, por aplicação (tabela do fabricante)'],
+      porque: 'Aminoácidos com nutrientes: ajudam a planta a se recuperar de calor, seca e outros estresses.',
+    });
+  }
   if (/fte/.test(txt)) {
     return p('Ácido bórico + sulfato de zinco (no lugar do FTE na folha)', {
       preparo: [...BORO_ZINCO, ...(/amino/.test(txt) ? ['+ aminoácido na dose do rótulo (ex.: linha Ajifol, da Ajinomoto)'] : [])],
@@ -47,7 +61,7 @@ function foliar(e, solo) {
       notas: [REF],
     });
   }
-  if (/bioestimul|crop set/.test(txt)) {
+  if (/bioestimul|crop set/.test(txt) && !/amino/.test(txt)) {
     return p('Crop Set (o do guia) — ou aminoácidos (ex.: linha Ajifol, da Ajinomoto)', {
       preparo: ['Dose do rótulo do produto escolhido'],
       porque: 'Para bioestimulante não há "sal barato" equivalente: escolha pelo custo por hectare (preço do litro × dose do rótulo por hectare) e mantenha o mesmo produto na série inteira.',

@@ -1,12 +1,15 @@
 /**
- * MembrosLoteCard — sócios do lote (botão O lote). Cada sócio entra pelo e-mail;
- * quando a pessoa cria a conta com esse e-mail, passa a ver este lote sozinha.
+ * MembrosLoteCard — sócios do lote (botão O lote). Basta o nome: a pessoa entra
+ * pelo link do convite (JanelaConvite) e passa a ver este lote.
  * Administrador do lote pode lançar e editar despesas do lote.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Users, Plus, Trash2, Loader2, ShieldCheck, Mail } from 'lucide-react';
+import { Users, Plus, Trash2, Loader2, ShieldCheck, Send } from 'lucide-react';
 import { loadMembros, addMembro, removeMembro, updateMembro } from '../../hooks/useRateio';
+import { loadSituacaoMembros } from '../../hooks/useConvites';
+import { emailVisivel } from '../../lib/convite';
 import { useToast } from '../../context/ToastContext';
+import JanelaConvite from './JanelaConvite';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,29 +19,32 @@ export default function MembrosLoteCard({ loteId, cor, podeGerir = true }) {
   const [loading, setLoading] = useState(true);
   const [aberto, setAberto] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [situacao, setSituacao] = useState(null); // quem já entrou; null = não deu para ler
+  const [convidar, setConvidar] = useState(null);
   const [form, setForm] = useState({ nome: '', email: '', papel: 'membro', participaRateio: true });
 
   const carregar = useCallback(async () => {
-    const ms = await loadMembros(loteId);
+    const [ms, sit] = await Promise.all([loadMembros(loteId), loadSituacaoMembros([loteId])]);
     setMembros(ms);
+    setSituacao(sit);
     setLoading(false);
   }, [loteId]);
 
   useEffect(() => {
     let cancel = false;
-    loadMembros(loteId).then(ms => { if (!cancel) { setMembros(ms); setLoading(false); } });
+    Promise.all([loadMembros(loteId), loadSituacaoMembros([loteId])]).then(([ms, sit]) => { if (!cancel) { setMembros(ms); setSituacao(sit); setLoading(false); } });
     return () => { cancel = true; };
   }, [loteId]);
 
   const adicionar = async () => {
-    if (!form.nome.trim() || !EMAIL_OK.test(form.email.trim())) {
-      toast.error('Informe o nome e um e-mail válido.');
+    if (!form.nome.trim() || (form.email.trim() && !EMAIL_OK.test(form.email.trim()))) {
+      toast.error(form.nome.trim() ? 'Esse e-mail não parece certo. Corrija ou deixe em branco.' : 'Escreva o nome da pessoa.');
       return;
     }
     setSalvando(true);
     const r = await addMembro(loteId, form);
     setSalvando(false);
-    if (!r.ok) { toast.error(r.duplicado ? 'Esse e-mail já é sócio deste lote.' : 'Não foi possível adicionar.'); return; }
+    if (!r.ok) { toast.error(r.duplicado ? 'Essa pessoa já está neste lote.' : 'Não foi possível adicionar.'); return; }
     toast.success(`${r.membro.nome} adicionado ✓`);
     setForm({ nome: '', email: '', papel: 'membro', participaRateio: true });
     setAberto(false);
@@ -97,11 +103,16 @@ export default function MembrosLoteCard({ loteId, cor, podeGerir = true }) {
                   </span>
                 </p>
                 <p className="text-[12px] text-muted-foreground truncate flex items-center gap-1">
-                  <Mail size={10} /> {m.email} · {m.user_id ? 'conta ativa' : 'aguardando criar a conta'}
+                  {situacao?.[m.id]?.entrou === false ? (situacao[m.id].conviteAte ? 'Convite aberto' : 'Ainda não entrou') : emailVisivel(m.email)}
                 </p>
               </div>
               {podeGerir && (
-                <div className="flex items-center gap-1.5 ml-auto">
+                <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                  {situacao?.[m.id]?.entrou === false && (
+                    <button onClick={() => setConvidar({ id: m.id, nome: m.nome, conviteAte: situacao[m.id].conviteAte })} className="min-h-11 text-[13px] font-bold px-3 rounded-xl text-white flex items-center gap-1.5" style={{ background: 'var(--color-accent-700)' }}>
+                      <Send size={14} aria-hidden="true" /> Convidar
+                    </button>
+                  )}
                   <button onClick={() => alternarSocio(m)} className="text-[12px] font-bold px-2 py-1 rounded-lg"
                     style={{ background: 'var(--color-neutral-200)', color: 'var(--color-neutral-500)' }}>
                     {m.participa_rateio === false ? 'Tornar sócio' : 'Só acesso'}
@@ -121,11 +132,13 @@ export default function MembrosLoteCard({ loteId, cor, podeGerir = true }) {
         </div>
       )}
 
+      <JanelaConvite pessoa={convidar} onFechar={() => setConvidar(null)} onMudou={carregar} />
+
       {aberto && (
         <div className="mt-3 p-3 rounded-xl flex flex-col gap-2" style={{ background: `color-mix(in srgb, ${cor} 3%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 15%, transparent)` }}>
           <input placeholder="Nome (ex.: Samuel)" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))}
             className="w-full rounded-xl border px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2" style={inputStyle} />
-          <input type="email" placeholder="E-mail da conta dele" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+          <input type="email" placeholder="E-mail (não precisa)" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
             className="w-full rounded-xl border px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2" style={inputStyle} />
           <label className="flex items-center gap-2 text-[12.5px] font-semibold">
             <input type="checkbox" checked={form.papel === 'admin'} onChange={e => setForm(f => ({ ...f, papel: e.target.checked ? 'admin' : 'membro' }))} />

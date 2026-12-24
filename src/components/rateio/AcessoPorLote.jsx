@@ -1,12 +1,17 @@
 /**
  * AcessoPorLote — dar acesso a uma pessoa só a ALGUNS lotes da
- * propriedade (em vez da propriedade inteira). Funciona mesmo antes de a
- * pessoa criar a conta: o acesso liga sozinho pelo e-mail.
+ * propriedade (em vez da propriedade inteira). Basta o nome: a pessoa entra
+ * pelo link do convite (JanelaConvite) ou, se tiver e-mail aqui, por ele.
  *  - AcessoLotesForm: escolhe os lotes, se é sócio (divide despesas) e admin.
  *  - AcessoLotesLista: quem tem acesso por lote, com remoção por lote.
  */
 import React, { useEffect, useState } from 'react';
-import { Loader2, X, ShieldCheck } from 'lucide-react';
+import { Loader2, Send, X, ShieldCheck } from 'lucide-react';
+import Pressable from '../movimento/Pressable';
+import { emailVisivel, juntar } from '../../lib/convite';
+import { loadSituacaoMembros } from '../../hooks/useConvites';
+import { fmtBR } from '../../lib/recomendacao';
+import JanelaConvite from './JanelaConvite';
 import { addMembro, removeMembro, loadMembrosPorLotes } from '../../hooks/useRateio';
 import { CULTURAS } from '../../data/culturas';
 import IconeCultura from '../IconeCultura';
@@ -32,7 +37,8 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
   const enviar = async (e) => {
     e.preventDefault();
     setMsg(null);
-    if (!form.nome.trim() || !EMAIL_OK.test(form.email.trim())) { setMsg({ erro: true, t: 'Informe o nome e um e-mail válido.' }); return; }
+    if (!form.nome.trim()) { setMsg({ erro: true, t: 'Escreva o nome da pessoa.' }); return; }
+    if (form.email.trim() && !EMAIL_OK.test(form.email.trim())) { setMsg({ erro: true, t: 'Esse e-mail não parece certo. Corrija ou deixe em branco.' }); return; }
     if (!marcados.size) { setMsg({ erro: true, t: 'Marque pelo menos um lote.' }); return; }
     setSalvando(true);
     let ok = 0, dup = 0, falha = 0;
@@ -42,7 +48,7 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
     }
     setSalvando(false);
     if (ok) {
-      setMsg({ t: `${form.nome.trim()} agora tem acesso a ${ok} lote(s).${dup ? ` ${dup} já tinha.` : ''}` });
+      setMsg({ t: `${form.nome.trim()} foi incluído em ${ok === 1 ? '1 lote' : `${ok} lotes`}.${dup ? ` Em ${dup} já estava.` : ''} Agora toque em Convidar, na lista abaixo.` });
       setForm({ nome: '', email: '', socio: true, admin: false });
       setMarcados(new Set());
       onAdded?.();
@@ -56,7 +62,7 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
     <form onSubmit={enviar} className="flex flex-col gap-2">
       <input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} placeholder="Nome (ex.: Samuel)"
         className="w-full px-3 py-3 rounded-xl text-[16px] outline-none" style={inputStyle} />
-      <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="E-mail da conta da pessoa"
+      <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="E-mail (não precisa)"
         className="w-full px-3 py-3 rounded-xl text-[16px] outline-none" style={inputStyle} />
 
       <p className="text-[13px] font-semibold text-foreground mt-1">Quais lotes</p>
@@ -87,27 +93,38 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
       </button>
       {msg && <p className="text-[12.5px] font-medium px-1" style={{ color: msg.erro ? 'var(--color-red-600)' : 'var(--color-accent-600)' }}>{msg.t}</p>}
       <p className="text-[12.5px] text-muted-foreground">
-        Pode dar o acesso antes de a pessoa criar a conta — quando ela entrar com esse e-mail, já verá só esses lotes.
+        Só o nome já basta: depois você manda o convite e a pessoa cria a conta com o e-mail dela.
       </p>
     </form>
   );
 }
 
+/** Entrou (mostra o e-mail), convite aberto ou ainda não entrou. */
+const situacaoTexto = (p) => {
+  if (p.entrou) return emailVisivel(p.email) || 'Já entrou';
+  if (!p.sabe) return emailVisivel(p.email);
+  return p.conviteAte ? `Convite aberto até ${fmtBR(new Date(p.conviteAte).toLocaleDateString('sv-SE'))}` : 'Ainda não entrou';
+};
+
 export function AcessoLotesLista({ lotes = [], versao = 0 }) {
   const [pessoas, setPessoas] = useState([]);
   const [recarga, setRecarga] = useState(0);
+  const [convidar, setConvidar] = useState(null);
   const loteIds = lotes.map(l => l.id).join(',');
 
   useEffect(() => {
     let cancel = false;
     const ids = loteIds ? loteIds.split(',') : [];
-    loadMembrosPorLotes(ids).then(porLote => {
+    Promise.all([loadMembrosPorLotes(ids), loadSituacaoMembros(ids)]).then(([porLote, situacao]) => {
       if (cancel) return;
       const m = new Map();
       Object.values(porLote).flat().forEach(x => {
         const k = x.email.toLowerCase();
-        const p = m.get(k) || { email: x.email, nome: x.nome, ativa: false, itens: [] };
-        p.ativa = p.ativa || !!x.user_id;
+        const p = m.get(k) || { email: x.email, nome: x.nome, entrou: false, itens: [] };
+        const s = situacao?.[x.id];
+        p.sabe = p.sabe || !!s; // sem resposta do banco, não diz se entrou
+        p.entrou = p.entrou || !!s?.entrou;
+        p.conviteAte = p.conviteAte || s?.conviteAte || null;
         p.itens.push(x);
         m.set(k, p);
       });
@@ -130,8 +147,18 @@ export function AcessoLotesLista({ lotes = [], versao = 0 }) {
       <div className="card divide-y divide-border-button-default">
         {pessoas.map(p => (
           <div key={p.email} className="px-4 py-3">
-            <p className="text-[14.5px] font-bold truncate">{p.nome}</p>
-            <p className="text-[12.5px] text-muted-foreground truncate">{p.email} · {p.ativa ? 'conta ativa' : 'aguardando criar a conta'}</p>
+            <div className="flex items-center gap-3">
+              <div className="flex-1 min-w-0">
+                <p className="text-[14.5px] font-bold truncate">{p.nome}</p>
+                <p className="text-[12.5px] text-muted-foreground truncate">{situacaoTexto(p)}</p>
+              </div>
+              {p.sabe && !p.entrou && (
+                <Pressable onClick={() => setConvidar({ id: p.itens[0].id, nome: p.nome, conviteAte: p.conviteAte, lotes: juntar(p.itens.map(x => nomeLote(lotePorId[x.plantio_id]))) })}
+                  aria-label={`Convidar ${p.nome}`} className="card tecla-cartao min-h-11 px-3.5 flex items-center gap-1.5 text-[14px] font-bold text-accent-700 flex-shrink-0">
+                  <Send size={16} aria-hidden="true" /> {p.conviteAte ? 'Convite' : 'Convidar'}
+                </Pressable>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {p.itens.map(x => (
                 <span key={x.id} className="inline-flex items-center gap-1 text-[12.5px] font-semibold pl-2.5 rounded-xl"
@@ -147,6 +174,7 @@ export function AcessoLotesLista({ lotes = [], versao = 0 }) {
           </div>
         ))}
       </div>
+      <JanelaConvite pessoa={convidar} lotes={convidar?.lotes} onFechar={() => setConvidar(null)} onMudou={() => setRecarga(n => n + 1)} />
     </div>
   );
 }

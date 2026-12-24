@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { getPrecosPadrao, getOpCosts } from '../data/precos';
+import { MAO_OBRA_MES, mesesDeCiclo } from '../lib/tempoCultura';
 import { getProductionFactorSync, temCurvaPropria } from './useCurvasProducao';
 
 /**
@@ -142,7 +143,7 @@ export function calcularSimulacao(cultura, valores = {}) {
   // `area`: hectares (campo) ou canteiros. Multiplica o que foi digitado e os
   // gastos que são por hectare/canteiro (frete, embalagem, defensivo, energia).
   // `escala`: só no campo, a área "equivalente em plantas" — o PADRÃO da cultura
-  // está no espaçamento padrão, então adubo e mão de obra acompanham a densidade.
+  // está no espaçamento padrão, então o adubo acompanha a densidade.
   const densRefCampo = densidadePadrao(cultura);
   const area = isCampo ? (dim.areaHa || 0) : dim.canteiros;
   const tamanhoCanteiro = isCampo ? 1 : (dim.area || 0) / (cultura.canteiro.comprimento * cultura.canteiro.largura);
@@ -175,7 +176,8 @@ export function calcularSimulacao(cultura, valores = {}) {
   const custoMulching = (!isCampo && ins.mulching.multiplicador > 0)
     ? (dim.area || 0) * dim.canteiros * ins.mulching.multiplicador * preco('precoMulching', pp.precoMulching)
     : 0;
-  const custoMOD = total('modObra', ins.modObra.padrao);
+  // Valor fixo por mês de ciclo, igual para qualquer tamanho de área (decisão do dono, 24/12/2026).
+  const custoMOD = (digitado(valores.maoObraMes) ?? MAO_OBRA_MES) * mesesDeCiclo(cultura, digitado(valores.cicloTempo));
 
   // ── Espaldeira (maracujá, uva…): estacas e arame ──
   const custoEstacas = cultura.espaldeira ? (dim.estacas || 0) * preco('valorEstaca', ins.mouroes?.precoUnitario || 18) : 0;
@@ -279,7 +281,7 @@ export function calcularSimulacao(cultura, valores = {}) {
     // Recorrente: adubação de cobertura + defensivos + operacionais + manejo/colheita.
     // Exclui itens de implantação (calcário, esterco, mudas, estacas, ~cova/formação).
     custoManutencao = custoUreia + custoNitratoCa + custoDefensivos + custoEmbalagem +
-                      custoTransporte + custoEnergia + custoNPK * 0.4 + custoMOD * 0.6;
+                      custoTransporte + custoEnergia + custoNPK * 0.4 + custoMOD;
     let acumulado = 0;
     projecaoMultiAno = [];
     for (let y = 1; y <= vidaUtil; y++) {

@@ -2,6 +2,7 @@ import { limparAjustesDoPlanejar } from '../lib/safeStorage';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { lerLinkSenha } from '../lib/linkSenha';
+import { limparEnderecoConvite } from '../lib/convite';
 
 export function useAuth() {
   const [session, setSession] = useState(undefined); // undefined = loading
@@ -15,6 +16,7 @@ export function useAuth() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setLinkSenha(lerLinkSenha());
+      limparEnderecoConvite();
       setLoading(false);
     }).catch(() => {
       setSession(null);

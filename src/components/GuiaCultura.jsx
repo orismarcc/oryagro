@@ -10,7 +10,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronRight, BookOpen, History, RefreshCw, RotateCcw } from 'lucide-react';
 import { etapasDoLote } from '../lib/etapasLote';
 import { gerarRecomendacao, fmtBR } from '../lib/recomendacao';
-import { mudarEtapa, trocarDoseNoTexto, voltarEtapa } from '../lib/guiaLote';
+import { mudarEtapa, soTrocas, trocarDoseNoTexto, voltarEtapa } from '../lib/guiaLote';
 import { hojeLocalISO, loadAtividades, excluirLancamento } from '../hooks/useAtividades';
 import { atualizarLote } from '../hooks/useSupabaseSync';
 import { updateOfflineSafe } from '../lib/outbox';
@@ -139,7 +139,7 @@ export default function GuiaCultura({ cultura, lotes = [], loteInicial = null, o
     return gravar(ajustes, agenda, 'Voltou a ser como no guia.');
   };
   const voltarTudo = () => {
-    if (window.confirm(`Desfazer as ${mudadas} mudanças do guia em ${lote.nome}? Doses e dias voltam ao original.`)) voltar(lista.filter(e => e.alterada), {});
+    if (window.confirm(`Desfazer as ${mudadas} mudanças do guia em ${lote.nome}? Doses e dias voltam ao original.`)) voltar(lista.filter(e => e.alterada), soTrocas(lote.guia_ajustes));
   };
 
   const levarAoAnotar = (e) => {
