@@ -3,11 +3,11 @@
  * lote), cada um já com uma informação: Propriedades · Dinheiro · Planejar · Ajustes.
  */
 import React, { useEffect, useState } from 'react';
-import { LogOut, Map as MapIcon, Settings, Sprout, Wallet } from 'lucide-react';
+import { Map as MapIcon, Settings, Sprout, Wallet } from 'lucide-react';
 import { hojeLocalISO } from '../hooks/useAtividades';
 import { loadMinhasContasPagar } from '../hooks/useParcelamento';
 import Logo from './Logo';
-import JanelaBaixo from './movimento/JanelaBaixo';
+import SairDaConta from './ajustes/SairDaConta';
 import Pressable from './movimento/Pressable';
 import ListaEscalonada, { ListaItem } from './movimento/ListaEscalonada';
 
@@ -15,7 +15,6 @@ const plural = (n, um, muitos) => `${n} ${n === 1 ? um : muitos}`;
 
 export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, userName, nPropriedades = 0, nLotes = 0 }) {
   const [vencimento, setVencimento] = useState(null);
-  const [saindo, setSaindo] = useState(false);
 
   useEffect(() => {
     if (!isGlobalAdmin) return undefined;
@@ -31,7 +30,7 @@ export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, 
     isGlobalAdmin && { id: 'financeiro', lbl: 'Dinheiro', Icon: Wallet, tom: 'blue',
       sub: vencimento ? `Parcela ${vencimento < hojeLocalISO() ? 'venceu' : 'em'} ${d}/${m}` : 'Gastos, sócios e vendas' },
     { id: 'planejar', lbl: 'Planejar', Icon: Sprout, tom: 'amber', sub: 'Quanto sobra e quanto usar' },
-    { id: 'configuracoes', lbl: 'Ajustes', Icon: Settings, tom: 'purple', sub: 'Perfil, senha e backup' },
+    { id: 'configuracoes', lbl: 'Ajustes', Icon: Settings, tom: 'purple', sub: 'Nome, senha e cópia' },
   ].filter(Boolean);
 
   return (
@@ -62,21 +61,8 @@ export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, 
           ))}
         </ListaEscalonada>
 
-        {onSignOut && (
-          <Pressable tamanho="grande" onClick={() => setSaindo(true)}
-            className="w-full mt-5 flex items-center justify-center gap-2 text-[14.5px] font-bold" style={{ color: 'var(--color-red-700)' }}>
-            <LogOut size={17} aria-hidden="true" /> Sair da conta
-          </Pressable>
-        )}
+        {onSignOut && <SairDaConta onSignOut={onSignOut} />}
       </div>
-
-      <JanelaBaixo aberta={saindo} onFechar={() => setSaindo(false)} titulo="Sair da conta?">
-        <p className="text-[14px] text-muted-foreground mb-4">Para entrar de novo você vai precisar do e-mail e da senha.</p>
-        <div className="flex gap-2.5 mb-2">
-          <Pressable tamanho="grande" onClick={() => setSaindo(false)} className="card tecla-cartao flex-1 text-[15px] font-bold text-foreground">Ficar</Pressable>
-          <Pressable tamanho="grande" onClick={onSignOut} className="flex-1 rounded-2xl text-[15px] font-bold text-white" style={{ background: 'var(--color-red-700)' }}>Sair</Pressable>
-        </div>
-      </JanelaBaixo>
     </div>
   );
 }

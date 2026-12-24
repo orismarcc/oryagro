@@ -74,9 +74,9 @@ export default function DinheiroPage({ onBack, propriedades = [], onAbrirVendas,
         setSocios({ ...comp, total: totalLiquidoPorPessoa(comp).reduce((s, p) => s + p.total, 0) });
       })
       .catch(() => { if (valendo()) setSocios(s => s || { erro: true }); });
-    Promise.all([loadTodosLotes(500), loadTodasParcelasPendentes()])
-      .then(([lotes, parcelas]) => { if (valendo()) setExtras({ lotes: lotes || [], aReceber: somaValor(parcelas || []) }); })
-      .catch(() => { if (valendo()) setExtras(e => e || { lotes: [], aReceber: 0 }); });
+    Promise.all([loadTodosLotes(500), loadTodasParcelasPendentes().then(somaValor).catch(() => null)])
+      .then(([lotes, aReceber]) => { if (valendo()) setExtras({ lotes: lotes || [], aReceber }); }) // null = não deu para ler
+      .catch(() => { if (valendo()) setExtras(e => e || { lotes: [], aReceber: null }); });
   }, []);
 
   useEffect(() => { carregar(); return () => { pedido.current += 1; }; }, [carregar, versao]);
@@ -191,7 +191,7 @@ export default function DinheiroPage({ onBack, propriedades = [], onAbrirVendas,
             <div className="page-body pt-4" style={{ paddingBottom: RODAPE }}><SociosPainel onAbrirLote={onAbrirLote} /></div>
           )}
           {secao === 'receber' && (
-            <ReceberSecao vendido={tudo?.geral.vendido || 0} aReceber={extras?.aReceber || 0} onAbrirVendas={onAbrirVendas} />
+            <ReceberSecao vendido={tudo?.geral.vendido || 0} aReceber={extras?.aReceber ?? null} onAbrirVendas={onAbrirVendas} />
           )}
           {secao === 'relatorios' && (
             <RelatoriosSecao gerandoPdf={gerandoPdf} onRelatorio={relatorioPDF} onCredito={() => setCreditoAberto(true)}

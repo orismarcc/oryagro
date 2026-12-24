@@ -5,6 +5,7 @@ import CulturaPicker from './components/CulturaPicker';
 import CulturaPage from './components/CulturaPage';
 import LotePage from './components/LotePage';
 import LoginPage from './components/LoginPage';
+import NovaSenhaPage from './components/NovaSenhaPage';
 import PropriedadesPage from './components/PropriedadesPage';
 import PropriedadePage from './components/PropriedadePage';
 import MigrationWizard from './components/MigrationWizard';
@@ -36,7 +37,7 @@ import { MOLA, direcaoTela } from './lib/movimento';
 const BRAND = 'var(--color-accent-700)';
 
 export default function App() {
-  const { session, loading: authLoading, displayName, signOut } = useAuth();
+  const { session, loading: authLoading, displayName, signOut, linkSenha, encerrarLinkSenha } = useAuth();
 
   if (authLoading) {
     return (
@@ -51,7 +52,15 @@ export default function App() {
   if (!session) {
     return (
       <ToastProvider>
-        <LoginPage />
+        <LoginPage linkFalhou={linkSenha === 'falhou'} />
+      </ToastProvider>
+    );
+  }
+
+  if (linkSenha === 'ok') {
+    return (
+      <ToastProvider>
+        <NovaSenhaPage onPronto={encerrarLinkSenha} />
       </ToastProvider>
     );
   }
@@ -445,7 +454,7 @@ function AppInner({ session, displayName, signOut }) {
               )}
               {mainView === 'planejar'   && <PlanejarPage onBack={voltarMais} lotes={allLotes} inicial={loteDoPlano?.culturaId ?? null} onCriarLote={criarLoteDoPlano} />}
               {mainView === 'configuracoes' && (
-                <SettingsPage onBack={voltarMais}
+                <SettingsPage onBack={voltarMais} onSignOut={signOut}
                   propriedadesAdmin={propriedades.filter(p => can(getUserRole(p.id), FARM_ACTIONS.DELETE_ANY))} />
               )}
               {mainView === 'financeiro'    && isGlobalAdmin && (

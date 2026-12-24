@@ -24,6 +24,7 @@ Regras completas do design system: `AGENTS.md` (BoardUI) + CLAUDE.md §8. Resumo
 - **Offline-safe**: gravações por `lib/outbox.js`; localStorage só via `lib/safeStorage.js`; tela não pode quebrar sem rede.
 - Guardas numéricas com `Number.isFinite` (não `!= null`); datas de hoje com `hojeLocalISO()`; effects que recarregam por id com flag `cancel`.
 - Seções secundárias começam recolhidas quando a tela é longa ("Mais detalhes").
+- Campo de texto novo: `components/Campo.jsx` (rótulo, 16 px, 48 px, olho na senha); resultado de uma ação: `components/Recado.jsx`.
 - Animação (Campo vivo): molas e tempos só de `lib/movimento.js`; peças de `components/movimento/` (`Pressable tecla` na ação principal, `ListaItem`, `JanelaBaixo`, `NumeroAnimado`). Recolher = `components/inicio/Recolher`; linha de resumo = `components/inicio/LinhaInicio`. Seletor com pílula `layoutId`. Respeitar menos movimento. Ação principal com relevo, mas discreta no tamanho.
 - Linguagem de produtor em pt-BR; números pt-BR.
 

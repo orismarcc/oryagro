@@ -39,7 +39,7 @@ export async function loadAuditLog(limit = 100) {
     .order('created_at', { ascending: false })
     .limit(limit);
 
-  if (error) { logDbError('loadAuditLog', error); return []; }
+  if (error) { logDbError('loadAuditLog', error); throw error; }
   const rows = data || [];
   if (rows.length === 0) return [];
 
@@ -75,19 +75,29 @@ export function resumirDiff(acao, diff) {
   if (acao === 'UPDATE') {
     // diff = { campo: { old, new } }
     return Object.entries(diff)
-      .filter(([k]) => !OCULTOS.has(k))
-      .map(([campo, v]) => ({ campo, old: fmtVal(v?.old), new: fmtVal(v?.new) }));
+      .filter(([k]) => !OCULTOS.has(k) && !(k.endsWith('_id') && k !== 'cultura_id')) // códigos internos não dizem nada
+      .map(([campo, v]) => ({ campo: nomeCampo(campo), old: fmtVal(v?.old), new: fmtVal(v?.new) }));
   }
 
   // INSERT / DELETE: diff é a linha inteira — mostra alguns campos relevantes
   const RELEVANTES = ['nome', 'categoria', 'descricao', 'valor', 'quantidade', 'status', 'data'];
   return RELEVANTES
     .filter(k => diff[k] !== undefined && diff[k] !== null && !OCULTOS.has(k))
-    .map(campo => ({ campo, valor: fmtVal(diff[campo]) }));
+    .map(campo => ({ campo: nomeCampo(campo), valor: fmtVal(diff[campo]) }));
 }
 
+// Nome que a pessoa entende para as colunas mais mexidas; o resto só troca _ por espaço.
+const NOMES = {
+  descricao: 'descrição', preco_unitario: 'preço', total_plantas: 'plantas', data_plantio: 'plantio', guia_ajustes: 'guia', cultura_id: 'cultura',
+  area_ha: 'área (ha)', status: 'situação', observacao: 'anotação', valor_a_vista: 'valor à vista', safra_numero: 'safra', tipo_cultura: 'tipo de cultivo',
+};
+const nomeCampo = (k) => NOMES[k] || k.replace(/_/g, ' ');
+
 function fmtVal(v) {
-  if (v === null || v === undefined) return '—';
-  if (typeof v === 'object') return JSON.stringify(v);
-  return String(v);
+  if (v === null || v === undefined || v === '') return 'vazio';
+  if (typeof v === 'boolean') return v ? 'sim' : 'não';
+  if (typeof v === 'object') return 'preenchido';
+  if (typeof v === 'number') return v.toLocaleString('pt-BR');
+  const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+  return d ? `${d[3]}/${d[2]}/${d[1]}` : String(v);
 }

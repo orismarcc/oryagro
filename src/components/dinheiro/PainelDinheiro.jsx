@@ -109,6 +109,7 @@ function RespostaReceber({ receber }) {
         ) : (
           <span className="block text-[17px] font-bold text-foreground">{vendido > 0 ? `Já vendi ${fmtBRL(vendido)}` : 'Sem colheita prevista ainda'}</span>
         )}
+        {aReceber === null && <Sub>Não consegui ver o que falta receber</Sub>}
       </span>
       {previsao && <Colunas linhas={previsao.linhas} />}
     </span>

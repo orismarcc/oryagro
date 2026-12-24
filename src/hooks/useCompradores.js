@@ -1,6 +1,8 @@
 import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
 
+// As leituras lançam erro quando falham: lista vazia aqui quer dizer "não tem", nunca "não consegui ler".
+
 // ── Compradores ──────────────────────────────────────────────────────────────
 
 export async function loadCompradores() {
@@ -11,7 +13,7 @@ export async function loadCompradores() {
     .select('*')
     .eq('user_id', userId)
     .order('nome');
-  if (error) { logDbError('loadCompradores', error); return []; }
+  if (error) { logDbError('loadCompradores', error); throw error; }
   return data || [];
 }
 
@@ -55,27 +57,18 @@ export async function deleteComprador(id) {
 
 // ── Parcelas ─────────────────────────────────────────────────────────────────
 
-export async function loadParcelasByComprador(compradorId) {
+/** Compras de um comprador, da mais nova para a mais antiga, com o nome do lote e as parcelas em ordem. */
+export async function loadComprasDoComprador(compradorId) {
   const { data, error } = await supabase
-    .from('venda_parcelas')
-    .select(`
-      *,
-      vendas!inner (
-        data,
-        quantidade,
-        plantio_id,
-        comprador_id
-      )
-    `)
-    .eq('vendas.comprador_id', compradorId)
-    .order('data_vencimento', { ascending: true });
-  if (error) { logDbError('loadParcelasByComprador', error); return []; }
-  // Flatten vendas fields into parcela
-  return (data || []).map(p => ({
-    ...p,
-    venda_data: p.vendas?.data,
-    quantidade: p.vendas?.quantidade,
-    plantio_id: p.vendas?.plantio_id,
+    .from('vendas')
+    .select('id, data, quantidade, unidade, preco_unitario, plantio_id, plantios(nome), venda_parcelas(*)')
+    .eq('comprador_id', compradorId)
+    .is('deleted_at', null)
+    .order('data', { ascending: false });
+  if (error) { logDbError('loadComprasDoComprador', error); throw error; }
+  return (data || []).map(v => ({
+    ...v, lote: v.plantios?.nome || '',
+    parcelas: [...(v.venda_parcelas || [])].sort((x, y) => x.numero_parcela - y.numero_parcela),
   }));
 }
 
@@ -86,23 +79,24 @@ export async function loadTodasParcelasPendentes() {
     .from('venda_parcelas')
     .select(`
       *,
-      vendas!inner (
+      vendas!inner(
         comprador_id,
         plantio_id,
-        compradores (
-          nome
-        )
+        plantios(nome),
+        compradores(nome)
       )
     `)
     .eq('user_id', userId)
     .eq('status', 'pendente')
+    .is('vendas.deleted_at', null)
     .order('data_vencimento', { ascending: true });
-  if (error) { logDbError('loadTodasParcelasPendentes', error); return []; }
+  if (error) { logDbError('loadTodasParcelasPendentes', error); throw error; }
   return (data || []).map(p => ({
     ...p,
     comprador_id: p.vendas?.comprador_id,
     comprador_nome: p.vendas?.compradores?.nome,
     plantio_id: p.vendas?.plantio_id,
+    lote: p.vendas?.plantios?.nome || '',
   }));
 }
 
@@ -137,7 +131,7 @@ export async function loadParcelasPagasBatch() {
       data_vencimento,
       data_pagamento,
       status,
-      vendas!inner (
+      vendas!inner(
         comprador_id
       )
     `)
@@ -145,39 +139,11 @@ export async function loadParcelasPagasBatch() {
     .eq('status', 'pago')
     .not('data_pagamento', 'is', null)
     .order('data_pagamento', { ascending: false });
-  if (error) { logDbError('loadParcelasPagasBatch', error); return []; }
+  if (error) { logDbError('loadParcelasPagasBatch', error); throw error; }
   return (data || []).map(p => ({
     comprador_id: p.vendas?.comprador_id,
     data_vencimento: p.data_vencimento,
     data_pagamento: p.data_pagamento,
-  })).filter(p => p.comprador_id);
-}
-
-/**
- * Carrega parcelas pendentes em aberto há mais de 30 dias, por comprador.
- * Usado para o cálculo de risco.
- */
-export async function loadParcelasAbertas30Dias() {
-  const userId = await getUserId();
-  if (!userId) return [];
-  const limite = new Date();
-  limite.setDate(limite.getDate() - 30);
-  const { data, error } = await supabase
-    .from('venda_parcelas')
-    .select(`
-      id,
-      data_vencimento,
-      vendas!inner (
-        comprador_id
-      )
-    `)
-    .eq('user_id', userId)
-    .eq('status', 'pendente')
-    .lt('data_vencimento', limite.toISOString().split('T')[0]);
-  if (error) { logDbError('loadParcelasAbertas30Dias', error); return []; }
-  return (data || []).map(p => ({
-    comprador_id: p.vendas?.comprador_id,
-    data_vencimento: p.data_vencimento,
   })).filter(p => p.comprador_id);
 }
 
@@ -190,7 +156,8 @@ export async function addParcelas(vendaId, parcelas) {
     numero_parcela: p.numeroParcela,
     valor: p.valor,
     data_vencimento: p.dataVencimento,
-    status: 'pendente',
+    status: p.status === 'pago' ? 'pago' : 'pendente',
+    data_pagamento: p.status === 'pago' ? (p.dataPagamento || p.dataVencimento) : null,
   }));
   const { data, error } = await supabase
     .from('venda_parcelas')

@@ -10,7 +10,7 @@ export default function ReceberSecao({ vendido, aReceber, onAbrirVendas }) {
     <div className="page-body pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 110px)' }}>
       {vendido > 0 ? (
         <LinhaInicio className="card mb-5" Icon={HandCoins} titulo={`Já vendi ${fmtBRL(vendido)}`}
-          sub={aReceber > 0 ? `${fmtBRL(aReceber)} ainda a receber · ver compradores` : 'Compradores e vendas'} onClick={onAbrirVendas} />
+          sub={aReceber === null ? 'Não consegui ver o que falta receber' : aReceber > 0 ? `${fmtBRL(aReceber)} ainda a receber · ver compradores` : 'Compradores e vendas'} onClick={onAbrirVendas} />
       ) : (
         <div className="card flex items-center gap-3 px-3.5 py-3 mb-5">
           <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-accent-50 text-accent-700"><HandCoins size={19} aria-hidden="true" /></span>

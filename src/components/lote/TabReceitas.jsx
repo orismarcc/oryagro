@@ -117,7 +117,8 @@ function TabReceitas({ cultura, lote, canDelete }) {
   useRealtimeSync('vendas', fetchVendas, { column: 'plantio_id', value: lote.id });
 
   useEffect(() => {
-    loadCompradores().then(data => setCompradores(data ?? []));
+    loadCompradores().then(setCompradores)
+      .catch(() => toast.error('Não consegui carregar os compradores. Confira o sinal.'));
   }, []);
 
   const handleAdd = async () => {

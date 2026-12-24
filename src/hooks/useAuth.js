@@ -1,17 +1,20 @@
 import { limparAjustesDoPlanejar } from '../lib/safeStorage';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { lerLinkSenha } from '../lib/linkSenha';
 
 export function useAuth() {
   const [session, setSession] = useState(undefined); // undefined = loading
   const [loading, setLoading] = useState(true);
   // O-08: display_name from profiles table overrides user_metadata
   const [profileDisplayName, setProfileDisplayName] = useState(null);
+  const [linkSenha, setLinkSenha] = useState(null); // 'ok' | 'falhou' ao voltar do e-mail "Esqueci a senha"
 
   useEffect(() => {
     // Get existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
+      setLinkSenha(lerLinkSenha());
       setLoading(false);
     }).catch(() => {
       setSession(null);
@@ -38,7 +41,7 @@ export function useAuth() {
         setProfileDisplayName(data?.display_name?.trim() || null);
       })
       .catch(() => setProfileDisplayName(null));
-  }, [session?.user?.id]);
+  }, [session?.user?.id, session?.user?.user_metadata?.display_name]); // o nome mudado nos Ajustes aparece na hora
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -65,5 +68,7 @@ export function useAuth() {
     user: rawUser,
     displayName,
     signOut,
+    linkSenha,
+    encerrarLinkSenha: () => setLinkSenha(null),
   };
 }
