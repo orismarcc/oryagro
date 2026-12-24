@@ -20,6 +20,7 @@ export default function OQueDaMais({ minhas, ajustes, pagos, onAbrirConta }) {
   const toast = useToast();
   const [areaHa, setAreaHa] = useState(1);
   const [quais, setQuais] = useState(minhas.length > 1 ? 'minhas' : 'todas');
+  const [por, setPor] = useState('mes');
   const [ordem, setOrdem] = useState('sobra');
   const [aberta, setAberta] = useState(null);
   const [duas, setDuas] = useState(false);
@@ -28,8 +29,9 @@ export default function OQueDaMais({ minhas, ajustes, pagos, onAbrirConta }) {
 
   const linha = (id) => linhaComparar(CULTURAS[id], { areaHa, ajustes: ajustes[id], pagos: pagos[id] });
   const linhas = (quais === 'minhas' ? minhas : CULTURAS_LIST.map(c => c.id)).map(linha)
-    .sort((a, b) => (ordem === 'gasto' ? a.r.custoTotal - b.r.custoTotal : b.porAno - a.porAno));
-  const maior = Math.max(1, ...linhas.map(l => (ordem === 'gasto' ? l.r.custoTotal : Math.abs(l.porAno))));
+    .sort((a, b) => (ordem === 'gasto' ? a.r.custoTotal - b.r.custoTotal : b.porMes - a.porMes));
+  const media = (l) => (por === 'mes' ? l.porMes : l.porAno);
+  const maior = Math.max(1, ...linhas.map(l => (ordem === 'gasto' ? l.r.custoTotal : Math.abs(media(l)))));
   const [a, b] = par.map(linha);
 
   const baixar = async () => {
@@ -43,6 +45,7 @@ export default function OQueDaMais({ minhas, ajustes, pagos, onAbrirConta }) {
     <div className="flex flex-col gap-3.5">
       <Escolha rotulo="Área" opcoes={AREAS} valor={areaHa} onMudar={setAreaHa} />
       {minhas.length > 1 && <Escolha rotulo="Quais culturas" opcoes={[{ id: 'minhas', texto: 'As que planto' }, { id: 'todas', texto: 'Todas' }]} valor={quais} onMudar={setQuais} />}
+      <Escolha rotulo="Mostrar" opcoes={[{ id: 'mes', texto: 'Por mês' }, { id: 'ano', texto: 'Por ano' }]} valor={por} onMudar={setPor} />
       <Escolha rotulo="Ordem" opcoes={[{ id: 'sobra', texto: 'Sobra mais' }, { id: 'gasto', texto: 'Gasta menos' }]} valor={ordem} onMudar={setOrdem} />
 
       <div className="flex flex-col gap-2.5">
@@ -51,16 +54,17 @@ export default function OQueDaMais({ minhas, ajustes, pagos, onAbrirConta }) {
           return (
             <ListaItem key={id} indice={i} className="card overflow-hidden">
               <button type="button" onClick={() => setAberta(x => (x === id ? null : id))} aria-expanded={aberta === id} className="w-full text-left p-3.5">
-                <BarraCultura linha={l} maior={maior} gasto={ordem === 'gasto'} />
+                <BarraCultura linha={l} maior={maior} gasto={ordem === 'gasto'} por={por} />
               </button>
               <Recolher aberto={aberta === id}>
                 <div className="border-t border-border-button-default p-3.5">
                   <div className="grid grid-cols-3 gap-2 mb-1">
-                    {[['Gasta', reaisCurto(l.r.custoTotal)], ['Vende', reaisCurto(l.r.receita)], ['Colhe', `${numeroBR(l.r.producaoTotal, 0)} ${unidadeDe(l)}`]].map(([t, v]) => (
+                    {[[l.perene ? 'Gasta p/ começar' : 'Gasta', reaisCurto(l.r.custoTotal)], ['Vende', reaisCurto(l.r.receita)], ['Colhe', `${numeroBR(l.r.producaoTotal, 0)} ${unidadeDe(l)}`]].map(([t, v]) => (
                       <div key={t} className="min-w-0"><p className="text-[12.5px] text-muted-foreground">{t}</p><p className="text-[14.5px] font-bold text-foreground leading-snug">{v}</p></div>
                     ))}
                   </div>
-                  {l.canteiros && <p className="text-[12.5px] text-muted-foreground">São {numeroBR(l.canteiros, 0)} canteiros, com meio metro entre eles.</p>}
+                  <p className="text-[12.5px] text-muted-foreground leading-snug">{l.perene ? 'Venda e colheita de um ano com a planta produzindo cheio.' : `Num ciclo de ${l.tempo}.`}</p>
+                  {l.canteiros && <p className="text-[12.5px] text-muted-foreground">São {numeroBR(l.canteiros, 0)} canteiros, com meio metro entre eles. Para dar esse valor, precisa vender cerca de {numeroBR(l.r.producaoTotal / l.meses, 0)} {unidadeDe(l)} por mês.</p>}
                   <Pressable onClick={() => onAbrirConta(id, l.canteiros ? { canteiros: l.canteiros } : { areaHa })} className="min-h-11 -mb-2 text-[14px] font-bold" style={{ color: 'var(--color-accent-700)' }}>Abrir a conta completa</Pressable>
                 </div>
               </Recolher>
@@ -69,12 +73,12 @@ export default function OQueDaMais({ minhas, ajustes, pagos, onAbrirConta }) {
         })}
       </div>
       <p className="text-[13px] text-muted-foreground px-0.5 leading-snug">
-        Estimativa com preços médios, o que você pagou e os números que você escreveu. Ciclo maior que um ano foi dividido por ano. Ciclo curto conta uma vez só.
+        Estimativa com preços médios, o que você pagou e os números que você escreveu. O valor por mês é uma média: o dinheiro entra na colheita, não todo mês. No ciclo curto, a conta replanta sem parar e vende tudo.
       </p>
 
       <div className="card overflow-hidden">
         <LinhaInicio Icon={ArrowLeftRight} tom="blue" titulo="Duas lado a lado" sub="Veja onde está a diferença" aberto={duas} onClick={() => setDuas(d => !d)} />
-        <Recolher aberto={duas}><LadoALado a={a} b={b} par={par} setPar={setPar} /></Recolher>
+        <Recolher aberto={duas}><LadoALado a={a} b={b} par={par} setPar={setPar} por={por} /></Recolher>
       </div>
 
       <Pressable tamanho="grande" onClick={baixar} disabled={baixando} className="card tecla-cartao flex items-center justify-center gap-2 text-[14.5px] font-bold" style={{ color: 'var(--color-accent-700)' }}>
@@ -92,11 +96,11 @@ function Linha({ t, va, vb, forte }) {
   );
 }
 
-function LadoALado({ a, b, par, setPar }) {
+function LadoALado({ a, b, par, setPar, por }) {
   const custo = (l, n) => l.r.composicaoCustos.find(c => c.name === n)?.value || 0;
   const nomes = [...new Set([...a.r.composicaoCustos, ...b.r.composicaoCustos].map(c => c.name))];
-  const curto = [a, b].some(l => l.cultura.tipoCultura !== 'perene' && !l.meses); // conta um ciclo só
-  const melhor = a.porAno === b.porAno ? null : a.porAno > b.porAno ? a : b;
+  const melhor = a.porMes === b.porMes ? null : a.porMes > b.porMes ? a : b;
+  const dif = Math.abs(por === 'mes' ? a.porMes - b.porMes : a.porAno - b.porAno);
   return (
     <div className="border-t border-border-button-default p-3.5">
       <div className="grid grid-cols-2 gap-2.5 mb-2">
@@ -107,14 +111,16 @@ function LadoALado({ a, b, par, setPar }) {
           </select>
         ))}
       </div>
-      {melhor && <p className="text-[14.5px] font-bold text-foreground my-2">{melhor.cultura.emoji} {melhor.cultura.nome} deixa {reaisCurto(Math.abs(a.porAno - b.porAno))} a mais{curto ? '' : ' por ano'}</p>}
+      {melhor && <p className="text-[14.5px] font-bold text-foreground my-2">{melhor.cultura.emoji} {melhor.cultura.nome} deixa {reaisCurto(dif)} a mais {por === 'mes' ? 'por mês' : 'por ano'}</p>}
       <div className="divide-y divide-border-button-default">
         <Linha forte t="" va={a.cultura.nome} vb={b.cultura.nome} />
+        <Linha t="A conta é de" va={a.perene ? 'ano cheio' : a.tempo} vb={b.perene ? 'ano cheio' : b.tempo} />
         <Linha forte t="Vende" va={reaisCurto(a.r.receita)} vb={reaisCurto(b.r.receita)} />
         {nomes.map(n => <Linha key={n} t={n} va={reaisCurto(custo(a, n))} vb={reaisCurto(custo(b, n))} />)}
         <Linha forte t="Gasta ao todo" va={reaisCurto(a.r.custoTotal)} vb={reaisCurto(b.r.custoTotal)} />
         <Linha forte t="Sobra" va={reaisCurto(a.r.lucro)} vb={reaisCurto(b.r.lucro)} />
-        {(a.meses || b.meses) && <Linha forte t="Sobra por ano" va={reaisCurto(a.porAno)} vb={reaisCurto(b.porAno)} />}
+        <Linha forte t="Média por mês" va={reaisCurto(a.porMes)} vb={reaisCurto(b.porMes)} />
+        <Linha forte t="Média por ano" va={reaisCurto(a.porAno)} vb={reaisCurto(b.porAno)} />
         {(a.r.paybackAno || b.r.paybackAno) && <Linha t="Se paga no ano" va={a.r.paybackAno ?? '—'} vb={b.r.paybackAno ?? '—'} />}
       </div>
     </div>

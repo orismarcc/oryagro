@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { calcularSimulacao } from '../hooks/useSimulador';
 import { CULTURAS, CULTURAS_LIST } from '../data/culturas';
 import {
-  canteirosNaArea, fazerConta, lerAjustes, lerNumero, limparAjustes, linhaComparar, mesesDoCiclo,
-  mudarAjuste, passoArea, precosPagos, reaisCurto, temAjustes, tempoDoCiclo,
+  canteirosNaArea, fazerConta, lerAjustes, lerNumero, limparAjustes, linhaComparar,
+  mudarAjuste, passoArea, precosPagos, reaisCurto, temAjustes, tempoPadrao,
 } from './planejar';
 
 const custo = (r, nome) => r.composicaoCustos.find(c => c.name === nome)?.value ?? 0;
@@ -96,14 +96,41 @@ describe('comparação', () => {
     expect(linhaComparar(maracuja).r.lucro).toBe(fazerConta(maracuja, { areaHa: 1 }).lucro);
     expect(Math.round(linhaComparar(maracuja).r.lucro)).toBe(185202);
   });
-  it('ciclo maior que um ano é dividido; perene e ciclo curto não', () => {
-    expect(mesesDoCiclo(abacaxi)).toBe(20);
-    expect(tempoDoCiclo(CULTURAS.melancia)).toBe('70 a 90 dias');
-    expect(mesesDoCiclo(maracuja)).toBe(null);
-    expect(mesesDoCiclo(alface)).toBe(null);
+  it('abacaxi: o que sobra em 18 meses + preparo, por mês e por ano', () => {
     const l = linhaComparar(abacaxi);
-    expect(l.porAno).toBeCloseTo((l.r.lucro * 12) / 20);
-    expect(l.quando).toContain('até 20 meses');
+    const meses = 18 + 30 / (365 / 12);
+    expect(l.porMes).toBeCloseTo(l.r.lucro / meses);
+    expect(l.porAno).toBeCloseTo(l.porMes * 12);
+    expect(l.quando).toBe('ciclo de 18 meses + 30 dias de preparo');
+    expect(linhaComparar(abacaxi, { ajustes: { cicloTempo: 15, pausaDias: 0 } }).porMes).toBeCloseTo(l.r.lucro / 15);
+  });
+  it('maracujá: soma todos os anos, com a formação, e aceita anos e produção da pessoa', () => {
+    const l = linhaComparar(maracuja);
+    expect(l.porMes).toBeCloseTo(l.r.projecaoMultiAno[2].acumulado / 36);
+    const m = linhaComparar(maracuja, { ajustes: { vidaAnos: 2, prod1: 0 } });
+    expect(m.r.projecaoMultiAno).toHaveLength(2);
+    expect(m.r.projecaoMultiAno[0].receita).toBe(0);
+    expect(m.porMes).toBeCloseTo(m.r.projecaoMultiAno[1].acumulado / 24);
+  });
+  it('hortaliça conta os ciclos que cabem no ano, com o preparo do canteiro', () => {
+    const l = linhaComparar(alface); // 60 + 15 dias
+    expect(l.vezesNoAno).toBeCloseTo(365 / 75);
+    expect(l.porAno).toBeCloseTo(l.r.lucro * (365 / 75));
+    expect(l.quando).toContain('4,9 vezes no ano');
+  });
+  it('quiabo e couve contam os meses de colheita, não só até a primeira', () => {
+    expect(tempoPadrao(CULTURAS.quiabo)).toMatchObject({ n: 8, un: 'meses' });
+    expect(tempoPadrao(CULTURAS.couve)).toMatchObject({ n: 8, un: 'meses' });
+    expect(tempoPadrao(CULTURAS.melancia)).toMatchObject({ n: 90, un: 'dias' });
+  });
+  it('fruteira só produz na curva dela: mamão não usa a genérica e cupuaçu espera a 1ª safra', () => {
+    const f = (id) => linhaComparar(CULTURAS[id]).r.projecaoMultiAno.slice(0, 4).map(a => a.fator);
+    expect(f('mamao_tainung')).toEqual([0.4, 0.8, 1, 1]);
+    expect(f('banana_ana')).toEqual([0.5, 0.9, 1, 1]);
+    expect(f('cupuacu')).toEqual([0, 0, 0.7, 1]);
+  });
+  it('toda cultura tem média mensal válida', () => {
+    CULTURAS_LIST.forEach(c => expect(Number.isFinite(linhaComparar(c).porMes), c.id).toBe(true));
   });
   it('canteiros por hectare descontam o corredor', () => {
     expect(canteirosNaArea(alface, 1)).toBe(Math.floor(10000 / (20 * 2.1)));

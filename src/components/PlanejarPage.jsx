@@ -43,8 +43,8 @@ export default function PlanejarPage({ onBack, lotes = [], inicial = null, onCri
 
   const voltar = () => { if (!tela) onBack(); else { setTela(veioDe); setVeioDe(null); } };
   const abrir = (t) => { setVeioDe(null); setTela(t); };
-  const previa = minhas.map(id => linhaComparar(CULTURAS[id], { ajustes: ajustes[id], pagos: pagos[id] })).sort((a, b) => b.porAno - a.porAno).slice(0, 3);
-  const maior = Math.max(1, ...previa.map(l => Math.abs(l.porAno)));
+  const previa = minhas.map(id => linhaComparar(CULTURAS[id], { ajustes: ajustes[id], pagos: pagos[id] })).sort((a, b) => b.porMes - a.porMes).slice(0, 3);
+  const maior = Math.max(1, ...previa.map(l => Math.abs(l.porMes)));
 
   return (
     <div ref={topo} className="min-h-screen bg-background">

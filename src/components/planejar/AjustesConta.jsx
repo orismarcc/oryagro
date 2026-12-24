@@ -3,8 +3,8 @@
  * Tudo por hectare (ou por canteiro); o total de cada grupo aparece na linha dele.
  */
 import React, { useState } from 'react';
-import { Fence, HandCoins, Ruler, Sprout, Users } from 'lucide-react';
-import { limparAjustes, numeroBR, padroesDaConta, reaisCurto, temAjustes } from '../../lib/planejar';
+import { Clock, Fence, HandCoins, Ruler, Sprout, Users } from 'lucide-react';
+import { limparAjustes, numeroBR, padroesDaConta, reaisCurto, tempoPadrao, temAjustes } from '../../lib/planejar';
 import LinhaInicio from '../inicio/LinhaInicio';
 import Recolher from '../inicio/Recolher';
 import Pressable from '../movimento/Pressable';
@@ -12,7 +12,7 @@ import { CampoNumero } from './pecas';
 
 const soUnidade = (u) => String(u || '').replace(/\s*\/.*$/, '');
 
-export default function AjustesConta({ cultura, ajustes, pagos, r, mudar, guardar }) {
+export default function AjustesConta({ cultura, ajustes, pagos, r, media, mudar, guardar }) {
   const [grupo, setGrupo] = useState('venda');
   const [confirmar, setConfirmar] = useState(false);
   const campo = cultura.tipo === 'campo';
@@ -50,6 +50,7 @@ export default function AjustesConta({ cultura, ajustes, pagos, r, mudar, guarda
   };
 
   const v = cultura.venda;
+  const tempo = tempoPadrao(cultura);
   const grupos = [
     { id: 'venda', Icon: HandCoins, titulo: 'Venda e colheita', sub: `${reaisCurto(r.receita)} de venda`, corpo: (
       <div className="grid grid-cols-2 gap-2.5 items-start">
@@ -58,6 +59,22 @@ export default function AjustesConta({ cultura, ajustes, pagos, r, mudar, guarda
         {campo && r.producaoModelo !== 'planta' && v.producaoKgPorHa && num('producaoKgPorHa', 'Cada hectare dá', { sufixo: 'kg', padrao: v.producaoKgPorHa })}
         {v.producaoBase != null && num('producaoBase', 'Cada canteiro dá', { padrao: v.producaoBase * porArea })}
         {num('sobrevivencia', 'De cada 100, vende', { nota: 'O resto se perde' })}
+      </div>
+    ) },
+    { id: 'tempo', Icon: Clock, tom: 'blue', titulo: 'Tempo e produção', sub: media.quando.replace(/^./, c => c.toUpperCase()), corpo: tempo.perene ? (
+      <>
+        <div className="grid grid-cols-2 gap-2.5 items-start">
+          {num('vidaAnos', 'Fica na terra por', { sufixo: 'anos', padrao: tempo.anos, nota: 'Até 12 anos' })}
+        </div>
+        <p className="text-[13px] text-muted-foreground mt-3 mb-2 leading-snug">Quanto a planta produz em cada ano. 100% é a produção cheia.</p>
+        <div className="grid grid-cols-2 gap-2.5 items-start">
+          {r.projecaoMultiAno.slice(0, 6).map(a => num(`prod${a.ano}`, `Ano ${a.ano}`, { sufixo: '%', padrao: Math.round(a.fator * 100) }))}
+        </div>
+      </>
+    ) : (
+      <div className="grid grid-cols-2 gap-2.5 items-start">
+        {num('cicloTempo', 'Do plantio ao fim', { sufixo: tempo.un, padrao: tempo.n, nota: 'Até a última colheita' })}
+        {num('pausaDias', 'Preparo da terra', { sufixo: 'dias', padrao: tempo.pausa, nota: 'Até plantar de novo' })}
       </div>
     ) },
     { id: 'espaco', Icon: Ruler, tom: 'blue', titulo: 'Espaço entre as plantas', sub: `${numeroBR(r.totalPlantas, 0)} plantas`, corpo: (

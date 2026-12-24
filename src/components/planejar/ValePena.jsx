@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { CalendarRange, MapPin, SlidersHorizontal, Target } from 'lucide-react';
 import { CULTURAS } from '../../data/culturas';
 import { useCurvasProducao } from '../../hooks/useCurvasProducao';
-import { fazerConta, lerNumero, mudarAjuste, numeroBR, padroesDaConta, passoArea, reaisCurto, temAjustes, tempoDoCiclo } from '../../lib/planejar';
+import { fazerConta, lerNumero, mediaNoTempo, mudarAjuste, numeroBR, padroesDaConta, passoArea, reaisCurto, temAjustes } from '../../lib/planejar';
 import { fmtBRL } from '../../lib/format';
 import LinhaInicio from '../inicio/LinhaInicio';
 import Recolher from '../inicio/Recolher';
@@ -33,6 +33,7 @@ export default function ValePena({ culturaId, minhas, ajustes: todos, pagos: tod
   const ajustes = todos[culturaId];
   const pagos = todosPagos[culturaId] || {};
   const r = fazerConta(cultura, ajustes, pagos);
+  const media = mediaNoTempo(cultura, r, ajustes);
   const guardar = (novo) => guardarAjustes(culturaId, novo);
   const mudar = (chave, v) => guardar(mudarAjuste(ajustes, chave, v));
   const perene = cultura.tipoCultura === 'perene';
@@ -46,7 +47,7 @@ export default function ValePena({ culturaId, minhas, ajustes: todos, pagos: tod
   const qtd = (n) => `${numeroBR(n, 0)} ${unidade === 'kg' ? 'kg' : `${unidade}${n === 1 || /s$/.test(unidade) ? '' : 's'}`}`;
 
   const alvo = lerNumero(meta, true);
-  const vezes = alvo > 0 && r.lucro > 0 ? alvo / r.lucro : null;
+  const vezes = alvo > 0 && media.porMes > 0 ? alvo / media.porMes : null;
   const abrir = (id) => setAberto(a => (a === id ? null : id));
 
   const criar = () => {
@@ -81,13 +82,24 @@ export default function ValePena({ culturaId, minhas, ajustes: todos, pagos: tod
 
       <div className="card p-4" aria-live="polite">
         <p className="text-[14px] text-muted-foreground leading-snug">
-          {perene ? 'Num ano com a planta produzindo cheio, já tirando o gasto do começo,' : `Num ciclo de ${tempoDoCiclo(cultura)},`} {sobra ? 'sobra' : 'falta'}
+          {perene ? 'Num ano com a planta produzindo cheio, já tirando o gasto do começo,' : `Num ciclo de ${media.tempo},`} {sobra ? 'sobra' : 'falta'}
         </p>
         <NumeroAnimado valor={Math.abs(r.lucro)} formatar={absoluto} duracao={0.4} className="block text-[32px] font-bold leading-tight tabular-nums"
           style={{ color: sobra ? 'var(--color-accent-700)' : 'var(--color-red-700)' }} />
         <div className="grid grid-cols-2 gap-3 mt-3">
           <div><p className="text-[13px] text-muted-foreground">{perene ? 'Gasta para começar' : 'Gasta'}</p><p className="text-[17px] font-bold text-foreground tabular-nums">{inteiro(r.custoTotal)}</p></div>
           <div><p className="text-[13px] text-muted-foreground">Vende</p><p className="text-[17px] font-bold text-foreground tabular-nums">{inteiro(r.receita)}</p></div>
+        </div>
+        <div className="mt-3 pt-3 border-t border-border-button-default">
+          <p className="text-[13px] text-muted-foreground leading-snug">Na média, {media.perene ? `somando os ${media.anos} anos` : 'replantando sempre'}, {media.porMes >= 0 ? 'sobra' : 'falta'}</p>
+          <div className="grid grid-cols-2 gap-3 mt-1">
+            {[['por mês', media.porMes], ['por ano', media.porAno]].map(([t, v]) => (
+              <p key={t} className="text-[17px] font-bold tabular-nums" style={{ color: v >= 0 ? 'var(--color-accent-700)' : 'var(--color-red-700)' }}>
+                {absoluto(v)} <span className="block text-[13px] font-normal text-muted-foreground">{t}</span>
+              </p>
+            ))}
+          </div>
+          <p className="text-[12.5px] text-muted-foreground mt-1 leading-snug">{media.quando.replace(/^./, c => c.toUpperCase())}. O dinheiro entra na colheita, não todo mês.</p>
         </div>
         <p className="text-[13.5px] text-muted-foreground mt-3 pt-3 border-t border-border-button-default leading-snug">
           {sobra
@@ -105,7 +117,7 @@ export default function ValePena({ culturaId, minhas, ajustes: todos, pagos: tod
         <LinhaInicio Icon={SlidersHorizontal} titulo="Ajustar preços e gastos" sub={`Venda a ${fmtBRL(ajustes.precoVenda ?? cultura.venda.precoUnitario)} · ${reaisCurto(r.custoTotal)} de gasto`}
           aberto={aberto === 'ajustes'} onClick={() => abrir('ajustes')} />
         <Recolher aberto={aberto === 'ajustes'}>
-          <AjustesConta key={culturaId} cultura={cultura} ajustes={ajustes} pagos={pagos} r={r} mudar={mudar} guardar={guardar} />
+          <AjustesConta key={culturaId} cultura={cultura} ajustes={ajustes} pagos={pagos} r={r} media={media} mudar={mudar} guardar={guardar} />
         </Recolher>
       </div>
 
@@ -135,8 +147,8 @@ export default function ValePena({ culturaId, minhas, ajustes: todos, pagos: tod
         <LinhaInicio Icon={Target} tom="amber" titulo="Quero ganhar um valor certo" sub="Quanto precisa plantar para chegar lá" aberto={aberto === 'meta'} onClick={() => abrir('meta')} />
         <Recolher aberto={aberto === 'meta'}>
           <div className="border-t border-border-button-default p-3.5">
-            <label className="block text-[13px] font-semibold text-foreground">Quero que sobre, por {r.periodo}
-              <input inputMode="decimal" value={meta} onChange={e => setMeta(e.target.value)} placeholder="30.000" className="w-full mt-1 px-3 min-h-12 rounded-xl text-[16px] font-semibold" />
+            <label className="block text-[13px] font-semibold text-foreground">Quero que sobre por mês, em média
+              <input inputMode="decimal" value={meta} onChange={e => setMeta(e.target.value)} placeholder="5.000" className="w-full mt-1 px-3 min-h-12 rounded-xl text-[16px] font-semibold" />
             </label>
             {alvo > 0 && (
               <p className="text-[14.5px] text-foreground mt-2.5 leading-snug" aria-live="polite">

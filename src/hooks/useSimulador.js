@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { getPrecosPadrao, getOpCosts } from '../data/precos';
-import { getProductionFactorSync } from './useCurvasProducao';
+import { getProductionFactorSync, temCurvaPropria } from './useCurvasProducao';
 
 /**
  * Fator de produção (0–1) de uma cultura no ano N após o plantio (curva de maturação).
@@ -8,8 +8,12 @@ import { getProductionFactorSync } from './useCurvasProducao';
  * caindo para a curva padrão do sistema — assim a calibração da colheita real
  * reflete diretamente na projeção multi-ano do simulador.
  */
-function fatorProducao(culturaId, ano) {
-  return getProductionFactorSync(culturaId, ano);
+function fatorProducao(cultura, ano) {
+  if (temCurvaPropria(cultura.id)) return getProductionFactorSync(cultura.id, ano);
+  // Sem curva própria (cupuaçu): a genérica começa a contar na 1ª colheita do guia.
+  const dia = cultura.cronograma?.find(e => e.tipo === 'colheita')?.dia || 0;
+  const desde = ano - Math.floor(dia / 365);
+  return desde <= 0 ? 0 : getProductionFactorSync(cultura.id, desde);
 }
 
 // ── Fileira dupla (ex.: abacaxi) ────────────────────────────────────────────
@@ -268,7 +272,8 @@ export function calcularSimulacao(cultura, valores = {}) {
   // ANO DE PAYBACK (quando o acumulado passa a positivo).
   let projecaoMultiAno = null, paybackAno = null, custoImplantacao = null, custoManutencao = null;
   if (cultura.tipoCultura === 'perene') {
-    const vidaUtil = Math.min(cultura.vidaUtilAnos || 10, 12); // teto de exibição
+    // Anos em produção: o que a pessoa escreveu ou o da cultura (teto de 12)
+    const vidaUtil = Math.min(Math.max(1, Math.round(digitado(valores.vidaAnos) || cultura.vidaUtilAnos || 10)), 12);
     const receitaPlena = receita; // 'receita' já é a produção plena anual desta densidade
     custoImplantacao = custoTotal;
     // Recorrente: adubação de cobertura + defensivos + operacionais + manejo/colheita.
@@ -278,7 +283,8 @@ export function calcularSimulacao(cultura, valores = {}) {
     let acumulado = 0;
     projecaoMultiAno = [];
     for (let y = 1; y <= vidaUtil; y++) {
-      const fator = fatorProducao(cultura.id, y);
+      const pct = digitado(valores[`prod${y}`]); // % da produção cheia, por ano
+      const fator = pct != null ? pct / 100 : fatorProducao(cultura, y);
       const receitaY = receitaPlena * fator;
       const custoY = y === 1 ? custoImplantacao : custoManutencao;
       const lucroY = receitaY - custoY;

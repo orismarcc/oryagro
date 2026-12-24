@@ -130,34 +130,56 @@ export function canteirosNaArea(cultura, areaHa, ajustes = {}) {
   return Math.max(1, Math.floor((areaHa * 10000) / (comp * (larg + CORREDOR_M))));
 }
 
-/** Meses do ciclo quando ele passa de um ano (abacaxi "12–20 meses" → 20); senão null. */
-export function mesesDoCiclo(cultura) {
-  if (cultura.tipoCultura === 'perene' || !/m[eê]s/i.test(cultura.ciclo || '')) return null;
-  const n = Math.max(...(String(cultura.ciclo).match(/\d+/g) || [0]).map(Number));
-  return n > 12 ? n : null;
-}
+const DIAS_MES = 365 / 12;
+/**
+ * Quanto tempo a terra fica ocupada, onde a faixa de `cultura.ciclo` não serve:
+ * abacaxi = o que o produtor colhe (18 meses); quiabo e couve = 1ª colheita + os 6
+ * meses de colheita do guia; cebolinha rebrota (8 a 10 cortes no ano), sem preparo no meio.
+ */
+const OCUPACAO = {
+  abacaxi: { n: 18, un: 'meses' }, quiabo: { n: 8, un: 'meses' }, couve: { n: 8, un: 'meses' },
+  cebolinha: { n: 45, un: 'dias', pausa: 0 },
+};
 
-/** "60–70 dias (1ª colheita)" → "60 a 70 dias". */
-export function tempoDoCiclo(cultura) {
-  const m = String(cultura.ciclo || '').match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*(dias|meses|anos)/);
-  return m ? `${m[1]}${m[2] ? ` a ${m[2]}` : ''} ${m[3]}` : String(cultura.ciclo || '');
+/** Tempo padrão da cultura: { perene, anos } ou { n, un, pausa } (preparo entre um plantio e outro, em dias). */
+export function tempoPadrao(cultura) {
+  if (cultura.tipoCultura === 'perene') return { perene: true, anos: Math.min(cultura.vidaUtilAnos || 10, 12) };
+  const pausa = cultura.tipo === 'campo' ? 30 : 15; // estimativa editável, não vem do guia
+  if (OCUPACAO[cultura.id]) return { pausa, ...OCUPACAO[cultura.id] };
+  const m = String(cultura.ciclo || '').match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*(dias|meses)/);
+  return { n: Number(m?.[2] || m?.[1] || 60), un: m?.[3] || 'dias', pausa }; // o prazo mais longo da faixa
 }
 
 /**
- * Uma linha da comparação. `porAno` é o que ordena: ciclo maior que um ano é
- * dividido (pelo prazo mais longo); ciclo curto conta UM ciclo, sem supor que
- * a pessoa vai replantar.
+ * Média por mês e por ano: a régua para comparar culturas de tempos diferentes.
+ * Anual: o que sobra num ciclo ÷ (ciclo + preparo da terra), como se replantasse sem parar.
+ * Perene: a soma de TODOS os anos, inclusive a formação ÷ os meses de vida.
  */
+export function mediaNoTempo(cultura, r, ajustes = {}) {
+  const t = tempoPadrao(cultura);
+  if (t.perene) {
+    const anos = r.projecaoMultiAno.length;
+    const soma = (k) => r.projecaoMultiAno.reduce((s, a) => s + a[k], 0);
+    const porMes = soma('lucro') / (anos * 12);
+    return { perene: true, anos, porMes, porAno: porMes * 12, vendeMes: soma('receita') / (anos * 12), gastaMes: soma('custo') / (anos * 12),
+      tempo: anos === 1 ? '1 ano' : `${anos} anos`, quando: `média de ${anos === 1 ? '1 ano' : `${anos} anos`}, com a formação` };
+  }
+  const n = num(ajustes.cicloTempo) > 0 ? num(ajustes.cicloTempo) : t.n;
+  const pausa = num(ajustes.pausaDias) >= 0 && num(ajustes.pausaDias) != null ? num(ajustes.pausaDias) : t.pausa;
+  const meses = ((t.un === 'meses' ? n * DIAS_MES : n) + pausa) / DIAS_MES;
+  const vezes = 12 / meses;
+  const tempo = `${numeroBR(n, 1)} ${n === 1 ? t.un.replace(/s$/, '').replace('mese', 'mês') : t.un}`;
+  return { perene: false, pausa, meses, vezesNoAno: vezes, porMes: r.lucro / meses, porAno: r.lucro * vezes,
+    vendeMes: r.receita / meses, gastaMes: r.custoTotal / meses, tempo,
+    quando: `ciclo de ${tempo}${pausa > 0 ? ` + ${numeroBR(pausa, 0)} dias de preparo` : ''}${vezes >= 1.5 ? ` · ${numeroBR(vezes, 1)} vezes no ano` : ''}` };
+}
+
+/** Uma linha da comparação; `porMes` é o que ordena. */
 export function linhaComparar(cultura, { areaHa = 1, ajustes = {}, pagos = {} } = {}) {
   const campo = cultura.tipo === 'campo';
   const canteiros = campo ? null : canteirosNaArea(cultura, areaHa, ajustes);
   const r = fazerConta(cultura, ajustes, pagos, campo ? { areaHa } : { canteiros });
-  const meses = mesesDoCiclo(cultura);
-  const porAno = meses ? (r.lucro * 12) / meses : r.lucro;
-  const quando = cultura.tipoCultura === 'perene' ? 'por ano, com a planta produzindo cheio'
-    : meses ? `por ano (${reaisCurto(r.lucro)} num ciclo de até ${meses} meses)`
-      : `num ciclo de ${tempoDoCiclo(cultura)}`;
-  return { cultura, r, canteiros, meses, porAno, quando, ajustada: temAjustes(ajustes) };
+  return { cultura, r, canteiros, ...mediaNoTempo(cultura, r, ajustes), ajustada: temAjustes(ajustes) };
 }
 
 /** R$ 185 mil · R$ 1,2 milhão · R$ 850 */

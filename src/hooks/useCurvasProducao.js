@@ -32,6 +32,12 @@ const FALLBACK_CURVES = {
   _default: [0,    0.70, 1.0, 1.0, 1.0, 1.0],
 };
 
+/** 'mamao_tainung' usa a curva 'mamao'; 'banana_ana', a 'banana'. Sem nenhuma: undefined. */
+const curvaDe = (map, id) => map[id] ?? map[String(id).split('_')[0]];
+
+/** A cultura tem curva dela (do banco, calibrada ou de reserva)? */
+export const temCurvaPropria = (id) => !!curvaDe({ ...FALLBACK_CURVES, ...(_cache || {}) }, id);
+
 /** Converte array de rows do DB para mapa { culturaId: [fator0, fator1, ...] } */
 function buildCurveMap(rows) {
   const map = {};
@@ -149,7 +155,7 @@ export function useCurvasProducao() {
   }, []);
 
   const getProductionFactor = (culturaId, yearFromPlanting) => {
-    const curve = curves[culturaId] ?? curves._default ?? FALLBACK_CURVES._default;
+    const curve = curvaDe(curves, culturaId) ?? curves._default ?? FALLBACK_CURVES._default;
     if (yearFromPlanting <= 0) return curve[0] ?? 0;
     if (yearFromPlanting >= curve.length) return curve[curve.length - 1] ?? 1.0;
     return curve[yearFromPlanting];
@@ -163,8 +169,8 @@ export function useCurvasProducao() {
  * Retorna o fallback se o cache não estiver carregado.
  */
 export function getProductionFactorSync(culturaId, yearFromPlanting) {
-  const map = _cache ?? FALLBACK_CURVES;
-  const curve = map[culturaId] ?? map._default ?? FALLBACK_CURVES._default;
+  const map = { ...FALLBACK_CURVES, ...(_cache || {}) };
+  const curve = curvaDe(map, culturaId) ?? map._default ?? FALLBACK_CURVES._default;
   if (yearFromPlanting <= 0) return curve[0] ?? 0;
   if (yearFromPlanting >= curve.length) return curve[curve.length - 1] ?? 1.0;
   return curve[yearFromPlanting];

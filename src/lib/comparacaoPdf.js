@@ -19,16 +19,16 @@ export async function baixarComparacao(linhas, areaHa) {
 
   autoTable(doc, {
     startY: 28,
-    head: [['Cultura', 'Gasta', 'Vende', 'Sobra', 'Sobra por ano', 'Conta de']],
+    head: [['Cultura', 'Gasta', 'Vende', 'Sobra', 'Média por mês', 'Média por ano', 'Tempo']],
     body: linhas.map(l => [
       l.canteiros ? `${l.cultura.nome} (${l.canteiros.toLocaleString('pt-BR')} canteiros)` : l.cultura.nome,
       fmtBRL(l.r.custoTotal), fmtBRL(l.r.receita), fmtBRL(l.r.lucro),
-      l.cultura.tipoCultura === 'perene' || l.meses ? reaisCurto(l.porAno).replace('−', '-') : '-',
-      `${l.meses ? `ciclo de até ${l.meses} meses` : l.quando}${l.ajustada ? ', com ajustes seus' : ''}`,
+      reaisCurto(l.porMes).replace('−', '-'), reaisCurto(l.porAno).replace('−', '-'),
+      `${l.quando}${l.ajustada ? ', com ajustes seus' : ''}`,
     ]),
     styles: { fontSize: 9, cellPadding: 3 },
     headStyles: { fillColor: VERDE },
-    columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right', fontStyle: 'bold' }, 4: { halign: 'right' } },
+    columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right', fontStyle: 'bold' }, 4: { halign: 'right', fontStyle: 'bold' }, 5: { halign: 'right' } },
   });
   doc.setFontSize(8); doc.setTextColor(110);
   doc.text('Estimativa com preços médios de Mato Grosso (2024/2025), os preços já pagos e os números ajustados. Confira com fornecedores da região.', 14, doc.internal.pageSize.height - 8);
