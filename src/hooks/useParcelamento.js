@@ -5,7 +5,7 @@
  * `salvar_parcelamento` (migration 20261209_despesas_parceladas.sql).
  * Precisa de conexão (como a divisão entre sócios).
  */
-import { supabase } from '../lib/supabase';
+import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
 import { hojeLocalISO } from './useAtividades';
 import { montarParcelamento, desfazerParcelamento, expandirRateio } from '../lib/parcelamento';
@@ -93,6 +93,26 @@ export async function loadContasPagar({ ate = null } = {}) {
   const { data, error } = await q;
   if (error) { logDbError('loadContasPagar', error); return []; }
   return data || [];
+}
+
+/**
+ * Contas a pagar SÓ de quem pagou a compra: o membro pagador ligado à minha
+ * conta (ou, sem pagador, quem lançou). Cada linha leva `totalParcelas`.
+ */
+export async function loadMinhasContasPagar({ ate = null } = {}) {
+  const [rows, uid] = await Promise.all([loadContasPagar({ ate }), getUserId()]);
+  if (!rows.length || !uid) return [];
+  const ids = [...new Set(rows.map(r => r.despesa?.id).filter(Boolean))];
+  const [{ data: ds }, todas] = await Promise.all([
+    supabase.from('despesas').select('id, user_id, pagador_membro_id').in('id', ids),
+    loadParcelas(ids),
+  ]);
+  const pagIds = [...new Set((ds || []).map(d => d.pagador_membro_id).filter(Boolean))];
+  const { data: ms } = pagIds.length ? await supabase.from('lote_membros').select('id, user_id').in('id', pagIds) : { data: [] };
+  const userDoMembro = Object.fromEntries((ms || []).map(m => [m.id, m.user_id]));
+  const minhas = new Set((ds || []).filter(d => (d.pagador_membro_id ? userDoMembro[d.pagador_membro_id] === uid : d.user_id === uid)).map(d => d.id));
+  return rows.filter(r => minhas.has(r.despesa?.id))
+    .map(r => ({ ...r, totalParcelas: (todas[r.despesa.id] || []).length }));
 }
 
 /** Marca parcelas (do cartão/boleto) como pagas — ou reabre. */

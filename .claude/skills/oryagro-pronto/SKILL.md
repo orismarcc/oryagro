@@ -33,7 +33,7 @@ npm run schema:check   # sempre que tocar no banco ou em colunas usadas pelo có
 
 ## 5. Commit (só quando o usuário pedir ou já tiver autorizado na conversa)
 - Mensagem em português, estilo `tipo(área): o que mudou para o produtor` — ex.: `fix(estoque): compra com divisão entre sócios agora dá entrada no estoque`. Tipos: feat, fix, refactor, docs, chore.
-- Terminar com a linha `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Terminar com a linha `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 - Migration nova no commit → o pre-commit roda `scripts/validate-migrations.js` e avisa se não estiver registrada.
 
 ## 6. Publicar (só com autorização)

@@ -382,7 +382,7 @@ function AppInner({ session, displayName, signOut }) {
                   userName={displayName}
                 />
               )}
-              {mainView === 'calendario' && <CalendarioPage />}
+              {mainView === 'calendario' && <CalendarioPage podeDinheiro={isGlobalAdmin} />}
               {mainView === 'estoque' && (
                 <EstoquePage
                   propriedadeId={propriedadePadrao?.id ?? null}
@@ -390,7 +390,8 @@ function AppInner({ session, displayName, signOut }) {
                 />
               )}
               {mainView === 'mais' && (
-                <MaisPage onNavigate={navegarMais} onSignOut={signOut} isGlobalAdmin={isGlobalAdmin} userName={displayName} />
+                <MaisPage onNavigate={navegarMais} onSignOut={signOut} isGlobalAdmin={isGlobalAdmin} userName={displayName}
+                  nPropriedades={propriedades.length} nLotes={allLotes.length} />
               )}
               {mainView === 'cultura-picker' && (
                 <CulturaPicker onSelectCultura={handlePickCultura} onBack={handleBackFromPicker} />

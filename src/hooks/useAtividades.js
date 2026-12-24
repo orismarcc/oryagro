@@ -254,6 +254,11 @@ export async function reabrirLancamento(atividade) {
   });
 }
 
+/** "Mudar o dia" de uma tarefa agendada (não mexe no estoque). */
+export async function remarcarLancamento(atividade, data) {
+  return mudarStatus(atividade.id, { data_prevista: data });
+}
+
 async function mudarStatus(id, patch) {
   const { row, error } = await updateOfflineSafe('cronograma_atividades', id, {
     ...patch, updated_at: new Date().toISOString(),

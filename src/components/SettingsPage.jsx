@@ -310,7 +310,7 @@ export default function SettingsPage({ onBack, propriedadesAdmin = [] }) {
           <ArrowLeft size={14} /> Início
         </button>
         <h1 className="font-display text-white text-2xl font-extrabold leading-tight">
-          Configurações
+          Ajustes
         </h1>
         <p className="text-white/50 text-[12px] mt-1">Perfil, senha e dados da fazenda</p>
       </div>

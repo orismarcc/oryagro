@@ -28,7 +28,7 @@ export default function CalendarioMes({
       {/* Cabeçalho: mês e navegação */}
       <div className="flex items-center gap-2 mb-2">
         <button type="button" onClick={() => onMudarMes(somarMeses(mes, -1))} aria-label="Mês anterior"
-          className="w-9 h-9 rounded-xl flex items-center justify-center active:scale-95 transition-transform"
+          className="w-11 h-11 rounded-xl flex items-center justify-center active:scale-95 transition-transform"
           style={{ background: 'var(--color-neutral-100)' }}>
           <ChevronLeft size={18} color="var(--color-neutral-600)" />
         </button>
@@ -36,7 +36,7 @@ export default function CalendarioMes({
           {MESES_LONGOS[mes.getMonth()]} <span className="font-semibold text-muted-foreground">{mes.getFullYear()}</span>
         </p>
         <button type="button" onClick={() => onMudarMes(somarMeses(mes, 1))} aria-label="Próximo mês"
-          className="w-9 h-9 rounded-xl flex items-center justify-center active:scale-95 transition-transform"
+          className="w-11 h-11 rounded-xl flex items-center justify-center active:scale-95 transition-transform"
           style={{ background: 'var(--color-neutral-100)' }}>
           <ChevronRight size={18} color="var(--color-neutral-600)" />
         </button>
@@ -44,8 +44,8 @@ export default function CalendarioMes({
       {!noMesAtual && (
         <div className="flex justify-center -mt-1 mb-2">
           <button type="button" onClick={() => { onMudarMes(inicioDoMes(new Date())); onSelecionarDia(hoje); }}
-            className="px-3 py-1 rounded-full text-[11px] font-bold"
-            style={{ background: `color-mix(in srgb, ${cor} 10%, white)`, color: cor }}>
+            className="px-4 min-h-11 rounded-full text-[13px] font-bold"
+            style={{ background: `color-mix(in srgb, ${cor} 10%, var(--color-card))`, color: cor }}>
             Voltar para hoje
           </button>
         </div>
@@ -54,7 +54,7 @@ export default function CalendarioMes({
       {/* Dias da semana */}
       <div className="grid grid-cols-7">
         {DIAS_CURTOS.map(d => (
-          <div key={d} className="text-center text-[10.5px] font-bold text-muted-foreground py-1">{d}</div>
+          <div key={d} className="text-center text-[12px] font-bold text-muted-foreground py-1">{d}</div>
         ))}
       </div>
 
@@ -68,11 +68,11 @@ export default function CalendarioMes({
           return (
             <button key={c.iso} type="button"
               onClick={() => onSelecionarDia(sel ? null : c.iso)}
-              aria-label={`${c.dia}${evs.length ? `, ${evs.length} item(ns)` : ''}`}
+              aria-label={`${c.dia}${evs.length ? `, ${evs.length} ${evs.length === 1 ? 'item' : 'itens'}` : ''}`}
               aria-pressed={sel}
               className="relative flex flex-col items-center justify-start pt-1.5 pb-1 rounded-xl min-h-[52px] transition-colors"
               style={{
-                background: sel ? `color-mix(in srgb, ${cor} 12%, white)` : 'transparent',
+                background: sel ? `color-mix(in srgb, ${cor} 12%, var(--color-card))` : 'transparent',
                 boxShadow: sel ? `inset 0 0 0 1.5px ${cor}` : 'none',
                 opacity: c.doMes ? 1 : 0.35,
               }}>
@@ -90,7 +90,7 @@ export default function CalendarioMes({
                 </span>
               )}
               {evs.length > 1 && (
-                <span className="absolute top-0.5 right-1 text-[8.5px] font-extrabold text-muted-foreground">{evs.length}</span>
+                <span className="absolute top-0.5 right-1 text-[10px] font-extrabold text-muted-foreground">{evs.length}</span>
               )}
             </button>
           );
@@ -100,7 +100,7 @@ export default function CalendarioMes({
       {qtdAtrasadosAntes > 0 && (
         <button type="button"
           onClick={() => { onMudarMes(inicioDoMes(deIso(diasAtrasadosAntes[0]))); onSelecionarDia(null); }}
-          className="w-full mt-2 py-2 rounded-xl text-[11.5px] font-bold"
+          className="w-full mt-2 min-h-11 rounded-xl text-[13px] font-bold"
           style={{ background: 'var(--color-red-100)', color: COR_ESTADO.atrasado }}>
           {qtdAtrasadosAntes} atrasado{qtdAtrasadosAntes !== 1 ? 's' : ''} em meses anteriores · ver
         </button>
@@ -109,7 +109,7 @@ export default function CalendarioMes({
       {/* Legenda */}
       <div className="flex items-center justify-center gap-3 mt-2.5 pt-2.5 flex-wrap" style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
         {legenda.map(e => (
-          <span key={e} className="flex items-center gap-1 text-[10.5px] font-semibold text-muted-foreground">
+          <span key={e} className="flex items-center gap-1 text-[12px] font-semibold text-muted-foreground">
             <span className="w-2 h-2 rounded-full" style={{ background: COR_ESTADO[e] }} />
             {ROTULO_ESTADO[e]}
           </span>
@@ -131,7 +131,7 @@ export function CabecalhoDia({ rotulo, eHoje, passado, total, cor = 'var(--color
       <p className="text-[12px] font-extrabold" style={{ color: eHoje ? cor : 'var(--color-neutral-700)' }}>
         {rotulo}{eHoje ? ' · Hoje' : ''}
       </p>
-      <span className="text-[10.5px] font-semibold text-muted-foreground">{total}</span>
+      <span className="text-[12px] font-semibold text-muted-foreground">{total}</span>
     </div>
   );
 }

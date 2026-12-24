@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   gradeDoMes, estadoDoLancamento, agruparPorDia, contarEstados, estadosDoDia,
   diasDoMesComEventos, rotuloDia, deIso, somarMeses, chaveMes,
+  rotuloDiaLongo, semanaDe, somarDias, separarAgenda, prazoAgenda,
 } from './calendario';
 
 describe('gradeDoMes', () => {
@@ -44,7 +45,7 @@ describe('estados', () => {
   });
 
   it('conta e lista estados do dia', () => {
-    expect(contarEstados(evs.slice(0, 3))).toEqual({ feito: 1, agendado: 1, atrasado: 1, financeiro: 0, total: 3 });
+    expect(contarEstados(evs.slice(0, 3))).toEqual({ feito: 1, agendado: 1, atrasado: 1, financeiro: 0, pagar: 0, total: 3 });
     expect(estadosDoDia(agruparPorDia(evs)['2026-12-03'])).toEqual(['atrasado', 'feito']);
   });
 
@@ -59,5 +60,38 @@ describe('datas', () => {
     expect(rotuloDia('2026-12-03')).toBe('Qui, 3 dez');
     expect(chaveMes(somarMeses(deIso('2026-12-31'), 1))).toBe('2027-01');
     expect(chaveMes(somarMeses(deIso('2026-01-31'), -1))).toBe('2025-12');
+  });
+});
+
+describe('Agenda em blocos', () => {
+  const hoje = '2026-12-24';
+  it('semana de domingo a sábado, atravessando o ano', () => {
+    expect(semanaDe(hoje)).toEqual(['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26']);
+    expect(semanaDe('2027-01-01')[0]).toBe('2026-12-27');
+    expect(semanaDe('2026-12-20')[0]).toBe('2026-12-20');
+    expect(somarDias('2026-12-31', 1)).toBe('2027-01-01');
+    expect(rotuloDiaLongo('2026-12-19')).toBe('Sábado, 19 de dezembro');
+  });
+  it('separa atrasado, hoje, 30 dias, depois e feitos do mês', () => {
+    const e = (id, data, estado) => ({ id, data, estado });
+    const b = separarAgenda([
+      e('a', '2026-12-10', 'atrasado'), e('p', '2026-12-01', 'pagar'), e('h', hoje, 'agendado'),
+      e('lim', '2027-01-23', 'agendado'), e('par', '2027-01-16', 'pagar'), e('dep', '2027-01-24', 'agendado'),
+      e('f1', '2026-12-03', 'feito'), e('f2', '2026-12-19', 'feito'), e('nov', '2026-11-17', 'feito'), e('x', null, 'agendado'),
+    ], hoje);
+    const ids = Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.map(i => i.id)]));
+    expect(ids).toEqual({ atrasados: ['p', 'a'], hoje: ['h'], proximos: ['par', 'lim'], depois: ['dep'], feitos: ['f2', 'f1'] });
+  });
+});
+
+describe('prazo na Agenda', () => {
+  it('fala como gente', () => {
+    const p = (d) => prazoAgenda(d, '2026-12-24');
+    expect(p('2026-12-24')).toBe('Hoje');
+    expect(p('2026-12-25')).toBe('Amanhã, 25/12');
+    expect(p('2026-12-10')).toBe('Era 10/12, há 14 dias');
+    expect(p('2026-12-23')).toBe('Era 23/12, há 1 dia');
+    expect(p('2027-01-16')).toBe('16/01');
+    expect(p('2027-11-16')).toBe('16/11/2027');
   });
 });
