@@ -415,6 +415,11 @@ function AppInner({ session, displayName, signOut }) {
                   propriedadeId={propriedadePadrao?.id ?? null}
                   initialTab={culturaTab}
                   medidas={loteDoPlano}
+                  loteInicial={culturaOpenedFrom === 'lote' ? selectedLote?.id : null}
+                  onLoteAtualizado={(l) => {
+                    setSelectedLote(s => (s?.id === l.id ? { ...s, ...l } : s));
+                    refreshDados();
+                  }}
                   onLoteCriado={(novo) => {
                     refreshDados();
                     setCulturaId(null);

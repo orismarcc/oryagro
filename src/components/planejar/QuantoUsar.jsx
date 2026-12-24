@@ -43,7 +43,7 @@ export default function QuantoUsar({ lotes }) {
 
   return (
     <div className="flex flex-col gap-3.5">
-      {lotes.length > 1 && <Escolha rotulo="Lote" valor={id} onMudar={setLoteId} opcoes={lotes.map(l => ({ id: l.id, texto: l.nome, emoji: CULTURAS[l.cultura_id].emoji }))} />}
+      {lotes.length > 1 && <Escolha rotulo="Lote" valor={id} onMudar={setLoteId} opcoes={lotes.map(l => ({ id: l.id, texto: l.nome, cultura: l.cultura_id }))} />}
       {!lote && <p className="card p-4 text-[14.5px] text-muted-foreground">Quando você tiver um lote, as doses dele aparecem aqui. Por enquanto, use a conta abaixo.</p>}
 
       {lote && registros === undefined && [1, 2, 3].map(i => <div key={i} className="h-28 rounded-2xl bg-muted animate-pulse" />)}

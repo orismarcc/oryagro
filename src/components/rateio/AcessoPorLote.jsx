@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, X, ShieldCheck } from 'lucide-react';
 import { addMembro, removeMembro, loadMembrosPorLotes } from '../../hooks/useRateio';
 import { CULTURAS } from '../../data/culturas';
+import IconeCultura from '../IconeCultura';
 
 const BRAND = 'var(--color-accent-700)';
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -16,7 +17,7 @@ const inputStyle = { background: 'var(--color-neutral-100)', border: '1.5px soli
 
 const nomeLote = (l) => {
   const c = CULTURAS[l?.cultura_id];
-  return `${c?.emoji || '🌱'} ${l?.nome || c?.nome || 'Lote'}`;
+  return l?.nome || c?.nome || 'Lote';
 };
 const ativos = (lotes) => lotes.filter(l => !l.status || l.status === 'ativo');
 
@@ -65,7 +66,7 @@ export function AcessoLotesForm({ lotes = [], onAdded }) {
           <label key={l.id} className="flex items-center gap-2 px-3 min-h-11 rounded-xl text-[14px] font-semibold cursor-pointer"
             style={{ background: marcados.has(l.id) ? 'var(--color-accent-100)' : 'var(--color-neutral-100)', border: `1.5px solid ${marcados.has(l.id) ? BRAND : 'var(--color-neutral-200)'}` }}>
             <input type="checkbox" checked={marcados.has(l.id)} onChange={() => toggle(l.id)} />
-            <span className="truncate">{nomeLote(l)}</span>
+            <span className="truncate"><IconeCultura id={l.cultura_id} /> {nomeLote(l)}</span>
           </label>
         ))}
       </div>
@@ -135,7 +136,7 @@ export function AcessoLotesLista({ lotes = [], versao = 0 }) {
               {p.itens.map(x => (
                 <span key={x.id} className="inline-flex items-center gap-1 text-[12.5px] font-semibold pl-2.5 rounded-xl"
                   style={{ background: 'var(--color-accent-50)', color: BRAND }}>
-                  {nomeLote(lotePorId[x.plantio_id])}
+                  <IconeCultura id={lotePorId[x.plantio_id]?.cultura_id} /> {nomeLote(lotePorId[x.plantio_id])}
                   <span className="text-[12.5px] font-bold opacity-80">· {x.participa_rateio === false ? 'acesso' : 'sócio'}</span>
                   {x.papel === 'admin' && <ShieldCheck size={14} aria-label="administra" />}
                   <button onClick={() => tirar(x)} aria-label={`Tirar ${p.nome} deste lote`}

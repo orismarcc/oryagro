@@ -121,7 +121,7 @@ export default function DinheiroPage({ onBack, propriedades = [], onAbrirVendas,
       propriedades={[...new Set(comDados.map(chaveProp))].map(v => ({ v, lbl: nomeProp(v) }))}
       culturas={[...new Set(comDados.map(p => p.cultura_id).filter(Boolean))].map(v => {
         const c = getCultura(v);
-        return { v, lbl: c ? `${c.emoji} ${c.nome}` : String(v) };
+        return { v, lbl: c?.nome || String(v) };
       })} />
   );
 

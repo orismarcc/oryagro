@@ -5,6 +5,7 @@ import LotesPage from './LotesPage';
 import ManejoAdubacao from './ManejoAdubacao';
 import GuiaCultura from './GuiaCultura';
 import { loadLotes } from '../hooks/useSupabaseSync';
+import IconeCultura from './IconeCultura';
 
 const TABS = [
   { value: 'lotes',      label: 'Novo lote',  Icon: Plus },
@@ -20,8 +21,9 @@ const GLASS_STATS = (c) => [
   { Icon: Droplets,     label: 'Água',  value: c.necessidadeHidrica },
 ];
 
-export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false, propriedadeId = null, initialTab = 'lotes', onLoteCriado = null, medidas = null }) {
+export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false, propriedadeId = null, initialTab = 'lotes', onLoteCriado = null, medidas = null, loteInicial = null, onLoteAtualizado = null }) {
   const [tab, setTab] = useState(initialTab);
+  const [sobre, setSobre] = useState(!loteInicial); // vindo do lote, o guia fica logo à mão
   // "Novo lote" só aparece quando a tela foi aberta para cadastrar; pelo lote abre só o guia.
   const abas = autoOpenLoteForm ? TABS : TABS.filter(t => t.value !== 'lotes');
   const isCampo = cultura.tipo === 'campo';
@@ -75,8 +77,8 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
             className="flex items-start justify-between mb-3">
             <div className="flex items-center gap-3">
               <div className="h-12 w-12 rounded-2xl flex items-center justify-center border flex-shrink-0"
-                style={{ background: 'rgba(255,255,255,0.15)', borderColor: 'rgba(255,255,255,0.25)', fontSize: 22 }}>
-                {cultura.emoji}
+                style={{ background: 'rgba(255,255,255,0.15)', borderColor: 'rgba(255,255,255,0.25)', fontSize: 27 }}>
+                <IconeCultura id={cultura.id} />
               </div>
               <div>
                 <p className="text-white/50 text-xs italic leading-none mb-1">{cultura.nomesCientifico}</p>
@@ -94,7 +96,13 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
           </motion.div>
 
           {/* Cadastrando um lote: o formulário vem logo, sem o texto do guia na frente */}
-          {!autoOpenLoteForm && (<>
+          {!autoOpenLoteForm && !sobre && (
+            <button onClick={() => setSobre(true)} className="text-left block w-full min-h-11 text-white/60 text-[13px] leading-relaxed">
+              <span className="line-clamp-2">{cultura.descricao}</span>
+              <span className="block font-bold text-white mt-0.5">Ler mais</span>
+            </button>
+          )}
+          {!autoOpenLoteForm && sobre && (<>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35, delay: 0.07 }}
             className="text-white/60 text-[13px] leading-relaxed mb-4 max-w-lg">
             {cultura.descricao}
@@ -175,7 +183,8 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
             />
           )}
           {tab === 'manejo'     && <ManejoAdubacao  cultura={cultura} calc={calc} />}
-          {tab === 'cronograma' && <GuiaCultura cultura={cultura} lotes={lotes} />}
+          {tab === 'cronograma' && <GuiaCultura key={lotes.length ? 'lotes' : 'vazio'} cultura={cultura} lotes={lotes} loteInicial={loteInicial}
+            onLoteAtualizado={(l) => { setLotes(ls => ls.map(x => (x.id === l.id ? { ...x, ...l } : x))); onLoteAtualizado?.(l); }} />}
         </motion.div>
       </AnimatePresence>
     </div>

@@ -6,6 +6,7 @@ import React from 'react';
 import { CULTURAS_LIST } from '../../data/culturas';
 import JanelaBaixo from '../movimento/JanelaBaixo';
 import Pressable from '../movimento/Pressable';
+import IconeCultura from '../IconeCultura';
 
 const GRUPOS = [
   { tipo: 'perene', titulo: 'Dura vários anos', sub: 'As safras ficam dentro do mesmo lote.' },
@@ -25,7 +26,7 @@ export default function NovoCultivo({ aberta, onFechar, onEscolher }) {
                 <Pressable key={c.id} tamanho="grande" onClick={() => onEscolher(c.id)}
                   className="flex items-center gap-2.5 px-3 rounded-2xl text-left"
                   style={{ background: `color-mix(in srgb, ${c.cor} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${c.cor} 25%, transparent)` }}>
-                  <span className="text-[20px]" aria-hidden="true">{c.emoji}</span>
+                  <span className="text-[20px]" aria-hidden="true"><IconeCultura id={c.id} /></span>
                   <span className="text-[14px] font-semibold text-foreground leading-tight">{c.nome}</span>
                 </Pressable>
               ))}

@@ -3,6 +3,7 @@ import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { MOLA } from '../../lib/movimento';
 import { reaisCurto } from '../../lib/planejar';
+import IconeCultura from '../IconeCultura';
 
 export default function BarraCultura({ linha, maior, gasto = false, por = 'mes' }) {
   const reduzir = useReducedMotion();
@@ -15,7 +16,7 @@ export default function BarraCultura({ linha, maior, gasto = false, por = 'mes' 
   return (
     <span className="block">
       <span className="flex items-baseline gap-2">
-        <span aria-hidden="true">{cultura.emoji}</span>
+        <IconeCultura id={cultura.id} tamanho="24" className="self-center" />
         <span className="flex-1 min-w-0 truncate text-[15px] font-bold text-foreground">{cultura.nome}</span>
         <span className="text-[15px] font-bold tabular-nums" style={{ color: falta ? 'var(--color-red-700)' : 'var(--color-text-primary)' }}>{gasto ? 'gasta ' : ''}{reaisCurto(valor)}{!gasto && <span className="text-[12.5px] font-normal text-muted-foreground"> {sufixo}</span>}</span>
       </span>

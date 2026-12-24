@@ -11,6 +11,7 @@ import { ListaItem } from '../movimento/ListaEscalonada';
 import Pressable from '../movimento/Pressable';
 import BarraCultura from './BarraCultura';
 import { Escolha } from './pecas';
+import IconeCultura from '../IconeCultura';
 
 const AREAS = [0.25, 0.5, 1, 2, 5].map(a => ({ id: a, texto: `${numeroBR(a)} ha` }));
 const unidadeDe = (l) => (l.cultura.tipo === 'campo' && l.cultura.venda.producaoKgPorHa ? 'kg' : `${l.cultura.venda.unidade}s`.replace(/\s*\(.*$/, ''));
@@ -111,7 +112,7 @@ function LadoALado({ a, b, par, setPar, por }) {
           </select>
         ))}
       </div>
-      {melhor && <p className="text-[14.5px] font-bold text-foreground my-2">{melhor.cultura.emoji} {melhor.cultura.nome} deixa {reaisCurto(dif)} a mais {por === 'mes' ? 'por mês' : 'por ano'}</p>}
+      {melhor && <p className="text-[14.5px] font-bold text-foreground my-2"><IconeCultura id={melhor.cultura.id} /> {melhor.cultura.nome} deixa {reaisCurto(dif)} a mais {por === 'mes' ? 'por mês' : 'por ano'}</p>}
       <div className="divide-y divide-border-button-default">
         <Linha forte t="" va={a.cultura.nome} vb={b.cultura.nome} />
         <Linha t="A conta é de" va={a.perene ? 'ano cheio' : a.tempo} vb={b.perene ? 'ano cheio' : b.tempo} />

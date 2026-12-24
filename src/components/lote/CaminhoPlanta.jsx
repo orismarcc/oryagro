@@ -6,12 +6,13 @@ import React, { useEffect } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { criarCurva } from '../../lib/caminhoLote';
 import { DUR } from '../../lib/movimento';
+import IconeCultura from '../IconeCultura';
 
 const GRANDE = { largura: 340, altura: 86, margem: 21 };
 const MINI = { largura: 300, altura: 30, margem: 9 };
 const CURVA = { grande: criarCurva(GRANDE), mini: criarCurva(MINI) };
 
-export default function CaminhoPlanta({ caminho, cor, emoji, mini = false }) {
+export default function CaminhoPlanta({ caminho, cor, culturaId, mini = false }) {
   const reduzir = useReducedMotion();
   const medida = mini ? MINI : GRANDE;
   const curva = mini ? CURVA.mini : CURVA.grande;
@@ -43,7 +44,7 @@ export default function CaminhoPlanta({ caminho, cor, emoji, mini = false }) {
       )}
       <motion.g style={{ x, y }}>
         <circle r={mini ? 8 : 18} strokeWidth={mini ? 2 : 3} stroke={cor} style={{ fill: 'var(--color-card)' }} />
-        <text textAnchor="middle" dominantBaseline="central" fontSize={mini ? 9 : 19} aria-hidden="true">{emoji}</text>
+        <IconeCultura id={culturaId} tamanho={mini ? 11.5 : 26} x={mini ? -5.75 : -13} y={mini ? -5.75 : -13} />
       </motion.g>
     </svg>
   );

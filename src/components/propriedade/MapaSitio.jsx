@@ -3,6 +3,7 @@ import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { CULTURAS } from '../../data/culturas';
 import { DUR, MOLA, atrasoItem } from '../../lib/movimento';
+import IconeCultura from '../IconeCultura';
 
 const fmtHa = (v) => `${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ha`;
 
@@ -32,7 +33,7 @@ export default function MapaSitio({ desenho, onAbrir }) {
               animate={{ opacity: 1, scale: 1, transition: { ...MOLA.entrada, delay: reduzir ? 0 : atrasoItem(i) } }}
               whileTap={reduzir ? undefined : { scale: 0.96, transition: { duration: DUR.rapida } }}>
               <polygon points={pontos} fill={cor} fillOpacity="0.38" stroke={cor} strokeWidth="2.5" strokeLinejoin="round" />
-              <text x={cx} y={cy + (cabeTexto && area ? -2 : 5)} textAnchor="middle" fontSize={cabeTexto ? 19 : 14} aria-hidden="true">{cultura?.emoji || '🌱'}</text>
+              <IconeCultura id={lote.cultura_id} tamanho={cabeTexto ? 27 : 19} x={cx - (cabeTexto ? 13.5 : 9.5)} y={cy - (cabeTexto && area ? 24 : cabeTexto ? 13.5 : 9.5)} />
               {cabeTexto && area && (
                 <text x={cx} y={cy + 14} textAnchor="middle" fontSize="12.5" fontWeight="700" aria-hidden="true"
                   style={{ fill: 'var(--color-text-primary)' }}>{area}</text>

@@ -269,6 +269,7 @@ function Item({ i, data, cor, marcado, onMarcar, jaAgendado = false, hoje = null
               {i.dose}{i.total ? <span className="text-text-secondary"> · total no lote: {i.total}</span> : null}
             </p>
           )}
+          {i.alterada && <p className="mt-0.5 text-[12px] font-semibold" style={{ color: 'var(--color-accent-700)' }}>Mudada por você no guia deste lote.</p>}
           {i.indicado && <Indicado ind={i.indicado} />}
           {i.estado === 'recuperar' && i.atrasoDias > 0 && (
             <p className="mt-0.5 text-[11.5px]" style={{ color: 'var(--color-amber-700)' }}>

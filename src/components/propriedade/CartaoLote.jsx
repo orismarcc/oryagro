@@ -12,6 +12,7 @@ import { resumoCaminho } from '../../lib/caminhoLote';
 import CaminhoPlanta from '../lote/CaminhoPlanta';
 import Pressable from '../movimento/Pressable';
 import { ListaItem } from '../movimento/ListaEscalonada';
+import IconeCultura from '../IconeCultura';
 
 const fmt = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
@@ -43,7 +44,7 @@ export default function CartaoLote({ lote, onSelect, indice = 0, atividades = nu
       <Pressable onClick={() => onSelect(lote)} className="card tecla-cartao flex-1 min-w-0 p-3.5 text-left">
         <span className="flex items-center gap-3">
           <span className="w-11 h-11 rounded-xl flex items-center justify-center text-[22px] flex-shrink-0"
-            style={{ background: `color-mix(in srgb, ${cultura.cor} 14%, transparent)` }} aria-hidden="true">{cultura.emoji}</span>
+            style={{ background: `color-mix(in srgb, ${cultura.cor} 14%, transparent)` }} aria-hidden="true"><IconeCultura id={cultura.id} /></span>
           <span className="flex-1 min-w-0">
             <span className="block text-[16px] font-bold text-foreground leading-snug">{lote.nome}</span>
             {resumo && <span className="block text-[12.5px] text-muted-foreground">{resumo}</span>}
@@ -56,7 +57,7 @@ export default function CartaoLote({ lote, onSelect, indice = 0, atividades = nu
         </span>
         {caminho && (
           <span className="block mt-3">
-            <CaminhoPlanta mini caminho={caminho} cor={cultura.cor} emoji={cultura.emoji} />
+            <CaminhoPlanta mini caminho={caminho} cor={cultura.cor} culturaId={cultura.id} />
             <span className="flex flex-wrap justify-between gap-x-3 mt-1 text-[12.5px]">
               <span className="font-semibold text-foreground">{caminho.fase}</span>
               {caminho.falta && <span className="text-muted-foreground">{caminho.falta}</span>}

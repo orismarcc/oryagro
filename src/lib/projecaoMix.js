@@ -10,6 +10,7 @@
  *
  * Funções puras (sem React/Supabase) — testadas em projecaoMix.test.js.
  */
+import { diasColheitaDoLote } from './guiaLote';
 
 /** Frutas que costumam ir para polpa (as demais culturas ficam só in natura). */
 export const FRUTAS_POLPA = new Set([
@@ -72,8 +73,10 @@ export function frutosNoAno({ plantas, sobrevivencia = 90, dataPlantio, diasColh
   return producaoCicloNoAno({ quantidadeCiclo: frutos, dataPlantio, diasColheita, ano });
 }
 
-/** Dia da colheita no guia da cultura (etapa tipo "colheita"), ou null. */
-export function diaColheitaGuia(cultura) {
+/** Dia da colheita: a data que a pessoa marcou no guia do lote ou a do guia da cultura; ou null. */
+export function diaColheitaGuia(cultura, lote = null) {
+  const doLote = diasColheitaDoLote(lote);
+  if (doLote) return doLote;
   const e = (cultura?.cronograma || []).find((x) => x.tipo === 'colheita');
   return e && num(e.dia) > 0 ? num(e.dia) : null;
 }

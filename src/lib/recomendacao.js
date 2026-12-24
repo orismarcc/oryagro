@@ -149,7 +149,7 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
   const feitos = regs.filter(r => r.status === 'feito');
   const agendados = regs.filter(r => r.status === 'agendado');
 
-  let etapas = lista.map((e, i) => ({
+  let etapas = lista.filter(e => !e.pulada).map((e, i) => ({
     ...e,
     _i: i,
     categoria: categoriaDaEtapa(e),
@@ -175,7 +175,7 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
     if (marco && marco.atraso !== 0) {
       etapas.forEach(e => {
         if (e === ancora) return;
-        if (e.fase === 'campo' && e.dia >= ancora.dia) e.prevista = somaDias(e.previstaGuia, marco.atraso);
+        if (e.fase === 'campo' && (e.diaGuia ?? e.dia) >= (ancora.diaGuia ?? ancora.dia)) e.prevista = somaDias(e.previstaGuia, marco.atraso);
       });
     }
   }
@@ -214,7 +214,7 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
     const feito = parFeito.get(e) || null;
     const agend = parAgend.get(e) || null;
     const base = {
-      etapa: e.etapa, produto: e.produto, dose: e.dose, forma: e.forma, descricao: e.descricao,
+      chave: e.chave, alterada: Boolean(e.alterada), doseGuia: e.doseGuia ?? e.dose, diaGuia: e.diaGuia ?? e.dia, primeiraColheita: Boolean(e.primeiraColheita), etapa: e.etapa, produto: e.produto, dose: e.dose, forma: e.forma, descricao: e.descricao,
       tipo: e.tipo, fase: e.fase, categoria: e.categoria, serie: e.serie, dia: e.dia,
       previstaGuia: e.previstaGuia, prevista: e.prevista, soloLote: Boolean(e.soloLote),
       total: totalNoLote(e.dose, { plantas, areaHa }),
@@ -364,6 +364,7 @@ export function gerarRecomendacao({ lote, cultura, atividades = [], hoje, horizo
 
   return {
     hoje,
+    itens,
     lote: { id: lote.id, nome: lote.nome, plantas, areaHa },
     metodo: metodo?.label || null,
     diasViveiro,

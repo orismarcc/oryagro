@@ -18,6 +18,7 @@ import { numero, valorProporcional, dividirIgual, diferenca, soSocios, pessoasDo
 import { CULTURAS } from '../../data/culturas';
 import { useToast } from '../../context/ToastContext';
 import RateioEditor from './RateioEditor';
+import IconeCultura from '../IconeCultura';
 
 const BRAND = 'var(--color-accent-700)';
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -116,7 +117,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
 
   const nomeLote = (l) => {
     const c = CULTURAS[l.cultura_id];
-    return `${c?.emoji || '🌱'} ${l.nome || c?.nome || 'Lote'}`;
+    return l.nome || c?.nome || 'Lote';
   };
 
   const podeSalvar = Number.isFinite(valorTotal) && valorTotal > 0 && form.data && ativos.length > 0
@@ -259,7 +260,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
                       style={d.ativo ? { boxShadow: `0 0 0 2px color-mix(in srgb, ${BRAND} 33%, transparent)` } : undefined}>
                       <input type="checkbox" checked={!!d.ativo} onChange={() => toggleLote(l.id)} />
                       <span className="flex-1 min-w-0">
-                        <span className="block truncate">{nomeLote(l)}</span>
+                        <span className="block truncate"><IconeCultura id={l.cultura_id} /> {nomeLote(l)}</span>
                         {d.ativo && semSocios && (
                           <span className="block text-[10.5px] font-semibold text-amber-700">Sem sócios: cadastre em O lote para receber parte</span>
                         )}
@@ -327,7 +328,7 @@ export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }
                 <div key={l.id} className="card p-3" style={d.ativo ? { boxShadow: `0 0 0 2px color-mix(in srgb, ${BRAND} 33%, transparent)` } : undefined}>
                   <label className="flex items-center gap-2 text-[13.5px] font-bold cursor-pointer">
                     <input type="checkbox" checked={!!d.ativo} onChange={() => toggleLote(l.id)} />
-                    <span className="flex-1 truncate">{nomeLote(l)}</span>
+                    <span className="flex-1 truncate"><IconeCultura id={l.cultura_id} /> {nomeLote(l)}</span>
                     {d.ativo && <span style={{ color: BRAND }}>{fmtBRL(v)}</span>}
                   </label>
                   {d.ativo && (

@@ -22,6 +22,7 @@ describe('totalNoLote — total da dose para o lote', () => {
   it('por hectare: × área do lote', () => {
     expect(totalNoLote('60 kg/ha de ureia', lote)).toBe('26,4 kg');
     expect(totalNoLote('Conforme análise (referência 2 t/ha)', lote)).toBe('0,9 t');
+    expect(totalNoLote('0,9 t/ha (90 kg/1.000 m²)', { areaHa: 1 })).toBe('0,9 t');
   });
   it('NÃO calcula para recipiente, m², m³ ou calda (antes isso saía errado)', () => {
     expect(totalNoLote('2–3 sementes/recipiente a 1 cm · 5 kg SSP/m³ de substrato', lote)).toBeNull();

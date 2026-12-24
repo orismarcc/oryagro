@@ -4,6 +4,7 @@
  * All exported functions are PURE (no side-effects).
  * Components import from here instead of duplicating logic.
  */
+import { diasColheitaDoLote } from './guiaLote';
 
 // ── Parsing ──────────────────────────────────────────────────────────────────
 
@@ -117,12 +118,16 @@ export function resolveLifecycle(lote, cultura) {
   const lc = metodoObj?.lifecycle ?? null;
 
   const cicloDias            = lc?.cicloDias            ?? parseCicloDias(cultura.ciclo);
-  const diasPrimeiraProducao = lc?.diasPrimeiraProducao ?? cicloDias;
-  const diasProducaoPlena    = lc?.diasProducaoPlena    ?? diasPrimeiraProducao;
+  const doGuia               = lc?.diasPrimeiraProducao ?? cicloDias;
+  // Colheita marcada pela pessoa no guia do lote vale mais; as fases esticam junto.
+  const diasPrimeiraProducao = diasColheitaDoLote(lote) ?? doGuia;
+  const andar = (d) => (diasPrimeiraProducao === doGuia || d <= diasViveiro || doGuia <= diasViveiro ? d
+    : Math.round(diasViveiro + (d - diasViveiro) * ((diasPrimeiraProducao - diasViveiro) / (doGuia - diasViveiro))));
+  const diasProducaoPlena    = lc?.diasProducaoPlena ? andar(lc.diasProducaoPlena) : diasPrimeiraProducao;
 
   // ── Phase determination ──
   const fases       = lc?.fases       ?? null;
-  const faseLimites = lc?.faseLimites ?? null; // length = fases.length - 1
+  const faseLimites = lc?.faseLimites?.map(andar) ?? null; // length = fases.length - 1
 
   let faseAtual = null;
   let faseIndex = -1;

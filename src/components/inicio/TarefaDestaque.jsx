@@ -13,6 +13,7 @@ import { ordenarFila, pular, rotuloPrazo } from '../../lib/filaTarefas';
 import { MOLA, DUR } from '../../lib/movimento';
 import Pressable from '../movimento/Pressable';
 import Recolher from './Recolher';
+import IconeCultura from '../IconeCultura';
 
 const BRAND = 'var(--color-accent-700)';
 const COR_PRAZO = { atrasada: 'var(--color-red-600)', hoje: 'var(--color-orange-700)', futura: 'var(--color-blue-700)' };
@@ -58,7 +59,7 @@ export default function TarefaDestaque({
                 <span className="flex-1 min-w-0" aria-live="polite">
                   <span className="block text-[12px] font-bold" style={{ color: COR_PRAZO[prazo.tom] }}>{prazo.texto}</span>
                   <span className="block text-[17px] font-bold leading-snug text-foreground mt-0.5">{a.etapa}</span>
-                  {!noLote && <span className="block text-[13px] text-muted-foreground mt-1">{CULTURAS[lote?.cultura_id]?.emoji} {lote?.nome}</span>}
+                  {!noLote && <span className="block text-[13px] text-muted-foreground mt-1"><IconeCultura id={lote?.cultura_id} /> {lote?.nome}</span>}
                   {detalhe(a) && <span className="block text-[13px] text-muted-foreground line-clamp-2">{detalhe(a)}</span>}
                 </span>
               </button>
@@ -123,7 +124,7 @@ export default function TarefaDestaque({
               <span className="text-[18px] flex-shrink-0" aria-hidden="true">{getCategoria(t.categoria).emoji}</span>
               <button type="button" className="flex-1 min-w-0 text-left" onClick={() => onEditar(t)}>
                 <span className="block text-[13px] font-bold text-foreground leading-snug">{t.etapa}</span>
-                {!noLote && <span className="block text-[11.5px] text-muted-foreground truncate">{CULTURAS[l?.cultura_id]?.emoji} {l?.nome}</span>}
+                {!noLote && <span className="block text-[11.5px] text-muted-foreground truncate"><IconeCultura id={l?.cultura_id} /> {l?.nome}</span>}
                 <span className="block text-[11.5px] font-bold" style={{ color: COR_PRAZO[p.tom] }}>{p.texto}</span>
               </button>
               <button type="button" onClick={() => onFeito(t)} disabled={concluindo === t.id} aria-label={`Marcar como feito: ${t.etapa}`}

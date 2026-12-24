@@ -31,6 +31,7 @@ import {
   FileDown,
   ChevronDown,
 } from 'lucide-react';
+import IconeCultura from '../IconeCultura';
 
 /* ─── Próximas colheitas ─────────────────────────────────── */
 
@@ -102,7 +103,7 @@ function ProximasColheitasCard({ lotes }) {
 
           return (
             <div key={lote.id} className="flex items-center gap-3 px-4 py-3">
-              <span className="text-[18px] leading-none flex-shrink-0">{cultura.emoji}</span>
+              <span className="text-[18px] leading-none flex-shrink-0"><IconeCultura id={cultura.id} /></span>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-bold text-neutral-800 truncate">{lote.nome}</p>
                 <p className="text-[12px] text-neutral-400">{cultura.nome}</p>
@@ -134,7 +135,6 @@ function HistoricoList({ lotes }) {
         {sorted.map((lote) => {
           const cultura = getCultura(lote.cultura_id);
           const cor = cultura?.cor || '#888';
-          const emoji = cultura?.emoji || '🌱';
 
           // Use resolveLifecycle for correct progress/ready state
           const lc = cultura ? safeResolveLifecycle(lote, cultura) : null;
@@ -149,7 +149,7 @@ function HistoricoList({ lotes }) {
               className="flex gap-3 px-4 py-3 items-start"
               style={{ borderLeft: `3px solid ${cor}` }}
             >
-              <span className="text-[20px] leading-none mt-0.5 flex-shrink-0">{emoji}</span>
+              <span className="text-[20px] leading-none mt-0.5 flex-shrink-0"><IconeCultura id={lote.cultura_id} /></span>
 
               <div className="flex-1 min-w-0 flex flex-col gap-1">
                 <div className="flex items-start justify-between gap-2">
@@ -216,7 +216,6 @@ function SafrasAnterioresCard({ lotes }) {
         {sorted.map((lote) => {
           const cultura = getCultura(lote.cultura_id);
           const cor = cultura?.cor || '#aaa';
-          const emoji = cultura?.emoji || '🌱';
 
           return (
             <div
@@ -224,7 +223,7 @@ function SafrasAnterioresCard({ lotes }) {
               className="flex items-center gap-3 px-4 py-3"
               style={{ borderLeft: `3px solid ${cor}` }}
             >
-              <span className="text-[18px] leading-none flex-shrink-0">{emoji}</span>
+              <span className="text-[18px] leading-none flex-shrink-0"><IconeCultura id={lote.cultura_id} /></span>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-bold text-neutral-600 truncate">{lote.nome}</p>
                 <p className="text-[12px] text-neutral-400">
@@ -502,7 +501,7 @@ export default function ProjecoesPainel() {
                 const ativo = selectedLoteId === String(l.id);
                 return (
                   <FiltroPill key={l.id} ativo={ativo} cor={c?.cor} onClick={() => setSelectedLoteId(ativo ? null : String(l.id))}>
-                    {c?.emoji && <span>{c.emoji}</span>}
+                    <IconeCultura id={l.cultura_id} />
                     <span className="truncate max-w-[90px]">{l.nome}</span>
                   </FiltroPill>
                 );

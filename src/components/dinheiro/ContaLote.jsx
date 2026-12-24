@@ -6,6 +6,7 @@ import Pressable from '../movimento/Pressable';
 import { fmtBRL, formatDateBR, getCultura } from '../finance/helpers';
 import { nomeDaDespesa } from '../../lib/despesasCategoria';
 import BarraConta from './BarraConta';
+import IconeCultura from '../IconeCultura';
 
 const PRIMEIROS = 5;
 
@@ -66,7 +67,7 @@ export default function ContaLote({ conta, modo, onAbrirLote }) {
       <button type="button" onClick={() => setAberto((a) => !a)} aria-expanded={aberto} className="w-full text-left px-4 pt-3.5 pb-3">
         <span className="flex items-center gap-3 mb-2.5">
           <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-[20px]" aria-hidden="true"
-            style={{ background: `color-mix(in srgb, ${cor} 16%, transparent)` }}>{cultura?.emoji || '🌱'}</span>
+            style={{ background: `color-mix(in srgb, ${cor} 16%, transparent)` }}><IconeCultura id={cultura?.id} /></span>
           <span className="flex-1 min-w-0">
             <span className="block text-[15px] font-bold text-foreground leading-snug">{lote.nome}</span>
             <span className="block text-[12px] text-muted-foreground">

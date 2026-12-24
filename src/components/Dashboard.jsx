@@ -31,6 +31,7 @@ import Logo from './Logo';
 import PendenciasCard from './rateio/PendenciasCard';
 import ContasPagarCard from './rateio/ContasPagarCard';
 import PropriedadeResumoCard from './PropriedadeResumoCard';
+import IconeCultura from './IconeCultura';
 
 const BRAND = 'var(--color-accent-700)';
 
@@ -254,7 +255,7 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
                         <div className="flex-1 min-w-0">
                           <p className="text-[13px] font-semibold text-foreground truncate">{a.etapa}</p>
                           <p className="text-[11.5px] text-muted-foreground truncate">
-                            {CULTURAS[l.cultura_id]?.emoji} {l.nome}
+                            <IconeCultura id={l.cultura_id} /> {l.nome}
                             {a.quantidade != null ? ` · ${fmtQ(a.quantidade)} ${a.unidade || ''}` : ''}
                           </p>
                         </div>
@@ -297,7 +298,7 @@ function LoteLinha({ lote, ultimo, ultima, prop, onClick }) {
   return (
     <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3 text-left active:bg-black/[0.02]"
       style={{ borderBottom: ultima ? 'none' : '1px solid var(--color-neutral-200)', borderLeft: `3px solid ${c.cor}` }}>
-      <span className="text-[22px] flex-shrink-0">{c.emoji}</span>
+      <span className="text-[22px] flex-shrink-0"><IconeCultura id={c.id} /></span>
       <div className="flex-1 min-w-0">
         <p className="text-[13.5px] font-bold text-foreground truncate">{lote.nome}</p>
         <p className="text-[11px] text-muted-foreground truncate">

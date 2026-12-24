@@ -374,7 +374,7 @@ export async function updateLoteGeo(id, geo) {
 export const CAMPOS_EDITAVEIS_LOTE = [
   'nome', 'data_plantio', 'safra_inicio', 'area_ha', 'comprimento_m', 'largura_m',
   'espacamento_linhas', 'espacamento_plantas', 'espacamento_fileira_dupla', 'total_plantas',
-  'metodo_propagacao', 'tipo_solo', 'analise_solo', 'observacoes', 'estacas',
+  'metodo_propagacao', 'tipo_solo', 'analise_solo', 'observacoes', 'estacas', 'guia_ajustes',
 ];
 
 /**

@@ -13,6 +13,7 @@ import { contaPorCultura } from '../../lib/contaLote';
 import DespesasCategoriasCard from './despesas/DespesasCategoriasCard';
 import BarraConta from './BarraConta';
 import ContaLote from './ContaLote';
+import IconeCultura from '../IconeCultura';
 
 const Titulo = ({ children }) => <h2 className="text-[15px] font-bold text-foreground px-1 mt-5 mb-2">{children}</h2>;
 
@@ -30,7 +31,7 @@ function PorCultura({ contas, comPeriodo }) {
             : l.porHa != null ? `${fmtBRL(l.porHa)} por hectare` : null;
           return (
             <div key={l.culturaId} className="flex items-center gap-3 py-3">
-              <span className="text-[20px]" aria-hidden="true">{c?.emoji || '🌱'}</span>
+              <span className="text-[20px]" aria-hidden="true"><IconeCultura id={c?.id} /></span>
               <div className="flex-1 min-w-0">
                 <p className="text-[14px] font-bold text-foreground">{c?.nome || 'Cultura'}</p>
                 <p className="text-[12px] text-muted-foreground">

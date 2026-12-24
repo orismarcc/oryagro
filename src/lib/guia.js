@@ -34,10 +34,13 @@ function legivel(valores, un) {
  *   "60 kg/ha de ureia"              × 0,44 ha     → "26,4 kg"
  * Retorna null se a dose não for por planta/cova nem por hectare.
  */
-export function totalNoLote(dose, { plantas = 0, areaHa = 0 } = {}) {
-  if (!dose) return null;
-  const porPlanta = /planta|cova/i.test(dose);
-  const porHa = /\/\s*ha\b/i.test(dose);
+export function totalNoLote(texto, { plantas = 0, areaHa = 0 } = {}) {
+  if (!texto) return null;
+  // "0,9 t/ha (90 kg/1.000 m²)": os parênteses repetem a dose em outra medida e não somam.
+  const fora = texto.replace(/\([^)]*\)/g, ' ');
+  const dose = /\d\s*(kg|g|mL|L|t)\b/i.test(fora) ? fora : texto;
+  const porPlanta = /planta|cova/i.test(texto);
+  const porHa = /\/\s*ha\b/i.test(texto);
   const fator = porPlanta ? plantas : porHa ? areaHa : 0;
   if (!fator) return null;
 

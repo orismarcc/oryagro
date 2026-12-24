@@ -40,7 +40,7 @@ export default function ValePena({ culturaId, minhas, ajustes: todos, pagos: tod
   const sobra = r.lucro >= 0;
   const chave = campo ? 'areaHa' : 'canteiros';
   const tamanho = campo ? r.areaHa : r.canteiros;
-  const chips = [...new Set([...minhas, culturaId])].map(id => ({ id, texto: CULTURAS[id].nome, emoji: CULTURAS[id].emoji }));
+  const chips = [...new Set([...minhas, culturaId])].map(id => ({ id, texto: CULTURAS[id].nome, cultura: id }));
 
   const usados = Object.entries(pagos).filter(([k]) => ajustes[k] == null).map(([, p]) => p.nome);
   const unidade = campo && cultura.venda.producaoKgPorHa ? 'kg' : String(cultura.venda.unidade).replace(/\s*\(.*$/, '');

@@ -14,6 +14,7 @@ import { logDbError } from '../../lib/logger';
 import PendenciasCard from '../rateio/PendenciasCard';
 import QuemPagouCard from '../rateio/QuemPagouCard';
 import AcertosCard from '../rateio/AcertosCard';
+import IconeCultura from '../IconeCultura';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtDia = (iso) => { const [, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}` : ''; };
@@ -104,7 +105,7 @@ export default function SociosPainel({ onAbrirLote }) {
             <div key={lote.id}>
               <button onClick={() => onAbrirLote?.(lote)}
                 className="flex items-center gap-2 mb-2 px-1 text-left">
-                <span className="text-[16px]">{c?.emoji || '🌱'}</span>
+                <span className="text-[16px]"><IconeCultura id={c?.id} /></span>
                 <span className="text-[13px] font-extrabold text-foreground">{lote.nome}</span>
                 {onAbrirLote && <span className="text-[12px] font-bold" style={{ color: cor }}>abrir ›</span>}
               </button>

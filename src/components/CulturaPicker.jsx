@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { CULTURAS_LIST } from '../data/culturas';
 import { ChevronLeft, ChevronRight, Clock, Droplets, MapPin, Sprout } from 'lucide-react';
+import IconeCultura from './IconeCultura';
 
 const TYPE_BADGE = {
   campo:    { label: 'Campo · ha',  bg: 'var(--color-orange-100)',  color: 'var(--color-amber-700)' },
@@ -56,7 +57,7 @@ export default function CulturaPicker({ onSelectCultura, onBack }) {
                 className="icon-circle w-14 h-14 text-2xl flex-shrink-0 rounded-2xl"
                 style={{ background: `color-mix(in srgb, ${c.cor} 8%, transparent)` }}
               >
-                {c.emoji}
+                <IconeCultura id={c.id} tamanho="38" />
               </div>
 
               <div className="flex-1 min-w-0">

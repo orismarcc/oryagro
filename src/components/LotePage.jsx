@@ -40,6 +40,7 @@ import IrrigacaoKitForm from './IrrigacaoKitForm';
 import TabDespesas from './lote/TabDespesas';
 import TabReceitas from './lote/TabReceitas';
 import MembrosLoteCard from './rateio/MembrosLoteCard';
+import IconeCultura from './IconeCultura';
 
 // ─── WeatherWidget ──────────────────────────────────────────────────────────
 
@@ -325,7 +326,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
             <div className="flex-1 min-w-0">
               <h1 className="text-white text-[19px] font-bold leading-tight truncate">{tab ? SECOES[tab] : lote.nome}</h1>
               <p className="text-white/65 text-[12.5px] truncate">
-                {tab ? `${cultura.emoji} ${lote.nome}` : [
+                {tab ? <><IconeCultura id={cultura.id} /> {lote.nome}</> : [
                   cultura.nome,
                   perene ? `Safra ${safra.numero}` : null,
                   lote.total_plantas > 0 ? `${fmtNumber(lote.total_plantas)} plantas` : null,
@@ -348,7 +349,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
 
           {!tab && caminho && (
             <div className="pb-4">
-              <CaminhoPlanta caminho={caminho} cor={cor} emoji={cultura.emoji} />
+              <CaminhoPlanta caminho={caminho} cor={cor} culturaId={cultura.id} />
               <div className="flex items-start justify-between gap-4 mt-2">
                 <div className="min-w-0">
                   <p className="text-white text-[15.5px] font-bold leading-snug">{caminho.fase}</p>
@@ -399,7 +400,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[12.5px]">
-                  <Dado lbl="Cultura" v={`${cultura.emoji} ${cultura.nome}`} />
+                  <Dado lbl="Cultura" v={<><IconeCultura id={cultura.id} /> {cultura.nome}</>} />
                   <Dado lbl="Plantio" v={formatDatePtBR(lote.data_plantio)} />
                   <Dado lbl="Área" v={lote.area_ha ? `${fmtNumber(Number(lote.area_ha))} ha` : (lote.comprimento_m && lote.largura_m ? `${lote.comprimento_m}×${lote.largura_m} m` : '—')} />
                   <Dado lbl="Plantas" v={lote.total_plantas ? fmtNumber(lote.total_plantas) : '—'} />

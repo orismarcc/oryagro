@@ -7,15 +7,16 @@ import { Check, ChevronRight } from 'lucide-react';
 import { CULTURAS } from '../../data/culturas';
 import Pressable from '../movimento/Pressable';
 import ListaEscalonada, { ListaItem } from '../movimento/ListaEscalonada';
+import IconeCultura from '../IconeCultura';
 
 export default function PassoOnde({ lotes, selIds, umSo, permiteSemLote, onEscolher }) {
-  const linha = (id, emoji, nome, sub) => {
+  const linha = (id, desenho, nome, sub) => {
     const on = id ? selIds.includes(id) : false;
     return (
       <Pressable onClick={() => onEscolher(id)} aria-pressed={umSo ? undefined : on}
         className="w-full min-h-[64px] flex items-center gap-3 px-4 py-3 rounded-2xl text-left"
         style={{ background: on && !umSo ? 'var(--color-accent-50)' : 'var(--color-neutral-100)', border: `1.5px solid var(--color-${on && !umSo ? 'accent-500' : 'neutral-200'})` }}>
-        <span className="text-[24px] leading-none flex-shrink-0" aria-hidden="true">{emoji}</span>
+        <span className="text-[24px] leading-none flex-shrink-0" aria-hidden="true">{desenho}</span>
         <span className="flex-1 min-w-0">
           <span className="block text-[15px] font-bold text-foreground leading-snug">{nome}</span>
           {sub && <span className="block text-[12px] text-muted-foreground">{sub}</span>}
@@ -34,7 +35,7 @@ export default function PassoOnde({ lotes, selIds, umSo, permiteSemLote, onEscol
     <ListaEscalonada>
       {lotes.map((l, i) => (
         <ListaItem key={l.id} indice={i} className="mb-2.5">
-          {linha(l.id, CULTURAS[l.cultura_id]?.emoji || '🌱', l.nome,
+          {linha(l.id, <IconeCultura id={l.cultura_id} />, l.nome,
             l.total_plantas ? `${Number(l.total_plantas).toLocaleString('pt-BR')} plantas` : CULTURAS[l.cultura_id]?.nome)}
         </ListaItem>
       ))}

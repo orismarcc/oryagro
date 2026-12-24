@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Award } from 'lucide-react';
 import { Card } from './ui';
 import { fmtBRL, formatDate, getCultura, safeResolveLifecycle } from './utils';
+import IconeCultura from '../IconeCultura';
 
 function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
   // Hooks devem ser chamados incondicionalmente, ANTES de qualquer early return,
@@ -47,7 +48,7 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
             const lc = safeResolveLifecycle(maisProximo, cultura);
             return (
               <div className="mt-1 bg-purple-50 rounded-xl px-4 py-2.5 flex items-center gap-2">
-                <span className="text-[16px]">{cultura?.emoji}</span>
+                <span className="text-[16px]"><IconeCultura id={cultura?.id} /></span>
                 <div className="text-left">
                   <p className="text-[11px] font-bold text-purple-700">{maisProximo.nome}</p>
                   <p className="text-[10px] text-purple-500">
@@ -133,7 +134,7 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
                 className="flex items-center gap-1.5 rounded-full px-3 py-1"
                 style={{ background: isUp ? 'var(--color-accent-50)' : 'var(--color-orange-50)' }}
               >
-                <span className="text-[12px]">{cultura.emoji}</span>
+                <span className="text-[12px]"><IconeCultura id={cultura.id} /></span>
                 <span className="text-[10px] font-semibold" style={{ color: isUp ? 'var(--color-accent-700)' : 'var(--color-orange-700)' }}>
                   {isUp ? '↑' : '↓'} {Math.abs(pct).toFixed(0)}% kg/dia vs ciclo anterior
                 </span>
@@ -204,7 +205,7 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
             transition={{ duration: 0.2 }}
           >
             <div className="flex items-center gap-2">
-              <span className="text-[16px]">{cultura?.emoji}</span>
+              <span className="text-[16px]"><IconeCultura id={cultura?.id} /></span>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-bold text-purple-800 truncate">{c.lote_nome}</p>
                 <p className="text-[10px] text-purple-500">{cultura?.nome}</p>
@@ -277,7 +278,7 @@ function BenchmarkingCiclosCard({ ciclosHistorico, lotesAtivos }) {
             return (
               <div key={culturaId}>
                 <div className="flex items-center gap-1.5 mb-1.5">
-                  <span className="text-[14px]">{cultura.emoji}</span>
+                  <span className="text-[14px]"><IconeCultura id={cultura.id} /></span>
                   <span className="text-[11px] font-bold text-neutral-700">{cultura.nome}</span>
                   <span className="text-[9px] text-neutral-400 ml-auto">
                     {arr.length} ciclo{arr.length !== 1 ? 's' : ''}

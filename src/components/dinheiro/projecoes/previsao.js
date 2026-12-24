@@ -28,7 +28,7 @@ export function kgPlenoLote(lote, cultura) {
 export function kgDoAno(lote, cultura, ano) {
   if (!lote.data_plantio) return 0;
   if (colheitaUnica(cultura)) {
-    const diasColheita = diaColheitaGuia(cultura) ?? safeResolveLifecycle(lote, cultura)?.diasPrimeiraProducao;
+    const diasColheita = diaColheitaGuia(cultura, lote) ?? safeResolveLifecycle(lote, cultura)?.diasPrimeiraProducao;
     if (vendePorFruto(cultura)) {
       return frutosNoAno({
         plantas: parseFloat(lote.total_plantas) || 0,

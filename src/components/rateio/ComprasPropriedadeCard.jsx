@@ -9,6 +9,7 @@ import { CULTURAS } from '../../data/culturas';
 import Pressable from '../movimento/Pressable';
 import CompraPropriedadeSheet from './CompraPropriedadeSheet';
 import DespesaExtras from './DespesaExtras';
+import IconeCultura from '../IconeCultura';
 
 const BRAND = 'var(--color-accent-700)';
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -40,7 +41,7 @@ export default function ComprasPropriedadeCard({ propriedade, lotes = [], podeLa
   const nomeLote = (id) => {
     const l = lotePorId[id];
     const c = CULTURAS[l?.cultura_id];
-    return `${c?.emoji || '🌱'} ${l?.nome || c?.nome || 'Lote'}`;
+    return l?.nome || c?.nome || 'Lote';
   };
   const visiveis = todas ? compras : compras.slice(0, 4);
 
@@ -78,7 +79,7 @@ export default function ComprasPropriedadeCard({ propriedade, lotes = [], podeLa
                   {c.destinos.map(d => (
                     <span key={d.id} className="text-[12px] font-semibold px-2 py-1 rounded-lg"
                       style={{ background: 'var(--color-accent-50)', color: BRAND }}>
-                      {nomeLote(d.plantio_id)}: {d.quantidade != null ? `${fmtQ(d.quantidade)} ${d.unidade || ''} · ` : ''}{fmtBRL(d.valor)}
+                      <IconeCultura id={lotePorId[d.plantio_id]?.cultura_id} /> {nomeLote(d.plantio_id)}: {d.quantidade != null ? `${fmtQ(d.quantidade)} ${d.unidade || ''} · ` : ''}{fmtBRL(d.valor)}
                     </span>
                   ))}
                 </div>

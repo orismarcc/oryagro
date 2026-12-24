@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Info } from 'lucide-react';
 import { podePolpa, comparativoKg, RENDIMENTO_REF } from '../../../lib/projecaoMix';
 import { COR_IN_NATURA, COR_POLPA, fmtPreco } from './formato';
+import IconeCultura from '../../IconeCultura';
 
 /**
  * Destino da colheita por cultura: quanto vai fresco (in natura) e quanto vira
@@ -42,7 +43,7 @@ function CartaoCultura({ cultura, mix, onChange }) {
   return (
     <div className="card px-3.5 py-3">
       <div className="flex items-center gap-2">
-        <span className="text-[20px] leading-none">{cultura.emoji}</span>
+        <span className="text-[20px] leading-none"><IconeCultura id={cultura.id} /></span>
         <div className="flex-1 min-w-0">
           <p className="text-[13px] font-bold text-foreground truncate">{cultura.nome}</p>
           <p className="text-[12px] text-muted-foreground">
@@ -54,7 +55,7 @@ function CartaoCultura({ cultura, mix, onChange }) {
       {fruta && (
         <div className="mt-3">
           <div className="flex items-center justify-between text-[12px] font-semibold">
-            <span style={{ color: COR_IN_NATURA }}>{cultura.emoji} In natura {100 - pctPolpa}%</span>
+            <span style={{ color: COR_IN_NATURA }}><IconeCultura id={cultura.id} /> In natura {100 - pctPolpa}%</span>
             <span style={{ color: COR_POLPA }}>🧃 Polpa {pctPolpa}%</span>
           </div>
           {/* Barra animada + controle deslizante por cima */}

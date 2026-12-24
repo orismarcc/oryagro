@@ -18,6 +18,7 @@ Público: pequeno produtor em Confresa/MT, uso em campo. Errar dose custa dinhei
 - Pulverizações ≥ 3 dias entre si; adubações de solo/fertirrigação ≥ 3 dias entre si. A posterior é afastada (máx. 15 dias, com motivo).
 - **Cálcio por último**, nunca no mesmo dia que fosfato/sulfato.
 - Nada recuperado antes da data do guia; só a última perdida de cada série.
+- O guia é ponto de partida: a pessoa pode mudar dose e dia ou pular etapa **no lote dela** (`lib/guiaLote.js`). Nunca corrigir o guia da cultura por causa de um lote, nem mudar o lote sem ela pedir.
 
 ## Culturas e produção
 - `tipoCultura 'perene'`: produz pela curva de idade (`curvas_producao`/curva da cultura), chega à plena e continua.

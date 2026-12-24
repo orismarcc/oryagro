@@ -123,7 +123,7 @@ function Formulario({ lote, cultura, onSalvo, fechar }) {
   const dec = { inputMode: 'decimal' };
   return (
     <>
-      <DrawerHeader title="Editar lote" closeLabel="Fechar" description={`${cultura.emoji} ${cultura.nome}`} />
+      <DrawerHeader title="Editar lote" closeLabel="Fechar" description={cultura.nome} />
       <DrawerBody className="pt-3">
         <div className="flex flex-col gap-4 pb-2">
           <Input label="Nome do lote" value={f.nome} onChange={set('nome')} />

@@ -51,7 +51,7 @@ export default function PassoOque({ agendado, repetiveis, loteFixo, lotePorId, o
                     <span className="flex-1 min-w-0">
                       <span className="block text-[14px] font-bold text-foreground truncate">{r.titulo}</span>
                       <span className="block text-[12px] text-muted-foreground truncate">
-                        {[nomes.map(l => `${CULTURAS[l.cultura_id]?.emoji || ''} ${l.nome}`).join(', '),
+                        {[nomes.map(l => l.nome).join(', '),
                           r.preencher.quantidade && `${fmtQ(r.preencher.quantidade)} ${r.preencher.unidade}`, fmtDia(r.data)].filter(Boolean).join(' · ')}
                       </span>
                     </span>

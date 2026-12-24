@@ -8,6 +8,7 @@
  * transplante cai no dia 70) e `fase`: 'viveiro' (preparo/viveiro) ou 'campo'.
  */
 import { montarPlanoAdubacao } from './analiseSolo';
+import { aplicarAjustes } from './guiaLote';
 
 export function metodoDoLote(cultura, lote, metodoKey = null) {
   const metodos = cultura?.metodosPropagacao || [];
@@ -41,5 +42,6 @@ export function etapasDoLote(cultura, lote = null, metodoKey = null) {
       .map(e => ({ ...e, dia: diaNoLote(e.dia), fase: 'campo' })),
   ].sort((a, b) => a.dia - b.dia);
 
-  return { lista, plano, metodo, diasViveiro };
+  // `lista` já traz o que a pessoa mudou no guia deste lote (e as etapas puladas marcadas)
+  return { lista: aplicarAjustes(lista, lote), plano, metodo, diasViveiro };
 }

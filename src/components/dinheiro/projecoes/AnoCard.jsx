@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, CalendarDays } from 'lucide-react';
 import NumeroAnimado from './NumeroAnimado';
 import { COR_IN_NATURA, COR_POLPA, fmtReais, fmtPeso, fmtQtd, pct } from './formato';
+import IconeCultura from '../../IconeCultura';
 
 const mola = { duration: 0.7, ease: [0.16, 1, 0.3, 1] };
 
@@ -68,7 +69,7 @@ export default function AnoCard({ linha, lotes = [], fases = {}, realizado = 0, 
               <div key={x.cultura.id}>
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="font-semibold text-foreground truncate">
-                    {x.cultura.emoji} {x.cultura.nome}
+                    <IconeCultura id={x.cultura.id} /> {x.cultura.nome}
                     <span className="font-normal text-muted-foreground"> · {fmtQtd(x.kg, x.porFruto)}</span>
                   </span>
                   <span className="font-bold text-foreground tabular-nums">{fmtReais(x.receita)}</span>
@@ -112,7 +113,7 @@ export default function AnoCard({ linha, lotes = [], fases = {}, realizado = 0, 
                 <div className="divide-y divide-neutral-100">
                   {lotes.map((l) => (
                     <div key={l.lote.id} className="flex items-center gap-2 py-2">
-                      <span className="text-[14px] leading-none">{l.cultura.emoji}</span>
+                      <span className="text-[14px] leading-none"><IconeCultura id={l.cultura.id} /></span>
                       <div className="flex-1 min-w-0">
                         <p className="text-[12px] font-semibold text-foreground truncate">{l.lote.nome}</p>
                         <p className="text-[12px] text-muted-foreground">

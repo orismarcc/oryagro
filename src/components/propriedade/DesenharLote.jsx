@@ -12,6 +12,7 @@ import { areaDiferente } from '../../lib/mapaSitio';
 import TalhaoMapEditor from '../TalhaoMapEditor';
 import JanelaBaixo from '../movimento/JanelaBaixo';
 import Pressable from '../movimento/Pressable';
+import IconeCultura from '../IconeCultura';
 
 const fmtHa = (v) => `${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ha`;
 
@@ -63,7 +64,7 @@ export default function DesenharLote({ lotes, centro, onFechar, onSalvo }) {
       {!feito ? lotes.map(l => (
         <Pressable key={l.id} tamanho="grande" onClick={() => setLote(l)}
           className="w-full flex items-center gap-3 px-1 text-left text-[15px] font-semibold text-foreground">
-          <span className="text-[20px]" aria-hidden="true">{CULTURAS[l.cultura_id]?.emoji || '🌱'}</span> {l.nome}
+          <span className="text-[20px]" aria-hidden="true"><IconeCultura id={l.cultura_id} /></span> {l.nome}
         </Pressable>
       )) : (
         <div className="pt-1 pb-2">

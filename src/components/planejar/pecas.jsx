@@ -3,8 +3,9 @@ import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { lerNumero, numeroBR } from '../../lib/planejar';
 import Pressable from '../movimento/Pressable';
+import IconeCultura from '../IconeCultura';
 
-/** Botões de escolha (um marcado). `opcoes`: [{ id, texto, emoji }]. */
+/** Botões de escolha (um marcado). `opcoes`: [{ id, texto, cultura }]. */
 export function Escolha({ opcoes, valor, onMudar, rotulo }) {
   return (
     <div role="group" aria-label={rotulo} className="flex flex-wrap gap-2">
@@ -18,7 +19,7 @@ export function Escolha({ opcoes, valor, onMudar, rotulo }) {
               border: `1.5px solid ${on ? 'var(--color-accent-700)' : 'var(--color-border-button-default)'}`,
               color: on ? 'var(--color-accent-800)' : 'var(--color-text-primary)',
             }}>
-            {o.emoji && <span aria-hidden="true">{o.emoji}</span>}<span className="truncate">{o.texto}</span>
+            {o.cultura && <IconeCultura id={o.cultura} tamanho="22" />}<span className="truncate">{o.texto}</span>
           </Pressable>
         );
       })}

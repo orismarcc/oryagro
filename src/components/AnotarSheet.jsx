@@ -40,6 +40,7 @@ import Recolher from './inicio/Recolher';
 import PassoOque from './anotar/PassoOque';
 import PassoOnde from './anotar/PassoOnde';
 import { recipienteDe, mudaSugerida } from '../lib/prateleira';
+import IconeCultura from './IconeCultura';
 
 const BRAND = 'var(--color-accent-700)';
 const UNIDADES_DOSE    = ['g', 'kg', 'mL', 'L', 'un'];
@@ -528,7 +529,7 @@ export default function AnotarSheet({
                 )}
                 {lotesSel.map(l => (
                   <button key={l.id} type="button" disabled={editando} onClick={() => irPara('onde', -1)} aria-label={`Trocar o lote: ${l.nome}`} className={CHIP} style={CHIP_STYLE}>
-                    <span className="truncate max-w-[230px]">{CULTURAS[l.cultura_id]?.emoji || '🌱'} {l.nome}</span> {!editando && <Pencil size={12} aria-hidden="true" />}
+                    <span className="truncate max-w-[230px]"><IconeCultura id={l.cultura_id} /> {l.nome}</span> {!editando && <Pencil size={12} aria-hidden="true" />}
                   </button>
                 ))}
                 {ehCompra && !lotesSel.length && (
