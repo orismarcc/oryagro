@@ -1,7 +1,6 @@
 /**
  * Fonte única de verdade para preços e custos padrão — médias MT 2024/2025
- * Importar este módulo em: useSimulador.js, SimuladorFinanceiro.jsx,
- *                          LotePage.jsx, ComparacaoCulturas.jsx
+ * Importar este módulo em: useSimulador.js (a conta única do Planejar) e culturas.js
  */
 
 // ── Preços de insumos (R$/kg ou R$/m²) ──────────────────────────────────────

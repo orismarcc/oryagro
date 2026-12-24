@@ -63,7 +63,7 @@ function Metric({ label, value, cor }) {
 
 // ── Main component ──────────────────────────────────────────────────────────
 
-export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, autoOpenForm = false, propriedadeId = null }) {
+export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, autoOpenForm = false, propriedadeId = null, espEstacaInicial = '', geoInicial = null }) {
   const isCampo = cultura.tipo === 'campo';
   const cor = cultura.cor;
   const temMetodos = !!(cultura.metodosPropagacao?.length);
@@ -77,9 +77,9 @@ export default function LotesPage({ cultura, calc, onCalcChange, onLoteAdded, au
   const [saving, setSaving]                     = useState(false);
   const [soloData, setSoloData]                 = useState({ ativo: false, tipoSolo: '', analise: {} });
   const [numLinhas, setNumLinhas]               = useState('');
-  const [espEstaca, setEspEstaca]               = useState('');
+  const [espEstaca, setEspEstaca]               = useState(espEstacaInicial);
   const [showMapa, setShowMapa]                 = useState(false);
-  const [geoDemarcado, setGeoDemarcado]         = useState(null); // área demarcada no mapa (opcional)
+  const [geoDemarcado, setGeoDemarcado]         = useState(geoInicial); // área demarcada no mapa (opcional)
 
   const calcValores = {
     comprimento: calc.comprimento,

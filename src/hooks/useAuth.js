@@ -1,3 +1,4 @@
+import { limparAjustesDoPlanejar } from '../lib/safeStorage';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
@@ -41,6 +42,7 @@ export function useAuth() {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    limparAjustesDoPlanejar();
     setSession(null);
     setProfileDisplayName(null);
   };

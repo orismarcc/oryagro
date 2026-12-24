@@ -83,7 +83,7 @@ function AppInner({ session, displayName, signOut }) {
   // e notifica o usuário para recarregar. Não faz reload automático para não interromper o usuário.
   useEffect(() => {
     // Prefixos de chaves que indicam dados do app alterados em outra aba
-    const DATA_PREFIXES = ['propriedades_', 'lote_precos_'];
+    const DATA_PREFIXES = ['propriedades_'];
     let lastNotified = 0;
 
     const onStorage = (e) => {
@@ -174,12 +174,13 @@ function AppInner({ session, displayName, signOut }) {
   // Barra inferior: Início · Agenda · [Anotar] · Estoque · Mais.
   // mainView: 'dashboard' | 'calendario' | 'estoque' | 'mais' | 'lote' | 'cultura-picker' | 'cultura'
   //         | 'propriedades' | 'propriedade' | 'financeiro' (Dinheiro) | 'compradores'
-  //         | 'planejar' (Simulador + Comparar + Doses) | 'configuracoes'
+  //         | 'planejar' (Vale a pena · O que dá mais · Quanto usar) | 'configuracoes'
   const [mainView, setMainView]             = useState('dashboard');
 
   const [culturaId, setCulturaId]           = useState(null);
   const [culturaTab, setCulturaTab]         = useState('lotes');
   const [autoOpenLoteForm, setAutoOpenLoteForm] = useState(false);
+  const [loteDoPlano, setLoteDoPlano]       = useState(null); // medidas vindas do Planejar: { culturaId, calc, espEstaca, geo }
   const [selectedLote, setSelectedLote]     = useState(null);
   const [selectedPropriedade, setSelectedPropriedade] = useState(null);
 
@@ -240,6 +241,7 @@ function AppInner({ session, displayName, signOut }) {
   const propriedadePadrao = selectedPropriedade ?? (propriedades.length === 1 ? propriedades[0] : null);
 
   const irPara = (view) => {
+    setLoteDoPlano(null);
     setMainView(view);
     setCulturaId(null);
     setAutoOpenLoteForm(false);
@@ -267,6 +269,7 @@ function AppInner({ session, displayName, signOut }) {
     setMainView('cultura-picker');
   };
   const handlePickCultura = (id) => {
+    setLoteDoPlano(null);
     setCulturaId(id);
     setCulturaTab('lotes');
     setAutoOpenLoteForm(true);
@@ -276,6 +279,7 @@ function AppInner({ session, displayName, signOut }) {
   const handleBackFromPicker = () => setMainView(pickerOpenedFrom === 'propriedade' ? 'propriedade' : 'dashboard');
   const handleAddLoteFromPropriedade = (cid) => {
     setPickerOpenedFrom('propriedade');
+    setLoteDoPlano(null);
     if (cid && CULTURAS[cid]) {
       setCulturaId(cid);
       setCulturaTab('lotes');
@@ -285,6 +289,16 @@ function AppInner({ session, displayName, signOut }) {
     } else {
       setMainView('cultura-picker');
     }
+  };
+
+  // Planejar → "Criar este lote": o mesmo cadastro, já com as medidas da conta.
+  const criarLoteDoPlano = (cid, medidas) => {
+    setLoteDoPlano({ culturaId: cid, ...medidas });
+    setCulturaId(cid);
+    setCulturaTab('lotes');
+    setAutoOpenLoteForm(true);
+    setCulturaOpenedFrom('planejar');
+    setMainView('cultura');
   };
 
   // ── Guia técnico da cultura (aberto a partir do lote) ──
@@ -297,7 +311,7 @@ function AppInner({ session, displayName, signOut }) {
   };
   const handleBackFromCultura = () => {
     const destino = culturaOpenedFrom === 'lote' && selectedLote ? 'lote'
-      : culturaOpenedFrom === 'propriedade' ? 'propriedade' : 'dashboard';
+      : ['propriedade', 'planejar'].includes(culturaOpenedFrom) ? culturaOpenedFrom : 'dashboard';
     setCulturaId(null);
     setAutoOpenLoteForm(false);
     setMainView(destino);
@@ -335,6 +349,7 @@ function AppInner({ session, displayName, signOut }) {
     : mainView === 'estoque' ? 'estoque'
     : VIEWS_MAIS.includes(mainView) ? 'mais'
     : (mainView === 'lote' && ['propriedade', 'financeiro'].includes(loteOpenedFrom)) ? 'mais'
+    : (mainView === 'cultura' && culturaOpenedFrom === 'planejar') ? 'mais'
     : 'dashboard';
   const corAtiva = mainView === 'lote' && selectedLote && CULTURAS[selectedLote.cultura_id]
     ? CULTURAS[selectedLote.cultura_id].cor : BRAND;
@@ -399,6 +414,7 @@ function AppInner({ session, displayName, signOut }) {
                   autoOpenLoteForm={autoOpenLoteForm}
                   propriedadeId={propriedadePadrao?.id ?? null}
                   initialTab={culturaTab}
+                  medidas={loteDoPlano}
                   onLoteCriado={(novo) => {
                     refreshDados();
                     setCulturaId(null);
@@ -422,7 +438,7 @@ function AppInner({ session, displayName, signOut }) {
                   }}
                 />
               )}
-              {mainView === 'planejar'   && <PlanejarPage onBack={voltarMais} />}
+              {mainView === 'planejar'   && <PlanejarPage onBack={voltarMais} lotes={allLotes} inicial={loteDoPlano?.culturaId ?? null} onCriarLote={criarLoteDoPlano} />}
               {mainView === 'configuracoes' && (
                 <SettingsPage onBack={voltarMais}
                   propriedadesAdmin={propriedades.filter(p => can(getUserRole(p.id), FARM_ACTIONS.DELETE_ANY))} />

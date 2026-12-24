@@ -1,49 +1,32 @@
-import { useEffect, useRef } from 'react';
 import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
 import { cacheSet, cacheGet } from './useOfflineCache';
 import { updateOfflineSafe } from '../lib/outbox';
 
-/**
- * Debounced upsert of simulator config values to Supabase.
- * Falls back silently on error (localStorage is the source of truth locally).
- * Scoped per user: (user_id, cultura_id).
- */
-export function useSimuladorSync(culturaId, valores) {
-  const timerRef = useRef(null);
-
-  useEffect(() => {
-    if (!culturaId || !valores) return;
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(async () => {
-      const userId = await getUserId();
-      if (!userId) return;
-      await supabase
-        .from('simulador_configs')
-        .upsert(
-          { user_id: userId, cultura_id: culturaId, valores, updated_at: new Date().toISOString() },
-          { onConflict: 'user_id,cultura_id' },
-        );
-    }, 1500);
-    return () => clearTimeout(timerRef.current);
-  }, [culturaId, valores]);
+/** Guarda os ajustes da conta de uma cultura (Planejar). false = não gravou (sem sinal). */
+export async function salvarSimulacao(culturaId, valores) {
+  try {
+    const userId = await getUserId();
+    if (!userId) return false;
+    const { error } = await supabase
+      .from('simulador_configs')
+      .upsert(
+        { user_id: userId, cultura_id: culturaId, valores, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id,cultura_id' },
+      );
+    return !error;
+  } catch { return false; }
 }
 
-/**
- * Load simulator config from Supabase on mount.
- * Returns the remote valores or null if not found / error.
- */
-export async function loadSimuladorConfig(culturaId) {
-  const userId = await getUserId();
-  if (!userId) return null;
-  const { data, error } = await supabase
-    .from('simulador_configs')
-    .select('valores')
-    .eq('user_id', userId)
-    .eq('cultura_id', culturaId)
-    .single();
-  if (error || !data) return null;
-  return data.valores;
+/** Ajustes guardados de todas as culturas: { culturaId: valores }, ou null se não carregou. */
+export async function loadSimulacoes() {
+  try {
+    const userId = await getUserId();
+    if (!userId) return null;
+    const { data, error } = await supabase.from('simulador_configs').select('cultura_id, valores').eq('user_id', userId);
+    if (error || !data) return null;
+    return Object.fromEntries(data.map(r => [r.cultura_id, r.valores]));
+  } catch { return null; }
 }
 
 /**

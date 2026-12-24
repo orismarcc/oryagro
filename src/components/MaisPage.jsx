@@ -30,7 +30,7 @@ export default function MaisPage({ onNavigate, onSignOut, isGlobalAdmin = true, 
       sub: nPropriedades ? `${plural(nPropriedades, 'propriedade', 'propriedades')}, ${plural(nLotes, 'lote', 'lotes')}` : 'Áreas, mapas e equipe' },
     isGlobalAdmin && { id: 'financeiro', lbl: 'Dinheiro', Icon: Wallet, tom: 'blue',
       sub: vencimento ? `Parcela ${vencimento < hojeLocalISO() ? 'venceu' : 'em'} ${d}/${m}` : 'Gastos, sócios e vendas' },
-    { id: 'planejar', lbl: 'Planejar', Icon: Sprout, tom: 'amber', sub: 'Simular, comparar e calcular doses' },
+    { id: 'planejar', lbl: 'Planejar', Icon: Sprout, tom: 'amber', sub: 'Quanto sobra e quanto usar' },
     { id: 'configuracoes', lbl: 'Ajustes', Icon: Settings, tom: 'purple', sub: 'Perfil, senha e backup' },
   ].filter(Boolean);
 

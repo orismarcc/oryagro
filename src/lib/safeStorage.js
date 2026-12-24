@@ -80,6 +80,12 @@ function podarCaches() {
   logWarn('safeStorage', `cota cheia — ${n} caches descartados`);
 }
 
+/** Ajustes do Planejar ficam no aparelho; ao sair da conta somem, para não subir na conta de outra pessoa. */
+export function limparAjustesDoPlanejar() {
+  if (!disponivel) return;
+  try { removerChaves([/^sim_/]); } catch { /* ignora */ }
+}
+
 /**
  * Apaga chaves de versões antigas do app que não são mais lidas (status e
  * etapas do antigo cronograma-guia, flag de mudas). Chamado na inicialização.

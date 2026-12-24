@@ -20,15 +20,16 @@ const GLASS_STATS = (c) => [
   { Icon: Droplets,     label: 'Água',  value: c.necessidadeHidrica },
 ];
 
-export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false, propriedadeId = null, initialTab = 'lotes', onLoteCriado = null }) {
+export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false, propriedadeId = null, initialTab = 'lotes', onLoteCriado = null, medidas = null }) {
   const [tab, setTab] = useState(initialTab);
   // "Novo lote" só aparece quando a tela foi aberta para cadastrar; pelo lote abre só o guia.
   const abas = autoOpenLoteForm ? TABS : TABS.filter(t => t.value !== 'lotes');
   const isCampo = cultura.tipo === 'campo';
 
   // ── Shared calculator state (used by LotesPage and ManejoAdubacao) ──
+  // `medidas` (do Planejar) já traz a área e os espaçamentos da conta.
   const [calc, setCalc] = useState(
-    isCampo
+    medidas?.calc ?? (isCampo
       ? { area: 1, linhas: cultura.espacamento.linhas, plantas: cultura.espacamento.plantas,
           // fileira dupla (ex.: abacaxi): distância entre as 2 linhas da dupla; '0' = simples
           dupla: cultura.fileiraDupla?.entreLinhas ?? '' }
@@ -37,7 +38,7 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
           largura: cultura.canteiro.largura,
           linhas: cultura.canteiro.espacamentoLinhas,
           plantas: cultura.canteiro.espacamentoPlantas,
-        }
+        })
   );
 
   // ── Shared lotes state (used by LotesPage and CronogramaTimeline) ──
@@ -66,8 +67,8 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
         </div>
 
         <div className="relative z-10 px-5 pb-5" style={{ paddingTop: 'var(--hero-pad-top-no-btns)' }}>
-          <button onClick={onBack} className="flex items-center gap-1.5 text-white/60 text-[12px] font-medium mb-4 hover:text-white transition-colors">
-            <ArrowLeft size={14} /> Culturas
+          <button onClick={onBack} className="flex items-center gap-1.5 text-white/60 text-[14px] font-medium mb-2 min-h-11 hover:text-white transition-colors">
+            <ArrowLeft size={16} aria-hidden="true" /> Voltar
           </button>
 
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
@@ -92,6 +93,8 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
             )}
           </motion.div>
 
+          {/* Cadastrando um lote: o formulário vem logo, sem o texto do guia na frente */}
+          {!autoOpenLoteForm && (<>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35, delay: 0.07 }}
             className="text-white/60 text-[13px] leading-relaxed mb-4 max-w-lg">
             {cultura.descricao}
@@ -109,6 +112,7 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
               </div>
             ))}
           </motion.div>
+          </>)}
         </div>
       </div>
 
@@ -165,6 +169,8 @@ export default function CulturaPage({ cultura, onBack, autoOpenLoteForm = false,
               onCalcChange={setCalc}
               onLoteAdded={handleLoteAdded}
               autoOpenForm={autoOpenLoteForm}
+              espEstacaInicial={medidas?.espEstaca ?? ''}
+              geoInicial={medidas?.geo ?? null}
               propriedadeId={propriedadeId}
             />
           )}
