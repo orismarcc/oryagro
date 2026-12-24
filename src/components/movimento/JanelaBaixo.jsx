@@ -1,5 +1,6 @@
 // src/components/movimento/JanelaBaixo.jsx
 import React, { useEffect, useRef, useState } from 'react';
+import { useVoltar } from '../../hooks/useVoltar';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useIsPresent, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -12,6 +13,7 @@ const FOCAVEIS = 'a[href], button:not(:disabled), input:not(:disabled), select:n
  * Fecha no X, tocando fora, com Esc, ou arrastando o cabeçalho para baixo.
  */
 export default function JanelaBaixo({ aberta, ...resto }) {
+  useVoltar(!!aberta, resto.onFechar); // botão voltar do celular fecha a janela
   if (typeof document === 'undefined') return null;
   return createPortal(
     <AnimatePresence>{aberta && <Folha key="folha" {...resto} />}</AnimatePresence>,

@@ -3,6 +3,7 @@
  * PRONAF, BB, Sicredi…). Carrega lotes e ciclos concluídos ao abrir.
  */
 import React, { useEffect, useState } from 'react';
+import { useVoltar } from '../../hooks/useVoltar';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileDown, X, Loader2 } from 'lucide-react';
 import { gerarPdfCreditoAgricola } from '../../lib/pdfCreditoAgricola';
@@ -21,6 +22,7 @@ const CAMPOS = [
 
 export default function CreditoRuralSheet({ aberto, onFechar, propriedades = [] }) {
   const toast = useToast();
+  useVoltar(aberto, onFechar);
   const [form, setForm] = useState({ nome: '', cpf: '', telefone: '', municipio: '', estado: 'MT' });
   const [dados, setDados] = useState(null); // { lotes, ciclos }
   const [gerando, setGerando] = useState(false);

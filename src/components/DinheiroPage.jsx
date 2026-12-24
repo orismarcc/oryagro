@@ -8,6 +8,7 @@
  * O painel mostra sempre tudo; o filtro vale dentro de "Quanto gastei?" e na planilha.
  */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useVoltar } from '../hooks/useVoltar';
 import { ArrowLeft } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import { loadDreRawData } from '../hooks/useFinanceiro';
@@ -88,6 +89,7 @@ export default function DinheiroPage({ onBack, propriedades = [], onAbrirVendas,
     setSecao(s);
     raiz.current?.closest('main')?.scrollTo(0, 0);
   };
+  useVoltar(!!secao, () => abrir(null), { tipo: 'secao' });
 
   // ── Contas ────────────────────────────────────────────────────────────────
   const plantios = useMemo(() => rawData?.plantios || [], [rawData]);

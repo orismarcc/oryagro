@@ -7,6 +7,7 @@
  * Essa taxa é o que permite converter "precisa de 5 mm" em "ligar por 40 min".
  */
 import React, { useState, useMemo } from 'react';
+import { useVoltar } from '../hooks/useVoltar';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { X, Droplets, Check, Loader2, Calculator } from 'lucide-react';
@@ -20,6 +21,7 @@ import { updatePlantioIrrigacao } from '../hooks/useSupabaseSync';
 export default function IrrigacaoKitForm({ talhao, onClose, onSaved }) {
   const persistir = updatePlantioIrrigacao;
   const toast = useToast();
+  useVoltar(true, onClose);
   const [tipo, setTipo] = useState(talhao?.irrigacao_tipo || '');
   // modo de definição da taxa: 'direta' (mm/h) ou 'emissor' (vazão ÷ área)
   const [modo, setModo] = useState(talhao?.irrigacao_taxa_mm_h ? 'direta' : 'emissor');

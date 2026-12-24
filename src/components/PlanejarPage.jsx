@@ -4,6 +4,7 @@
  * e os preços que ela já pagou; a terceira lê o guia do lote.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useVoltar } from '../hooks/useVoltar';
 import { ArrowLeft, ChevronRight, CircleDollarSign, Droplet, Scale } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
 import { usePlanejar } from '../hooks/usePlanejar';
@@ -43,6 +44,7 @@ export default function PlanejarPage({ onBack, lotes = [], inicial = null, onCri
 
   const voltar = () => { if (!tela) onBack(); else { setTela(veioDe); setVeioDe(null); } };
   const abrir = (t) => { setVeioDe(null); setTela(t); };
+  useVoltar(!!tela, voltar, { tipo: 'secao', niveis: veioDe ? 2 : 1 });
   const previa = minhas.map(id => linhaComparar(CULTURAS[id], { ajustes: ajustes[id], pagos: pagos[id] })).sort((a, b) => b.porMes - a.porMes).slice(0, 3);
   const maior = Math.max(1, ...previa.map(l => Math.abs(l.porMes)));
 

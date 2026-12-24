@@ -16,6 +16,7 @@
  * Também edita registros de atividade/colheita (modo `editar`).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useVoltar } from '../hooks/useVoltar';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X, Loader2, Check, ImagePlus, Repeat, CheckCircle2, CalendarClock, Package, Plus, Pencil, Paperclip, CreditCard, ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
@@ -283,6 +284,10 @@ export default function AnotarSheet({
   const pulaOnde = !!loteInicialId || (lotes.length === 1 && !ehCompra);
   const irPara = (p, dir = 1) => { setDirecao(dir); setPasso(p); };
   const voltar = () => irPara(passo === 'detalhes' && !pulaOnde ? 'onde' : 'oque', -1);
+  // Botão voltar do celular: um passo por vez; no primeiro, fecha.
+  const naPrimeira = editando || passo === 'oque';
+  useVoltar(open, () => { if (saving) return; if (naPrimeira) onClose?.(); else voltar(); },
+    { niveis: naPrimeira ? 1 : passo === 'detalhes' && !pulaOnde ? 3 : 2 });
   const escolherOque = (valor) => {
     const novoModo = valor === 'colheita' || valor === 'compra' ? valor : 'atividade';
     const mudou = novoModo !== modo || (novoModo === 'atividade' && valor !== form.categoria);

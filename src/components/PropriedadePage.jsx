@@ -4,6 +4,7 @@
  * Pessoas e Compras abrem como seção (seta volta para cá), não como janela.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useVoltar } from '../hooks/useVoltar';
 import { ArrowLeft, MapPin, MoreHorizontal, PencilRuler, Plus, ReceiptText, Sprout, Users } from 'lucide-react';
 import { deletePropriedade, loadLotesByPropriedade } from '../hooks/useSupabaseSync';
 import { resumoAgendados, loadAtividadesPorLotes } from '../hooks/useAtividades';
@@ -37,6 +38,7 @@ export default function PropriedadePage({ propriedade, userRole, onBack, onSelec
   const [secao, setSecao] = useState(null);
   const [janela, setJanela] = useState(null); // 'menu' | 'editar' | 'nova' | 'lugar' | 'cultivo' | 'desenhar'
   const topo = useRef(null);
+  useVoltar(!!secao, () => setSecao(null), { tipo: 'secao' });
 
   // Lotes e tarefas chegam juntos: a ordem dos cartões depende do que está atrasado.
   useEffect(() => {

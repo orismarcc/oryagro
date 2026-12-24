@@ -8,6 +8,7 @@
  *    e cada lote divide a sua parte entre os seus sócios.
  */
 import React, { useEffect, useState } from 'react';
+import { useVoltar } from '../../hooks/useVoltar';
 import { createPortal } from 'react-dom';
 import { X, Loader2, Check, Paperclip, Divide, Users, Layers } from 'lucide-react';
 import { CATEGORIAS_DESPESA, CATS_ESTOQUE, getUnidade } from '../../hooks/useDespesas';
@@ -28,6 +29,7 @@ const Lbl = ({ children }) => <label className="text-[10px] font-bold uppercase 
 
 export default function CompraPropriedadeSheet({ propriedade, onClose, onSaved }) {
   const toast = useToast();
+  useVoltar(true, onClose);
   const [lotes, setLotes] = useState([]);
   const [membros, setMembros] = useState({});
   const [salvando, setSalvando] = useState(false);

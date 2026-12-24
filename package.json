@@ -50,5 +50,10 @@
     "vite": "^6.4.3",
     "vite-plugin-pwa": "^0.21.2",
     "vitest": "^4.1.8"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   }
 }

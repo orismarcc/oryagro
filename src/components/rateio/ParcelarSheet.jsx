@@ -5,6 +5,7 @@
  * vencer junto com cada parcela. "Voltar para à vista" desfaz.
  */
 import React, { useState } from 'react';
+import { useVoltar } from '../../hooks/useVoltar';
 import { createPortal } from 'react-dom';
 import { X, Loader2, Check, Undo2 } from 'lucide-react';
 import { parcelarCompra, desfazerParcelamentoCompra } from '../../hooks/useParcelamento';
@@ -17,6 +18,7 @@ const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency'
 
 export default function ParcelarSheet({ despesas = [], parcelasPorDespesa = {}, temSocios = false, cor = 'var(--color-accent-700)', onClose, onSaved }) {
   const toast = useToast();
+  useVoltar(true, onClose);
   const resumo = resumoParcelamento(despesas, parcelasPorDespesa);
   const aVista = Math.round(despesas.reduce((s, d) => s + Number(d.valor_a_vista ?? d.valor ?? 0), 0) * 100) / 100;
   const [form, setForm] = useState(() => ({

@@ -6,6 +6,7 @@
  * do talhão) e download em IMAGEM (PNG) — ou KML para marcar por GPS.
  */
 import React, { useMemo, useRef, useState } from 'react';
+import { useVoltar } from '../hooks/useVoltar';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { X, Grid3x3, Image as ImageIcon, MapPin, Loader2 } from 'lucide-react';
@@ -67,6 +68,7 @@ function svgParaPng(svgEl, filename) {
 export default function CroquiGenerator({ pontos, culturaNome = 'Cultura', cor = '#009966', onClose }) {
   const toast = useToast();
   const svgRef = useRef(null);
+  useVoltar(true, onClose);
   const [dx, setDx] = useState('4');
   const [dy, setDy] = useState('4');
   const [recuo, setRecuo] = useState('2');

@@ -3,6 +3,7 @@
  * Modos: entrar · criar conta · esqueci a senha (manda um link por e-mail).
  */
 import React, { useState } from 'react';
+import { useVoltar } from '../hooks/useVoltar';
 import { AnimatePresence, motion } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { enderecoNovaSenha } from '../lib/linkSenha';
@@ -41,6 +42,7 @@ export default function LoginPage({ linkFalhou = false }) {
   const [recado, setRecado] = useState(linkFalhou ? { erro: true, texto: 'O link venceu ou foi aberto em outro aparelho. Peça outro e abra neste mesmo aparelho.' } : null);
 
   const trocar = (m) => { setModo(m); setRecado(null); setSenha(''); setRepetir(''); };
+  useVoltar(modo !== 'entrar', () => trocar('entrar'), { tipo: 'secao' });
   const mudar = (set) => (v) => { set(v); if (recado?.erro) setRecado(null); };
   const falta = !email.trim() || (modo !== 'esqueci' && !senha) || (modo === 'criar' && (!repetir || nome.trim().length < 2));
 

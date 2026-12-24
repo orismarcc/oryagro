@@ -1,5 +1,6 @@
 ﻿import React, { useRef, useState } from 'react';
 import { useToast } from '../context/ToastContext';
+import { useVoltar } from '../hooks/useVoltar';
 import { AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, Cloud, CheckCircle2, AlertTriangle, BookOpen, ChevronRight, ChevronDown, Loader2, MoreHorizontal, Pencil,
@@ -184,6 +185,7 @@ export default function LotePage({ lote, cultura, onBack, userRole = null, propr
   const caminho = resumoCaminho(lc, { dataPlantio: lote.data_plantio, hoje: today(), concluido });
 
   const abrir = (secao) => { setTab(secao); raiz.current?.closest('main')?.scrollTo(0, 0); };
+  useVoltar(!!tab, () => abrir(null), { tipo: 'secao' });
 
   const handleExcluir = async () => {
     const ok = await deleteLoteCompleto(lote.id);

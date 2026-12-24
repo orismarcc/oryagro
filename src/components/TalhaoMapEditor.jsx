@@ -13,6 +13,7 @@
  * canto para ajustar. Área/perímetro calculados localmente (lib/geo).
  */
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useVoltar } from '../hooks/useVoltar';
 import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -69,6 +70,7 @@ export default function TalhaoMapEditor({ talhao, onClose, onSaved, captureOnly 
   // captureOnly (ou talhão sem id): não grava no banco — devolve a geometria.
   // centro: onde abrir o mapa quando o lote ainda não tem lugar (ex.: lotes vizinhos).
   const soCaptura = captureOnly || !talhao?.id;
+  useVoltar(true, onClose);
   const toast = useToast();
   const [modo, setModo] = useState('mapa');
   const [pontos, setPontos] = useState(() => geojsonToPoints(talhao?.geojson));

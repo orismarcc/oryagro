@@ -5,6 +5,7 @@
  * parcelas a pagar (para quem administra) e a receber — nada é previsto aqui.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useVoltar } from '../hooks/useVoltar';
 import { AnimatePresence } from 'framer-motion';
 import { ArrowLeft, CalendarDays } from 'lucide-react';
 import { CULTURAS } from '../data/culturas';
@@ -178,6 +179,8 @@ export default function CalendarioPage({ podeDinheiro = false }) {
     setDia(null);
     raiz.current?.closest('main')?.scrollTo(0, 0);
   };
+
+  useVoltar(verMes, () => irParaMes(false), { tipo: 'secao' });
 
   const barra = ultimaParcela
     ? { texto: ultimaParcela.texto, fazer: () => gravarParcela(ultimaParcela.e, false) }

@@ -25,6 +25,7 @@ Regras completas do design system: `AGENTS.md` (BoardUI) + CLAUDE.md §8. Resumo
 - Guardas numéricas com `Number.isFinite` (não `!= null`); datas de hoje com `hojeLocalISO()`; effects que recarregam por id com flag `cancel`.
 - Seções secundárias começam recolhidas quando a tela é longa ("Mais detalhes").
 - Campo de texto novo: `components/Campo.jsx` (rótulo, 16 px, 48 px, olho na senha); resultado de uma ação: `components/Recado.jsx`.
+- Tela, seção ou janela nova precisa fechar no botão voltar do celular: `hooks/useVoltar.js` (o `JanelaBaixo` já faz).
 - Animação (Campo vivo): molas e tempos só de `lib/movimento.js`; peças de `components/movimento/` (`Pressable tecla` na ação principal, `ListaItem`, `JanelaBaixo`, `NumeroAnimado`). Recolher = `components/inicio/Recolher`; linha de resumo = `components/inicio/LinhaInicio`. Seletor com pílula `layoutId`. Respeitar menos movimento. Ação principal com relevo, mas discreta no tamanho.
 - Linguagem de produtor em pt-BR; números pt-BR.
 

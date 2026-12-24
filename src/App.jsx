@@ -33,6 +33,8 @@ import Logo from './components/Logo';
 import TelaTransicao from './components/movimento/TelaTransicao';
 import Pressable from './components/movimento/Pressable';
 import { MOLA, direcaoTela } from './lib/movimento';
+import { useVoltar } from './hooks/useVoltar';
+import { passosAteOInicio } from './lib/voltar';
 
 const BRAND = 'var(--color-accent-700)';
 
@@ -318,9 +320,10 @@ function AppInner({ session, displayName, signOut }) {
     setCulturaOpenedFrom('lote');
     setMainView('cultura');
   };
+  const destinoDaCultura = () => (culturaOpenedFrom === 'lote' && selectedLote ? 'lote'
+    : ['propriedade', 'planejar'].includes(culturaOpenedFrom) ? culturaOpenedFrom : 'dashboard');
   const handleBackFromCultura = () => {
-    const destino = culturaOpenedFrom === 'lote' && selectedLote ? 'lote'
-      : ['propriedade', 'planejar'].includes(culturaOpenedFrom) ? culturaOpenedFrom : 'dashboard';
+    const destino = destinoDaCultura();
     setCulturaId(null);
     setAutoOpenLoteForm(false);
     setMainView(destino);
@@ -349,6 +352,25 @@ function AppInner({ session, displayName, signOut }) {
     irPara(view);
   };
   const voltarMais = () => irPara('mais');
+  const voltarCompradores = () => irPara(compradoresFrom || 'mais');
+
+  // Botão "voltar" do celular: igual à seta de cada tela; as abas voltam para o Início.
+  const origemDaTela = {
+    calendario: 'dashboard', estoque: 'dashboard', mais: 'dashboard',
+    propriedades: 'mais', financeiro: 'mais', planejar: 'mais', configuracoes: 'mais',
+    compradores: compradoresFrom || 'mais',
+    propriedade: propriedadeOrigem,
+    lote: ['propriedade', 'financeiro'].includes(loteOpenedFrom) ? loteOpenedFrom : 'dashboard',
+    'cultura-picker': pickerOpenedFrom === 'propriedade' ? 'propriedade' : 'dashboard',
+    cultura: destinoDaCultura(),
+  };
+  const setaDaTela = {
+    propriedades: voltarMais, financeiro: voltarMais, planejar: voltarMais, configuracoes: voltarMais,
+    compradores: voltarCompradores, propriedade: handleBackFromPropriedade, lote: handleBackFromLote,
+    'cultura-picker': handleBackFromPicker, cultura: handleBackFromCultura,
+  };
+  const niveis = passosAteOInicio(mainView, origemDaTela);
+  useVoltar(niveis > 0, setaDaTela[mainView] ?? (() => irPara('dashboard')), { tipo: 'tela', niveis });
 
   // Qual aba da barra fica acesa
   const VIEWS_MAIS = ['mais', 'propriedades', 'propriedade', 'financeiro', 'compradores',
@@ -463,7 +485,7 @@ function AppInner({ session, displayName, signOut }) {
                   onAbrirLote={(l) => abrirLote(l, 'financeiro')} />
               )}
               {mainView === 'compradores'   && isGlobalAdmin && (
-                <CompradoresPage onBack={() => irPara(compradoresFrom || 'mais')} />
+                <CompradoresPage onBack={voltarCompradores} />
               )}
               {mainView === 'propriedades' && (
                 <PropriedadesPage
