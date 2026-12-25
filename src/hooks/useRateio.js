@@ -94,26 +94,21 @@ export async function salvarRateio(despesaId, linhas = [], pagadorMembroId = nul
     if (pErr) logDbError('salvarRateio(pagador)', pErr);
     return true;
   }
-  const { error: delErr } = await supabase.from('despesa_rateios').delete().eq('despesa_id', despesaId);
-  if (delErr) { logDbError('salvarRateio(del)', delErr); return false; }
   const hoje = hojeLocalISO();
   const rows = linhas
     .filter(l => Number(l.valor) > 0)
     .map(l => ({
-      despesa_id: despesaId,
       membro_id: l.membroId,
       valor: Math.round(Number(l.valor) * 100) / 100,
       status: l.status === 'pendente' ? 'pendente' : 'pago',
       quitado_em: l.status === 'pendente' ? null : hoje,
       coberto_por: l.status === 'pendente' && l.cobertoPor?.length ? l.cobertoPor : null,
     }));
-  if (rows.length) {
-    const { error } = await supabase.from('despesa_rateios').insert(rows);
-    if (error) { logDbError('salvarRateio', error); return false; }
-  }
-  const { error: pErr } = await supabase.from('despesas')
-    .update({ pagador_membro_id: pagadorMembroId || null }).eq('id', despesaId);
-  if (pErr) logDbError('salvarRateio(pagador)', pErr);
+  // Uma transação só: se falhar no meio, a divisão antiga continua no lugar.
+  const { error } = await supabase.rpc('salvar_rateio', {
+    p_despesa: despesaId, p_partes: rows, p_pagador: pagadorMembroId || null,
+  });
+  if (error) { logDbError('salvarRateio', error); return false; }
   return true;
 }
 

@@ -91,12 +91,10 @@ export default function Dashboard({ onAddLote, onSelectLote, onSelectPropriedade
     let cancel = false;
     (async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        // o administrador vê também as vendas lançadas pelos sócios (RLS decide)
         const { data } = await supabase
           .from('venda_parcelas')
           .select('id, valor, data_vencimento')
-          .eq('user_id', user.id)
           .eq('status', 'pendente')
           .lte('data_vencimento', limiteSemana)
           .order('data_vencimento', { ascending: true });

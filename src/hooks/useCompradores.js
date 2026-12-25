@@ -2,16 +2,14 @@ import { supabase, getUserId } from '../lib/supabase';
 import { logDbError } from '../lib/logger';
 
 // As leituras lançam erro quando falham: lista vazia aqui quer dizer "não tem", nunca "não consegui ler".
+// Sem filtro por user_id: o administrador vê também o que os sócios venderam (a RLS decide).
 
 // ── Compradores ──────────────────────────────────────────────────────────────
 
 export async function loadCompradores() {
-  const userId = await getUserId();
-  if (!userId) return [];
   const { data, error } = await supabase
     .from('compradores')
     .select('*')
-    .eq('user_id', userId)
     .order('nome');
   if (error) { logDbError('loadCompradores', error); throw error; }
   return data || [];
@@ -31,7 +29,6 @@ export async function upsertComprador({
   const userId = await getUserId();
   if (!userId) return null;
   const payload = {
-    user_id: userId,
     documento,
     tipo_documento: tipoDocumento,
     nome,
@@ -44,15 +41,15 @@ export async function upsertComprador({
   };
   const { data, error } = id
     ? await supabase.from('compradores').update(payload).eq('id', id).select().single()
-    : await supabase.from('compradores').insert(payload).select().single();
+    : await supabase.from('compradores').insert({ ...payload, user_id: userId }).select().single();
   if (error) { logDbError('upsertComprador', error); return null; }
   return data;
 }
 
 export async function deleteComprador(id) {
-  const { error } = await supabase.from('compradores').delete().eq('id', id);
+  const { data, error } = await supabase.from('compradores').delete().eq('id', id).select('id');
   if (error) { logDbError('deleteComprador', error); return false; }
-  return true;
+  return data.length > 0; // comprador cadastrado por um sócio só ele apaga
 }
 
 // ── Parcelas ─────────────────────────────────────────────────────────────────
@@ -73,8 +70,6 @@ export async function loadComprasDoComprador(compradorId) {
 }
 
 export async function loadTodasParcelasPendentes() {
-  const userId = await getUserId();
-  if (!userId) return [];
   const { data, error } = await supabase
     .from('venda_parcelas')
     .select(`
@@ -86,7 +81,6 @@ export async function loadTodasParcelasPendentes() {
         compradores(nome)
       )
     `)
-    .eq('user_id', userId)
     .eq('status', 'pendente')
     .is('vendas.deleted_at', null)
     .order('data_vencimento', { ascending: true });
@@ -122,8 +116,6 @@ export async function updateParcela(id, { status, dataPagamento }) {
  * Retorna array de { comprador_id, data_vencimento, data_pagamento }.
  */
 export async function loadParcelasPagasBatch() {
-  const userId = await getUserId();
-  if (!userId) return [];
   const { data, error } = await supabase
     .from('venda_parcelas')
     .select(`
@@ -135,7 +127,6 @@ export async function loadParcelasPagasBatch() {
         comprador_id
       )
     `)
-    .eq('user_id', userId)
     .eq('status', 'pago')
     .not('data_pagamento', 'is', null)
     .order('data_pagamento', { ascending: false });

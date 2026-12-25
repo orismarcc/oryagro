@@ -37,12 +37,10 @@ const fmtQ = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3
 
 /** Parcelas de vendas ainda não recebidas. */
 async function loadAReceber() {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  // sem filtro de quem lançou: o administrador vê também as vendas dos sócios (RLS decide)
   const { data } = await supabase
     .from('venda_parcelas')
     .select('*, venda:vendas(plantio_id, comprador:compradores(nome))')
-    .eq('user_id', user.id)
     .eq('status', 'pendente')
     .order('data_vencimento', { ascending: true });
   return data || [];
